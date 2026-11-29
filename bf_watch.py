@@ -755,7 +755,8 @@ def health_check(counts, light_counts, fails, refresh=False):
     out = []
     if refresh and light_counts is not None:
         for k, st in active.items():
-            if not light_counts.get("full_" + k): out.append(f"{st}: the refresh crawl returned no articles (showing the morning prices)")
+            if not light_counts.get("full_" + k):   # the morning catalogue is shown instead – a note, not a failed run
+                WARNINGS.append(f"{st}: the refresh crawl returned no articles (showing the morning prices)"); log("WARNING:", WARNINGS[-1])
     elif not refresh:
         prev = sload("counts.json", {}) or {}
         drop = CFG.get("health_max_drop", 0.4)
