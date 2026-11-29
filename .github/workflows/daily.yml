@@ -56,9 +56,9 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - name: Install
         if: steps.go.outputs.run == 'yes'
-        run: |
-          pip install -r requirements.txt
-          python -m playwright install --with-deps chromium
+        run: |   # retried: a short network glitch at GitHub must not cancel a store's crawl
+          for i in 1 2 3; do pip install -r requirements.txt && break; [ $i = 3 ] && exit 1; echo "pip install failed (try $i/3)"; sleep 30; done
+          for i in 1 2 3; do python -m playwright install --with-deps chromium && break; [ $i = 3 ] && exit 1; echo "browser install failed (try $i/3)"; sleep 30; done
       - name: Restore state (cached 30-day lows, specs, pametno results)
         if: steps.go.outputs.run == 'yes'
         uses: actions/cache/restore@v6
@@ -93,7 +93,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: "3.12", cache: pip }
-      - run: pip install -r requirements.txt
+      - run: for i in 1 2 3; do pip install -r requirements.txt && break; [ $i = 3 ] && exit 1; sleep 30; done
       - name: Restore price history
         uses: actions/cache/restore@v6
         with: { path: history.sqlite, key: "history-${{ github.run_id }}", restore-keys: "history-" }

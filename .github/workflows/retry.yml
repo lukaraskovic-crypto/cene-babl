@@ -1,0 +1,24 @@
+name: Retry a failed price check
+# When a "Daily price check" run ends with store jobs cancelled or failed (GitHub's own hiccups: "internal error",
+# a package download that failed), re-run just those jobs once. The combine job runs again after them.
+# Runs that only report a problem in the combine step (e.g. a store's article count dropped) are not retried.
+on:
+  workflow_run:
+    workflows: ["Daily price check"]
+    types: [completed]
+permissions:
+  actions: write
+jobs:
+  retry:
+    if: github.event.workflow_run.run_attempt == 1 && (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-run the cancelled / failed store jobs once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          REPO: ${{ github.repository }}
+        run: |
+          n=$(gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" -q '[.jobs[] | select(.conclusion=="cancelled" or (.conclusion=="failure" and (.name|startswith("crawl"))))] | length')
+          echo "store jobs cancelled or failed: $n"
+          if [ "$n" -gt 0 ]; then sleep 120; gh run rerun "$RUN" --failed --repo "$REPO"; echo "re-run started"; else echo "nothing to retry"; fi
