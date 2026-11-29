@@ -168,7 +168,7 @@ document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="http"]
 
 VCLS = {"real": "good", "raised": "bad", "fake": "bad", "nochange": "warn"}
 
-def page(l, S, title, desc, path, body, crumbs=(), ld=None, og_type="website", alts=()):
+def page(l, S, title, desc, path, body, crumbs=(), ld=None, og_type="website", alts=(), image=None):
     """path is relative to the language root (e.g. "p/x.html"); alts = the languages that also have this page."""
     url = BASE + "/" + pre(l) + path
     bc = (f'<div class="bc"><a href="{home(l)}">babl cene</a>' + "".join(f' › <a href="{e(h)}">{e(t)}</a>' if h else f" › {e(t)}" for t, h in crumbs) + "</div>") if crumbs else ""
@@ -184,7 +184,7 @@ def page(l, S, title, desc, path, body, crumbs=(), ld=None, og_type="website", a
     p = pre(l)
     return f"""<!doctype html><html lang="{HREFLANG.get(l, l)}" dir="{'rtl' if l in RTL else 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}">{hl}
-<meta property="og:type" content="{og_type}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}"><meta property="og:site_name" content="babl cene"><meta property="og:locale" content="{OGLOC.get(l, 'sr_RS')}">
+<meta property="og:type" content="{og_type}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}"><meta property="og:site_name" content="babl cene"><meta property="og:locale" content="{OGLOC.get(l, 'sr_RS')}">{f'<meta property="og:image" content="{e(image)}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">' if image else ""}
 <meta name="theme-color" content="#1F6B45"><link rel="alternate" type="application/rss+xml" title="babl cene" href="/rss.xml"><link rel="stylesheet" href="/seo.css">{ldh}<script defer src="/t.js"></script></head><body>
 <header><div class="w"><a class="wm" href="{home(l)}" dir="ltr">babl <b>cene</b></a><nav><a href="/{p}top10.html">{e(S["nav_top10"])}</a><a href="/{p}popusti.html">{e(S["nav_real"])}</a><a href="/{p}crni-petak.html">{e(S["nav_bf"])}</a></nav></div></header>
 <main class="w">{bc}{body}</main><footer class="w">{e(S["note"])}{(" " + e(S["auto"])) if S.get("auto") else ""} <a href="{home(l)}">{e(S["foot_search"])}</a> · <a href="/sitemap.xml">{e(S["foot_sitemap"])}</a>{(' · <a href="/' + p + 'podaci.html">' + e(S["foot_press"]) + "</a>") if l in ("sr", "en") else ""}{sw}</footer></body></html>"""
@@ -357,7 +357,8 @@ def build(site, log=print):
 
         body = (f"<h1>{e(S['top_h1'])}</h1><p>{e(F(S['top_intro'], d=upd))}</p><ol class='l' style='padding:0'>" + "".join(L_(a) for a in top) + "</ol>"
                 f"<p><a class='btn pri' href='/{p}popusti.html'>{e(S['top_all'])}</a></p>")
-        W(l, "top10.html", page(l, S, S["top_title"], S["top_desc"], "top10.html", body, [(S["top_crumb"], "")], alts=langs))
+        W(l, "top10.html", page(l, S, S["top_title"], S["top_desc"], "top10.html", body, [(S["top_crumb"], "")], alts=langs,
+                                 image=f"{BASE}/share/top10-square.jpg?d={today.isoformat()}"))   # link preview on Facebook/Viber shows the day's Top 10
         n_pages += len(ART[l]) + len(CAT[l]) + len(bystore) + 3
 
     # RSS (Serbian) + the data for the owner's morning e-mail
