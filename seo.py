@@ -208,10 +208,16 @@ def raised_before(a, today):
         elif p > peak: peak = p
     return bool(lo and peak >= lo * 1.08 and a["price"] >= lo * 0.97)
 
+def confirmed_by_us(a, today):
+    """Our own record shows a clearly higher price (>= 5% above today's) on an earlier day in the last 30 days, so the cut is
+    one we saw happen – not only the shop's stated 30-day low (e.g. WinWin TCL 75RM7L: 159.999 every day since 10 Nov,
+    stated low first 159.999, later 361.733)."""
+    return any(0 < (today - d).days <= 30 and p >= a["price"] * 1.05 for d, p in year_dates(a["hist"], today))
+
 def top_deals(arts, today, n):
     seen, out = set(), []
     for a in sorted([a for a in arts if a["g"] == "real" and a["low30"] and a["price"] >= 5000 and a["low30"] <= a["price"] * 2.5 and a.get("seen", "") in ("", today.strftime("%m-%d")) and not (a["xs"] and a["xs"] < a["price"] * 0.98)
-                     and not raised_before(a, today)], key=lambda a: -(a["low30"] - a["price"])):
+                     and not raised_before(a, today) and confirmed_by_us(a, today)], key=lambda a: -(a["low30"] - a["price"])):
         k = re.sub(r"[^a-z0-9]", "", fold(a["name"]))[:40]
         if k in seen: continue
         seen.add(k); out.append(a)
