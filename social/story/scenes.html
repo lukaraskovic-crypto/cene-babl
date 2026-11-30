@@ -1,0 +1,82 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:M;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.20/files/manrope-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:M;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.20/files/manrope-latin-ext-400-normal.woff2);font-weight:400;unicode-range:U+0100-024F,U+1E00-1EFF}
+@font-face{font-family:M;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.20/files/manrope-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:M;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.20/files/manrope-latin-ext-600-normal.woff2);font-weight:600;unicode-range:U+0100-024F,U+1E00-1EFF}
+@font-face{font-family:M;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.20/files/manrope-latin-800-normal.woff2);font-weight:800}
+@font-face{font-family:M;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.20/files/manrope-latin-ext-800-normal.woff2);font-weight:800;unicode-range:U+0100-024F,U+1E00-1EFF}
+:root{--g:#2e6b47;--gd:#1f4d33;--bg:#f5f4ee;--ink:#17221b;--mut:#5d6b62;--red:#b3261e;--redbg:#fbe4e1;--gbg:#e3f0e7}
+*{box-sizing:border-box;margin:0}
+body{font-family:M,sans-serif;background:#000}
+.s{width:1080px;height:1920px;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);padding:300px 90px 340px;display:flex;flex-direction:column;justify-content:center}
+.s.dark{background:var(--gd);color:#fff}
+.wm{position:absolute;top:120px;left:90px;font-weight:800;font-size:54px;letter-spacing:-1px}
+.wm b{color:var(--g)} .dark .wm b{color:#9fd3b0}
+.step{position:absolute;top:128px;right:90px;font-weight:600;font-size:34px;color:var(--mut)}
+.dark .step{color:#bcd8c4}
+h1{font-weight:800;font-size:104px;line-height:1.02;letter-spacing:-3px}
+h2{font-weight:800;font-size:84px;line-height:1.05;letter-spacing:-2px;margin-bottom:36px}
+p{font-size:46px;line-height:1.3;color:var(--mut);font-weight:400}
+.dark p{color:#d7e8dc}
+.hl{color:var(--g)} .dark .hl{color:#9fd3b0}
+.card{background:#fff;border-radius:40px;padding:44px 48px;box-shadow:0 10px 40px rgba(0,0,0,.08);margin-top:56px}
+.row{display:flex;justify-content:space-between;align-items:center}
+.nm{font-weight:600;font-size:40px}
+.pr{font-weight:800;font-size:64px}
+.old{font-size:38px;color:var(--mut);text-decoration:line-through;margin-left:16px;font-weight:400}
+.tag{display:inline-block;font-weight:800;font-size:36px;padding:14px 28px;border-radius:999px;margin-top:26px}
+.ok{background:var(--gbg);color:var(--g)} .bad{background:var(--redbg);color:var(--red)}
+.st{font-weight:600;font-size:30px;color:var(--mut);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:20px;margin-top:56px}
+.chip{background:#fff;border-radius:999px;padding:20px 34px;font-weight:600;font-size:40px;box-shadow:0 6px 20px rgba(0,0,0,.06)}
+.t10 .it{display:flex;align-items:center;gap:30px;background:#fff;border-radius:32px;padding:30px 36px;margin-top:22px}
+.t10 .n{width:72px;height:72px;border-radius:50%;background:var(--gbg);color:var(--g);font-weight:800;font-size:38px;display:flex;align-items:center;justify-content:center;flex:none}
+.t10 .b{flex:1}.t10 .pc{font-weight:800;font-size:40px;background:var(--g);color:#fff;border-radius:999px;padding:12px 24px}
+.bell{font-size:150px;line-height:1;margin-bottom:40px}
+.cta{font-weight:800;font-size:96px;letter-spacing:-2px;margin:40px 0 20px}
+.pill{display:inline-block;background:#fff;color:var(--gd);font-weight:800;font-size:48px;border-radius:999px;padding:26px 52px;margin-top:40px}
+</style></head><body>
+
+<div class="s dark" id="s1"><div class="wm">babl <b>cene</b></div>
+<h1>Da li je popust <span class="hl">stvaran?</span></h1>
+<p style="margin-top:50px;font-size:54px">Dobrodošli! Evo šta sve možete kod nas – za 20 sekundi.</p></div>
+
+<div class="s" id="s2"><div class="wm">babl <b>cene</b></div><div class="step">1 / 5</div>
+<h2>Pravi ili lažni popust</h2>
+<p>Svaku cenu poredimo sa <b class="hl">najnižom cenom iz poslednjih 30 dana</b> – kako propisuje Zakon o trgovini.</p>
+<div class="card"><div class="st">Usisivač 1.200 W</div><div class="row"><div><span class="pr">8.999</span><span class="old">12.999</span></div></div><span class="tag ok">✓ Pravi popust</span></div>
+<div class="card" style="margin-top:28px"><div class="st">Televizor 55"</div><div class="row"><div><span class="pr">54.999</span><span class="old">79.999</span></div></div><span class="tag bad">✕ Lažni popust</span></div></div>
+
+<div class="s" id="s3"><div class="wm">babl <b>cene</b></div><div class="step">2 / 5</div>
+<h2>Istorija cene</h2>
+<p>Za svaki proizvod vidite kako se cena menjala – i da li je pred akciju bila podignuta.</p>
+<div class="card"><svg viewBox="0 0 860 420" width="100%">
+<line x1="0" y1="380" x2="860" y2="380" stroke="#ddd" stroke-width="3"/>
+<polyline fill="none" stroke="#2e6b47" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" points="10,250 150,250 250,250 330,120 470,120 560,120 620,300 850,300"/>
+<circle cx="850" cy="300" r="18" fill="#2e6b47"/>
+<text x="330" y="90" font-family="M" font-weight="800" font-size="36" fill="#b3261e">podignuto ↑</text>
+<text x="600" y="360" font-family="M" font-weight="800" font-size="36" fill="#2e6b47">danas</text></svg></div></div>
+
+<div class="s" id="s4"><div class="wm">babl <b>cene</b></div><div class="step">3 / 5</div>
+<h2>13 prodavnica na jednom mestu</h2>
+<p>Ista stvar, sve cene – odmah vidite gde je najjeftinije.</p>
+<div class="chips"><span class="chip">Gigatron</span><span class="chip">WinWin</span><span class="chip">Big Bang</span><span class="chip">Ananas</span><span class="chip">Tehnomedia</span><span class="chip">PC Practic</span><span class="chip">Eurotehna</span><span class="chip">Inelektronik</span><span class="chip">Jakov</span><span class="chip">iSTYLE</span><span class="chip">i još…</span></div></div>
+
+<div class="s t10" id="s5"><div class="wm">babl <b>cene</b></div><div class="step">4 / 5</div>
+<h2>Top 10 stvarnih sniženja – svaki dan</h2>
+<p>Samo popusti koje smo sami potvrdili.</p>
+<div class="it"><div class="n">1</div><div class="b"><div class="nm">Galaxy S26 Ultra 512 GB</div><div class="st" style="margin:6px 0 0">144.999 din</div></div><div class="pc">−28%</div></div>
+<div class="it"><div class="n">2</div><div class="b"><div class="nm">Creality Falcon2</div><div class="st" style="margin:6px 0 0">149.999 din</div></div><div class="pc">−21%</div></div>
+<div class="it"><div class="n">3</div><div class="b"><div class="nm">JBL PartyBox Ultimate</div><div class="st" style="margin:6px 0 0">144.999 din</div></div><div class="pc">−19%</div></div></div>
+
+<div class="s" id="s6"><div class="wm">babl <b>cene</b></div><div class="step">5 / 5</div>
+<div class="bell">🔔</div>
+<h2>Javimo vam kad cena padne</h2>
+<p>Sačuvajte proizvod i ostavite e-mail – stiže poruka čim pojeftini. Sajt radi i na 20 jezika.</p></div>
+
+<div class="s dark" id="s7"><div class="wm">babl <b>cene</b></div>
+<p style="font-size:54px">Pre svake kupovine proverite:</p>
+<div class="cta">cene.babl.cc</div>
+<p style="font-size:50px">Besplatno · bez registracije · bez reklama</p>
+<div><span class="pill">Link u biou ↗</span></div></div>
+</body></html>
