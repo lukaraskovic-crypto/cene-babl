@@ -10,7 +10,12 @@ DUR = [3, 4, 3.5, 3, 3.5, 3, 4]
 def main(site):
     out = Path(site) / "share"; out.mkdir(parents=True, exist_ok=True)
     ff = shutil.which("ffmpeg")
-    if not ff: print("make_story: no ffmpeg – skipped"); return
+    if not ff:  # GitHub's runner image has no ffmpeg: use the static build that ships with imageio-ffmpeg
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "imageio-ffmpeg"], check=False)
+        try:
+            import imageio_ffmpeg; ff = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception as e:
+            print("make_story: no ffmpeg – skipped", e); return
     tmp = Path(tempfile.mkdtemp())
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1920})
