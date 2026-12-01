@@ -385,11 +385,11 @@ def build(site, log=print):
             if not s or x["claimed"] - s["real"] < 0.20: continue      # e.g. "−60%" claimed, but by our record only −27% (or nothing) in the last 30 days
             fakes.append(x | {"story": s})
         fakes.sort(key=lambda x: (-(x["claimed"] - x["story"]["real"]), -x["price"]))
-        pick = lambda x: {k: x[k] for k in ("store", "name", "price", "old", "low30", "cat", "id", "claimed")} | {"path": x.get("path", ""), "hist": x["hist"][-40:], "story": x.get("story")}
+        _pk = lambda x: {k: x[k] for k in ("store", "name", "price", "old", "low30", "cat", "id", "claimed")} | {"path": x.get("path", ""), "hist": x["hist"][-40:], "story": x.get("story")}
         n_real = sum(1 for x in arts if x["g"] == "real"); n_bad = sum(1 for x in arts if x["g"] in ("raised", "fake", "nochange"))
         (site / "share").mkdir(exist_ok=True)
         (site / "share" / "daily.json").write_text(json.dumps({"date": today.isoformat(), "n_articles": len(arts), "n_real": n_real, "n_not_real": n_bad,
-            "deals": [pick(x) for x in top[:5]], "fakes": [pick(x) for x in fakes[:5]]}, ensure_ascii=False), encoding="utf-8")
+            "deals": [_pk(x) for x in top[:5]], "fakes": [_pk(x) for x in fakes[:5]]}, ensure_ascii=False), encoding="utf-8")
     except Exception as ex: log(f"daily.json skipped: {ex!r}")
 
     try:       # "data for journalists" page (podaci.html, en/podaci.html, podaci.csv/json); see press.py
