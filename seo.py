@@ -370,6 +370,27 @@ def build(site, log=print):
     (site / "rss.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>{e(S["rss_title"])}</title>'
                                   f'<link>{BASE}/</link><description>{e(S["rss_desc"])}</description><language>sr</language>{items_xml}</channel></rss>', encoding="utf-8")
     (site / "top10.json").write_text(json.dumps([{k: a[k] for k in ("store", "name", "price", "low30", "url", "id")} | {"path": a.get("path", "")} for a in top], ensure_ascii=False), encoding="utf-8")
+    try:       # material for the daily social videos (social/daily/make_daily.py): deal of the day + "fake discount of the day"
+        def inflated(x):
+            """The shop's claimed discount vs. the real one by our own record: claimed = 1 - price/old, real = 1 - price/(our highest price in the last 30 days)."""
+            pts = [(d, p) for d, p in year_dates(x["hist"], today) if 0 <= (today - d).days <= 30]
+            if len(pts) < 2: return None
+            pk_d, pk = max(pts, key=lambda z: z[1])
+            real = max(0.0, 1 - x["price"] / pk)
+            return dict(peak=pk, peak_date=pk_d.isoformat(), real=round(real, 3), first=pts[0][1], first_date=pts[0][0].isoformat())
+        fakes = []
+        for x in arts:
+            if x["price"] < 10000 or x["old"] <= x["price"] or x["claimed"] < 0.25: continue
+            s = inflated(x)
+            if not s or x["claimed"] - s["real"] < 0.20: continue      # e.g. "−60%" claimed, but by our record only −27% (or nothing) in the last 30 days
+            fakes.append(x | {"story": s})
+        fakes.sort(key=lambda x: (-(x["claimed"] - x["story"]["real"]), -x["price"]))
+        pick = lambda x: {k: x[k] for k in ("store", "name", "price", "old", "low30", "cat", "id", "claimed")} | {"path": x.get("path", ""), "hist": x["hist"][-40:], "story": x.get("story")}
+        n_real = sum(1 for x in arts if x["g"] == "real"); n_bad = sum(1 for x in arts if x["g"] in ("raised", "fake", "nochange"))
+        (site / "share").mkdir(exist_ok=True)
+        (site / "share" / "daily.json").write_text(json.dumps({"date": today.isoformat(), "n_articles": len(arts), "n_real": n_real, "n_not_real": n_bad,
+            "deals": [pick(x) for x in top[:5]], "fakes": [pick(x) for x in fakes[:5]]}, ensure_ascii=False), encoding="utf-8")
+    except Exception as ex: log(f"daily.json skipped: {ex!r}")
 
     try:       # "data for journalists" page (podaci.html, en/podaci.html, podaci.csv/json); see press.py
         sys.path.insert(0, str(HERE)); import press; press.pages(site, W, log)
