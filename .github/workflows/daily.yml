@@ -150,6 +150,7 @@ jobs:
           if [ "${{ steps.pwcache.outputs.cache-hit }}" = "true" ]; then python -m playwright install-deps chromium; else python -m playwright install --with-deps chromium; fi
           python share_top10.py site
           python social/story/make_story.py site || echo "story video skipped"
+          python social/film/make_film.py site || echo "film skipped"
       - name: Check the website before publishing
         id: sitecheck
         if: always()
