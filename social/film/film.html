@@ -1,0 +1,110 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:M;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.20/files/manrope-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:M;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.20/files/manrope-latin-ext-400-normal.woff2);font-weight:400;unicode-range:U+0100-024F,U+1E00-1EFF}
+@font-face{font-family:M;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.20/files/manrope-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:M;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.20/files/manrope-latin-ext-600-normal.woff2);font-weight:600;unicode-range:U+0100-024F,U+1E00-1EFF}
+@font-face{font-family:M;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.20/files/manrope-latin-800-normal.woff2);font-weight:800}
+@font-face{font-family:M;src:url(https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.0.20/files/manrope-latin-ext-800-normal.woff2);font-weight:800;unicode-range:U+0100-024F,U+1E00-1EFF}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#060a08}
+body{font-family:M,sans-serif;color:#f2f5f0;position:relative}
+#bg{position:absolute;inset:0;background:radial-gradient(1200px 900px at 50% 40%,#16301f 0%,#0a120d 55%,#050806 100%)}
+#glow{position:absolute;width:1400px;height:1400px;left:-160px;top:260px;border-radius:50%;background:radial-gradient(circle,rgba(80,190,120,.22),rgba(80,190,120,0) 60%);filter:blur(20px)}
+.sc{position:absolute;inset:0;opacity:0;display:flex;flex-direction:column;justify-content:center;padding:0 96px;will-change:transform,opacity}
+.k{font-weight:600;font-size:34px;letter-spacing:8px;text-transform:uppercase;color:#8fcfa4}
+.h{font-weight:800;font-size:112px;line-height:1.0;letter-spacing:-4px}
+.m{font-weight:400;font-size:52px;line-height:1.28;color:#c6d6cb}
+.red{color:#ff5a4e}.grn{color:#7ee2a0}
+.line{overflow:hidden;display:block}.line>span{display:inline-block}
+#tag{font-weight:800;font-size:330px;letter-spacing:-16px;color:#ff4a3d;text-shadow:0 0 80px rgba(255,74,61,.55)}
+#chart{width:888px;height:620px}
+.num{font-weight:800;font-size:250px;letter-spacing:-12px;line-height:1;font-variant-numeric:tabular-nums}
+#logo{display:flex;align-items:center;gap:40px}
+#bub{width:190px;height:190px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a7f0c0,#2e6b47 60%,#173a26);box-shadow:0 0 120px rgba(126,226,160,.45);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:124px;color:#fff}
+#wm{font-weight:800;font-size:124px;letter-spacing:-5px;white-space:nowrap}
+.chips{display:flex;flex-wrap:nowrap;gap:22px;white-space:nowrap}
+.chip{font-weight:600;font-size:46px;padding:22px 40px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)}
+#stamp{display:inline-block;font-weight:800;font-size:64px;padding:30px 52px;border-radius:28px;border:6px solid #7ee2a0;color:#7ee2a0;letter-spacing:-1px}
+#phone{width:820px;background:rgba(30,40,34,.92);border:1px solid rgba(255,255,255,.12);border-radius:48px;padding:40px 44px;display:flex;gap:30px;align-items:center;box-shadow:0 40px 120px rgba(0,0,0,.6)}
+#phone .ic{width:110px;height:110px;border-radius:28px;background:#2e6b47;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:70px;flex:none}
+#phone .t1{font-weight:800;font-size:44px}#phone .t2{font-size:38px;color:#c6d6cb;margin-top:6px}
+#grain{position:absolute;inset:0;pointer-events:none;opacity:.10;mix-blend-mode:overlay}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.65) 100%)}
+#wmk{position:absolute;top:110px;left:96px;font-weight:800;font-size:44px;letter-spacing:-1px;opacity:.9}#wmk b{color:#7ee2a0}
+</style></head><body>
+<div id="bg"></div><div id="glow"></div>
+
+<div class="sc" id="a"><div class="k" id="a_k">Crni petak</div><div id="tag">−50%</div><div class="m" id="a_m">Svi popusti izgledaju isto.</div></div>
+
+<div class="sc" id="b"><div class="k">Ali pogledajte cenu unazad</div>
+<svg id="chart" viewBox="0 0 888 620"><defs><linearGradient id="gf" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff5a4e" stop-opacity=".35"/><stop offset="1" stop-color="#ff5a4e" stop-opacity="0"/></linearGradient></defs>
+<line x1="0" y1="560" x2="888" y2="560" stroke="rgba(255,255,255,.15)" stroke-width="3"/>
+<line id="base" x1="0" y1="400" x2="888" y2="400" stroke="#7ee2a0" stroke-width="3" stroke-dasharray="10 12" opacity="0"/>
+<path id="pl" d="M10 400 L240 400 L330 140 L560 140 L640 400 L878 400" fill="none" stroke="#ff5a4e" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<text id="t1" x="20" y="370" font-family="M" font-weight="800" font-size="44" fill="#c6d6cb" opacity="0">59.999</text>
+<text id="t2" x="330" y="105" font-family="M" font-weight="800" font-size="44" fill="#ff5a4e" opacity="0">99.999 ↑</text>
+<text id="t3" x="878" y="470" text-anchor="end" font-family="M" font-weight="800" font-size="44" fill="#fff" opacity="0">59.999 „−40%”</text>
+</svg>
+<div class="h" id="b_h" style="font-size:92px;margin-top:30px">Ista cena.<br><span class="red">Novi „popust”.</span></div></div>
+
+<div class="sc" id="c"><div class="num red" id="c_n">0</div><div class="m" id="c_m" style="margin-top:30px">„popusta” danas nije ispod najniže cene iz poslednjih 30 dana.</div></div>
+
+<div class="sc" id="d" style="align-items:center;text-align:center"><div class="m" id="d_m" style="margin-bottom:70px">Zato smo napravili</div><div id="logo"><div id="bub">b</div><div id="wm">babl <span class="grn">cene</span></div></div></div>
+
+<div class="sc" id="e"><div class="k">Svakog jutra</div><div class="num" id="e_n" style="font-size:200px;margin-top:20px">0</div><div class="m" style="margin-top:20px">artikala proverimo u prodavnicama širom Srbije.</div>
+<div style="margin-top:80px;overflow:hidden;width:1080px;margin-left:-96px"><div class="chips" id="e_c"><span class="chip">Gigatron</span><span class="chip">WinWin</span><span class="chip">Big Bang</span><span class="chip">Ananas</span><span class="chip">Tehnomedia</span><span class="chip">PC Practic</span><span class="chip">Eurotehna</span><span class="chip">Inelektronik</span><span class="chip">Jakov</span><span class="chip">iSTYLE</span><span class="chip">Gigatron</span><span class="chip">WinWin</span><span class="chip">Big Bang</span></div></div></div>
+
+<div class="sc" id="f"><div class="m">I pokažemo samo ono što je</div><div class="h" id="f_h" style="margin:20px 0 70px">zaista <span class="grn">jeftinije.</span></div><div><span id="stamp">✓ Potvrđeno sniženje</span></div><div class="m" id="f_m" style="margin-top:60px">Danas: <b class="grn" id="f_n">0</b> pravih sniženja.</div></div>
+
+<div class="sc" id="g" style="align-items:center"><div id="phone"><div class="ic">b</div><div><div class="t1">Cena je pala −18%</div><div class="t2">Proizvod koji ste sačuvali je pojeftinio.</div></div></div><div class="h" id="g_h" style="text-align:center;margin-top:90px;font-size:96px">Mi pratimo cene.<br><span class="grn">Vi kupujete mirno.</span></div></div>
+
+<div class="sc" id="h" style="align-items:center;text-align:center"><div id="bub2" style="width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a7f0c0,#2e6b47 60%,#173a26);box-shadow:0 0 100px rgba(126,226,160,.4);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:96px">b</div>
+<div class="h" style="margin-top:60px;font-size:104px">Popust koji je<br><span class="grn">stvaran.</span></div>
+<div style="font-weight:800;font-size:84px;margin-top:80px;letter-spacing:-2px">cene.babl.cc</div>
+<div class="m" style="margin-top:24px;font-size:44px">Besplatno · bez registracije · bez reklama</div></div>
+
+<div id="wmk">babl <b>cene</b></div>
+<canvas id="grain" width="540" height="960"></canvas><div id="vig"></div>
+<script>
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const E=x=>{x=cl(x);return 1-Math.pow(1-x,3)};            // ease-out cubic
+const EI=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const seg=(t,a,b)=>cl((t-a)/(b-a));
+// scene windows [in, out] in seconds; crossfade 0.5 s
+const S={a:[0,4.4],b:[4.0,10.2],c:[9.8,14.0],d:[13.6,18.0],e:[17.6,23.0],f:[22.6,27.6],g:[27.2,32.2],h:[31.8,37]};
+const fmt=n=>Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const PL=$('pl').getTotalLength();
+let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+function grain(f){seed=f*7919+13;const c=$('grain'),x=c.getContext('2d'),d=x.createImageData(540,960);for(let i=0;i<d.data.length;i+=4){const v=rnd()*255|0;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0)}
+function sc(id,t,zoom=0.06){const [a,b]=S[id];const o=Math.min(seg(t,a,a+.5),1-seg(t,b-.5,b));const el=$(id);el.style.opacity=o;const p=seg(t,a,b);el.style.transform=`scale(${1+zoom*p})`;return t-a}
+window.render=function(t,f){
+  grain(f); $('glow').style.transform=`translate(${Math.sin(t*.35)*80}px,${Math.cos(t*.27)*120}px)`;
+  $('wmk').style.opacity=t<31.8?.85*seg(t,.6,1.4):.85*(1-seg(t,31.8,32.3));
+  // A
+  let l=sc('a',t,.10); $('a_k').style.opacity=E(seg(l,.2,.9)); $('a_m').style.opacity=E(seg(l,1.6,2.4));
+  const fl=l<1.4?(Math.sin(l*40)>-.2?1:.35):1; $('tag').style.opacity=E(seg(l,.5,1.1))*fl;
+  $('tag').style.transform=`translateY(${(1-E(seg(l,.5,1.3)))*80}px) scale(${1.15-.15*E(seg(l,.5,1.6))})`;
+  // B
+  l=sc('b',t,.04); const dr=EI(seg(l,.5,3.4)); $('pl').style.strokeDasharray=PL; $('pl').style.strokeDashoffset=PL*(1-dr);
+  $('t1').style.opacity=E(seg(l,.7,1.1)); $('t2').style.opacity=E(seg(l,1.7,2.1)); $('t3').style.opacity=E(seg(l,3.0,3.4)); $('base').style.opacity=.8*E(seg(l,3.4,3.8));
+  $('b_h').style.opacity=E(seg(l,3.6,4.3)); $('b_h').style.transform=`translateY(${(1-E(seg(l,3.6,4.4)))*50}px)`;
+  // C
+  l=sc('c',t,.06); $('c_n').textContent=fmt(5587*E(seg(l,.3,2.4))); $('c_m').style.opacity=E(seg(l,1.2,1.9));
+  // D
+  l=sc('d',t,.05); $('d_m').style.opacity=E(seg(l,.2,.8)); const lb=seg(l,1.0,1.9);
+  $('bub').style.transform=`scale(${E(lb)*(1+.25*Math.sin(Math.PI*cl(lb*1.0)))})`; $('wm').style.opacity=E(seg(l,1.7,2.4)); $('wm').style.transform=`translateX(${(1-E(seg(l,1.7,2.5)))*-60}px)`;
+  // E
+  l=sc('e',t,.04); $('e_n').textContent=fmt(131358*E(seg(l,.3,2.6))); $('e_c').style.transform=`translateX(${-l*140}px)`;
+  // F
+  l=sc('f',t,.05); $('f_h').style.opacity=E(seg(l,.3,1)); const st=seg(l,1.2,1.6); $('stamp').style.opacity=st>0?1:0; $('stamp').style.transform=`scale(${st>0?1.6-.6*E(st):1.6}) rotate(${-6*(1-E(st))}deg)`;
+  $('f_m').style.opacity=E(seg(l,2.2,2.8)); $('f_n').textContent=fmt(353*E(seg(l,2.3,3.6)));
+  // G
+  l=sc('g',t,.03); $('phone').style.transform=`translateY(${(1-E(seg(l,.4,1.2)))*-500}px)`; $('phone').style.opacity=E(seg(l,.4,.9)); $('g_h').style.opacity=E(seg(l,1.6,2.4));
+  // H
+  l=sc('h',t,.04); $('bub2').style.transform=`scale(${E(seg(l,.2,.9))})`;
+  // global fade out
+  document.body.style.opacity=1-seg(t,36.2,37);
+};
+render(0,0);
+</script></body></html>
