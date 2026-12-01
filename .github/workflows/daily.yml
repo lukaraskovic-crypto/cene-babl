@@ -141,7 +141,7 @@ jobs:
       - name: Share images of the Top 10
         if: always() && hashFiles('site/top10.json') != ''
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 25
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}   # optional: post the story once a day to a Telegram channel
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}       # e.g. @cene_babl or -100…
@@ -151,6 +151,7 @@ jobs:
           python share_top10.py site
           python social/story/make_story.py site || echo "story video skipped"
           python social/film/make_film.py site || echo "film skipped"
+          python social/daily/make_daily.py site || echo "daily videos skipped"
       - name: Check the website before publishing
         id: sitecheck
         if: always()
