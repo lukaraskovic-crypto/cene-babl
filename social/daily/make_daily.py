@@ -142,7 +142,7 @@ def fake_html(item, today):
 <div class="sc" id="d"><div class="k">pravi popust</div>
 <div style="display:flex;gap:60px;align-items:flex-end;margin-top:60px;height:640px">
 <div style="flex:1;text-align:center"><div id="bar1" style="height:0;background:#ff2a2a;border-radius:24px 24px 0 0;box-shadow:0 0 60px rgba(255,40,40,.6)"></div><div class="m" style="margin-top:20px">kažu<br><b style="font-size:72px;color:#fff">−{claimed}%</b></div></div>
-<div style="flex:1;text-align:center"><div id="bar2" style="height:0;background:#ffffff;border-radius:24px 24px 0 0"></div><div class="m" style="margin-top:20px">stvarno<br><b style="font-size:72px;color:#fff">−{real}%</b></div></div></div></div>
+<div style="flex:1;text-align:center"><div id="bar2" style="height:0;background:#ffffff;border-radius:24px 24px 0 0"></div><div class="m" style="margin-top:20px">stvarno<br><b style="font-size:72px;color:#fff">{('−' + str(real) + '%') if real else '0 din'}</b></div></div></div></div>
 <div class="sc" id="e" style="text-align:center;align-items:center"><div class="h" id="e1" style="font-size:96px">Ne nasedaj<br><span class="hot">na crveno.</span> 😈</div>
 <div style="font-weight:800;font-size:96px;margin-top:120px;letter-spacing:-3px" id="e2">cene.babl.cc</div>
 <div class="m" style="font-size:40px;margin-top:16px" id="e3">Proveri svaki popust pre kupovine</div></div>"""
@@ -218,7 +218,10 @@ def main(site):
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "numpy"], check=False)
     today = dt.date.fromisoformat(D["date"]); stats = D
     if D.get("deals"):
-        it = D["deals"][0]; it["cat_label"] = cat_label(it.get("cat")); look = LOOKS[today.toordinal() % len(LOOKS)]
+        # most relatable real cut: price people actually pay (5k–300k), biggest % below the 30-day reference; else the #1 deal
+        pool = [x for x in D["deals"] if 5000 <= x["price"] <= 300000 and x.get("low30")] or D["deals"]
+        it = max(pool, key=lambda x: 1 - x["price"] / max(x.get("low30") or x["price"], x["price"]))
+        it["cat_label"] = cat_label(it.get("cat")); look = LOOKS[today.toordinal() % len(LOOKS)]
         page_html, T, ref = deal_html(it, look, today, stats)
         try:
             render(page_html, T, share / "deal_day.mp4", look, False, today.toordinal())
@@ -238,7 +241,7 @@ def main(site):
             (share / "fake_day.txt").write_text(
                 f"😈 Lažni popust dana: {short(it['name'], 80)}.\n\nNa etiketi piše −{round(it['claimed'] * 100)}%. "
                 f"Po našoj istoriji cena, pre {max(1, (today - dt.date.fromisoformat(it['story']['peak_date'])).days)} dana bio je {nf(it['story']['peak'])} din, danas {nf(it['price'])} din – "
-                f"pravi popust je −{round(it['story']['real'] * 100)}%.\n\nNe nasedaj na crveno. Proveri svaki popust: 👉 https://cene.babl.cc\n\n#laznipopust #popusti #akcije #srbija #babl", encoding="utf-8")
+                + (f"pravi popust je −{round(it['story']['real'] * 100)}%.\n\n" if round(it['story']['real'] * 100) else "cena nije pala ni za dinar.\n\n") + f"Ne nasedaj na crveno. Proveri svaki popust: 👉 https://cene.babl.cc\n\n#laznipopust #popusti #akcije #srbija #babl", encoding="utf-8")
             print("make_daily: fake_day ok")
         except Exception as e: print("make_daily: fake_day failed", e)
 
