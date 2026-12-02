@@ -101,7 +101,7 @@ def deal_html(item, look, today, stats):
     body = f"""
 <div class="sc" id="a"><div class="k" id="a1">{html.escape(dlabel(today.isoformat()))} · pravo sniženje dana</div>
 <div class="h" id="a2" style="margin-top:34px">Danas je<br><span class="acc">zaista jeftinije.</span></div>
-<div class="m" id="a3" style="margin-top:40px">Od {nf(stats['n_articles'])} artikala, samo {nf(stats['n_real'])} ima pravo sniženje. Ovo je najveće.</div></div>
+<div class="m" id="a3" style="margin-top:40px">Od {nf(stats['n_articles'])} artikala tehnike koje pratimo, samo {nf(stats['n_real'])} ima pravo sniženje. Ovo je najveće.</div></div>
 <div class="sc" id="b"><div class="k">{html.escape(item.get('cat_label') or '')}</div>
 <div class="h" id="b1" style="font-size:86px;margin-top:24px">{html.escape(short(item['name']))}</div>
 <div class="num" id="bn" style="margin-top:60px">0</div><div class="m" style="margin-top:10px">dinara danas</div>
@@ -111,7 +111,7 @@ def deal_html(item, look, today, stats):
 <div class="sc" id="d" style="text-align:center;align-items:center"><div class="h" id="d1" style="font-size:92px">Proverili smo.<br><span class="acc">Ovo je stvarno.</span></div>
 <div style="margin-top:60px"><span class="chip" id="d2">{html.escape(item['store'])}</span></div>
 <div style="font-weight:800;font-size:96px;margin-top:110px;letter-spacing:-3px" id="d3">cene.babl.cc</div>
-<div class="m" style="font-size:40px;margin-top:16px" id="d4">Top 10 pravih sniženja · svaki dan</div></div>"""
+<div class="m" style="font-size:40px;margin-top:16px" id="d4">Ista tehnika. Manje para. · svaki dan</div></div>"""
     js = """const PL=$('pl').getTotalLength();const PRICE=%d, REF=%d;
 window.render=function(t,f){grain(f);
 let l=sc('a',t,0,3.9,.06);$('a2').style.transform=`translateY(${(1-E(seg(l,.2,1.1)))*60}px)`;$('a3').style.opacity=E(seg(l,1.2,1.9));
@@ -145,7 +145,7 @@ def fake_html(item, today):
 <div style="flex:1;text-align:center"><div id="bar2" style="height:0;background:#ffffff;border-radius:24px 24px 0 0"></div><div class="m" style="margin-top:20px">stvarno<br><b style="font-size:72px;color:#fff">{('−' + str(real) + '%') if real else '0 din'}</b></div></div></div></div>
 <div class="sc" id="e" style="text-align:center;align-items:center"><div class="h" id="e1" style="font-size:96px">Ne nasedaj<br><span class="hot">na crveno.</span> 😈</div>
 <div style="font-weight:800;font-size:96px;margin-top:120px;letter-spacing:-3px" id="e2">cene.babl.cc</div>
-<div class="m" style="font-size:40px;margin-top:16px" id="e3">Proveri svaki popust pre kupovine</div></div>"""
+<div class="m" style="font-size:40px;margin-top:16px" id="e3">Ista tehnika – proveri gde je stvarno jeftinija</div></div>"""
     js = """const PL=$('pl').getTotalLength();const C=%d,R=%d;
 const glitch=(el,t,amt)=>{const g=(Math.sin(t*93.1)*Math.sin(t*41.7))>0.55?amt:0;el.style.transform=`translate(${g*(rnd()-.5)*40}px,${g*(rnd()-.5)*14}px) skewX(${g*(rnd()-.5)*12}deg)`;el.style.textShadow=g?`${8*g}px 0 #ff0040,${-8*g}px 0 #00e5ff`:'0 0 40px rgba(255,40,40,.5)'};
 window.render=function(t,f){grain(f);document.body.style.filter=`brightness(${1-.25*((Math.sin(t*37)>0.93)?1:0)})`;
@@ -229,8 +229,8 @@ def main(site):
             cut = round((1 - it["price"] / ref) * 100)
             (share / "deal_day.txt").write_text(
                 f"✅ Pravo sniženje dana: {short(it['name'], 80)} – {nf(it['price'])} din (−{cut}% u odnosu na {nf(ref)}), {it['store']}.\n\n"
-                f"Proverili smo istoriju cene: ovo je zaista ispod najniže cene iz poslednjih 30 dana. Od {nf(D['n_articles'])} artikala danas, pravo sniženje ima samo {nf(D['n_real'])}.\n\n"
-                f"👉 {link}\n\n#popusti #akcije #srbija #pravipopust #babl", encoding="utf-8")
+                f"Proverili smo istoriju cene: ovo je zaista ispod najniže cene iz poslednjih 30 dana. Od {nf(D['n_articles'])} artikala tehnike danas, pravo sniženje ima samo {nf(D['n_real'])}.\n\nTehniku ne kupuješ svaki dan – zato vredi znati gde je ista stvar stvarno jeftinija.\n\n"
+                f"👉 {link}\n\n#tehnika #popusti #akcije #srbija #pravipopust #babl", encoding="utf-8")
             print("make_daily: deal_day ok", look["name"])
         except Exception as e: print("make_daily: deal_day failed", e)
     if D.get("fakes"):
@@ -241,7 +241,7 @@ def main(site):
             (share / "fake_day.txt").write_text(
                 f"😈 Lažni popust dana: {short(it['name'], 80)}.\n\nNa etiketi piše −{round(it['claimed'] * 100)}%. "
                 f"Po našoj istoriji cena, pre {max(1, (today - dt.date.fromisoformat(it['story']['peak_date'])).days)} dana bio je {nf(it['story']['peak'])} din, danas {nf(it['price'])} din – "
-                + (f"pravi popust je −{round(it['story']['real'] * 100)}%.\n\n" if round(it['story']['real'] * 100) else "cena nije pala ni za dinar.\n\n") + f"Ne nasedaj na crveno. Proveri svaki popust: 👉 https://cene.babl.cc\n\n#laznipopust #popusti #akcije #srbija #babl", encoding="utf-8")
+                + (f"pravi popust je −{round(it['story']['real'] * 100)}%.\n\n" if round(it['story']['real'] * 100) else "cena nije pala ni za dinar.\n\n") + f"Ne nasedaj na crveno. Ista tehnika – proveri gde je stvarno jeftinija: 👉 https://cene.babl.cc\n\n#laznipopust #tehnika #popusti #akcije #srbija #babl", encoding="utf-8")
             print("make_daily: fake_day ok")
         except Exception as e: print("make_daily: fake_day failed", e)
 
