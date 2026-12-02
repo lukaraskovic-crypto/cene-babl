@@ -256,7 +256,10 @@ def build(site, log=print):
     for a in pick: a["path"] = f"p/{slug(a['name'])}-{a['id']}.html"
     try:   # keep the product pages Google already knows (live sitemap) while the article still exists: their URLs stay, instead of turning into 404s the next day
         import urllib.request
-        live = urllib.request.urlopen(urllib.request.Request(BASE + "/sitemap.xml", headers={"User-Agent": "babl-build"}), timeout=40).read().decode("utf-8", "replace")
+        get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "babl-build"}), timeout=40).read().decode("utf-8", "replace")
+        live = get(BASE + "/sitemap.xml")
+        if "<sitemapindex" in live:      # sitemap.xml is an index: read the product sitemaps it lists
+            live = "".join(get(u) for u in re.findall(r"<loc>([^<]*sitemap-products[^<]*)</loc>", live))
         old = {m.group(2): m.group(1) for m in re.finditer(r"<loc>" + re.escape(BASE) + r"/(p/[^<]*-([0-9a-z]+)\.html)</loc>", live)}
         have = {a["id"] for a in pick}
         keep = sorted([a for a in arts if a["id"] in old and a["id"] not in have], key=lambda a: -a["price"])[:STICKY_MAX]
@@ -416,9 +419,15 @@ def build(site, log=print):
     try:       # "data for journalists" page (podaci.html, en/podaci.html, podaci.csv/json); see press.py
         sys.path.insert(0, str(HERE)); import press; press.pages(site, W, log)
     except Exception as ex: log(f"press page skipped: {ex!r}")
-    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    sm += [f"<url><loc>{e(u)}</loc><lastmod>{d}</lastmod></url>" for u, d in urls] + ["</urlset>"]
-    (site / "sitemap.xml").write_text("\n".join(sm), encoding="utf-8")
+    # sitemap.xml = index of small sitemaps (main pages first, then products in chunks of 2,000)
+    main_u = [x for x in urls if "/p/" not in x[0]]; prod_u = [x for x in urls if "/p/" in x[0]]
+    parts = [("sitemap-pages.xml", main_u)] + [(f"sitemap-products-{i // 2000 + 1}.xml", prod_u[i:i + 2000]) for i in range(0, len(prod_u), 2000)]
+    for name, us in parts:
+        sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+        sm += [f"<url><loc>{e(u)}</loc><lastmod>{d}</lastmod></url>" for u, d in us] + ["</urlset>"]
+        (site / name).write_text("\n".join(sm), encoding="utf-8")
+    (site / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(f"<sitemap><loc>{BASE}/{name}</loc><lastmod>{data['date']}</lastmod></sitemap>" for name, _ in parts) + "\n</sitemapindex>", encoding="utf-8")
     (site / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n", encoding="utf-8")
     log(f"seo pages: {n_pages} in {len(langs)} languages ({len(pick)} articles in Serbian, {N_ART} in the others), {len(cats)} categories, {len(bystore)} stores, sitemap {len(urls)} URLs")
     return len(urls)
