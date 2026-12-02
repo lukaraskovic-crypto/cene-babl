@@ -1,0 +1,149 @@
+"""Search-focused content for babl cene (called from seo.py; every function fails soft).
+
+summary(): a short, article-specific paragraph for each product page, written from that article's own price history
+            (so product pages are not just templates).
+pages():    three Serbian landing pages that answer real searches, rebuilt every day from the data:
+            istorija-cena-tehnike.html, lazni-popusti.html, uporedi-cene.html
+"""
+import datetime as dt
+import html
+
+GUIDES = [("istorija-cena-tehnike.html", "Istorija cena tehnike"), ("lazni-popusti.html", "Kako prepoznati lažni popust"),
+          ("uporedi-cene.html", "Uporedi cene tehnike")]
+
+
+def _nf(n): return f"{int(round(n)):,}".replace(",", ".")
+
+
+def _d(d, en=False):
+    if en: return d.strftime("%-d %b %Y")
+    return f"{d.day}. {d.month}. {d.year}."
+
+
+def summary(a, hist, today, en=False):
+    """a = article dict from seo.py; hist = [(date, price), ...] (oldest first). Returns plain text or ""."""
+    N = (lambda n: f"{int(round(n)):,}") if en else _nf
+    try:
+        pts = [(d, p) for d, p in hist if p] + [(today, a["price"])]
+        if len(pts) < 2 and not a.get("xs"): return ""
+        out = []
+        price, store = a["price"], a["store"]
+        if len(pts) >= 2:
+            first = pts[0][0]
+            changes = sum(1 for i in range(1, len(pts)) if pts[i][1] != pts[i - 1][1])
+            lo_d, lo = min(pts, key=lambda z: (z[1], -z[0].toordinal()))
+            hi_d, hi = max(pts, key=lambda z: (z[1], z[0].toordinal()))
+            if en:
+                out.append(f"We have tracked this price at {store} since {_d(first, 1)} ({changes} price change{'s' if changes != 1 else ''}).")
+                if hi > lo: out.append(f"Lowest recorded price: {N(lo)} RSD ({_d(lo_d, 1)}); highest: {N(hi)} RSD ({_d(hi_d, 1)}).")
+            else:
+                out.append(f"Cenu ovog artikla u prodavnici {store} pratimo od {_d(first)} (promena cene: {changes}).")
+                if hi > lo: out.append(f"Najniža zabeležena cena: {N(lo)} din ({_d(lo_d)}), najviša: {N(hi)} din ({_d(hi_d)}).")
+            if hi > lo:
+                if price <= lo:
+                    out.append("Today's price is the lowest we have recorded." if en else "Današnja cena je najniža koju smo zabeležili.")
+                else:
+                    x = round((price / lo - 1) * 100)
+                    if x >= 1: out.append(f"Today's price is {x}% above the lowest one." if en else f"Današnja cena je {x}% iznad najniže zabeležene.")
+        if a.get("claimed") and a.get("low30"):
+            c = round(a["claimed"] * 100); r = round((1 - price / a["low30"]) * 100)
+            if en: out.append(f"The shop advertises −{c}%; against the lowest price of the last 30 days ({N(a['low30'])} RSD) the real cut is "
+                              + (f"{r}%." if r > 0 else "zero."))
+            else: out.append(f"Prodavnica navodi popust od −{c}%; u odnosu na najnižu cenu iz poslednjih 30 dana ({N(a['low30'])} din) stvarno sniženje je "
+                             + (f"{r}%." if r > 0 else "nula."))
+        xs, xss = a.get("xs") or 0, a.get("xss") or ""
+        if xs and xss and xss != store and abs(price - xs) >= 100:
+            if xs < price:
+                out.append(f"The same model is cheaper today at {xss}: {N(xs)} RSD ({N(price - xs)} RSD less)." if en
+                           else f"Isti model je danas jeftiniji u prodavnici {xss}: {N(xs)} din ({N(price - xs)} din manje).")
+            else:
+                out.append(f"{store} is cheaper today than {xss} ({N(xs)} RSD) by {N(xs - price)} RSD." if en
+                           else f"{store} je danas jeftiniji nego {xss} ({N(xs)} din), za {N(xs - price)} din.")
+        return " ".join(out)
+    except Exception:
+        return ""
+
+
+def pages(W, page, S, arts, cats, catname, bystore, li, upd, log=print):
+    """Serbian landing pages. W/page/li are seo.py's own helpers; li(a) renders one list row."""
+    e = lambda s: html.escape(str(s), quote=True)
+    try:
+        n, ns = len(arts), len(bystore)
+        tech = sorted(cats, key=lambda k: -len(cats[k]))
+
+        # 1. istorija cena tehnike
+        drops = sorted([a for a in arts if a.get("path") and a.get("drop", 0) >= 0.05], key=lambda a: -a["drop"])[:25]
+        body = ("<h1>Istorija cena tehnike u Srbiji</h1>"
+                f"<p>babl cene svakog dana beleži cene oko {_nf(n)} artikala tehnike u {ns} prodavnica u Srbiji: televizora, laptopova, telefona, "
+                "frižidera, veš-mašina, usisivača, pegli i ostalih aparata. Za svaki artikal čuvamo istoriju cene, pa možeš da vidiš kolika je cena bila "
+                "pre nedelju, mesec ili pre akcije, i da li je današnji popust stvaran.</p>"
+                "<h2>Zašto je istorija cene važna</h2><p>Tehniku ne kupuješ svaki dan. Kad je kupuješ, razlika između prodavnica i između dve nedelje "
+                "često je nekoliko hiljada dinara za isti model. Precrtana „stara” cena na etiketi ne govori koliko je artikal stvarno koštao; "
+                "istorija cene govori.</p>"
+                "<h2>Kako se koristi</h2><ol><li>Potraži model na <a href=\"/\">početnoj strani</a> ili izaberi kategoriju ispod.</li>"
+                "<li>Na stranici artikla vidiš grafikon cene, najnižu i najvišu zabeleženu cenu i cenu istog modela u drugim prodavnicama.</li>"
+                "<li>Uključi obaveštenje i javićemo ti kad cena padne.</li></ol>"
+                + ("<h2>Najveći padovi cena ovih dana</h2><ul class=\"l\">" + "".join(li(a) for a in drops) + "</ul>" if drops else "")
+                + "<h2>Istorija cena po kategorijama</h2><div class=\"cl\">"
+                + "".join(f'<a href="/k/{k}.html">{e(catname[k])} ({_nf(len(cats[k]))})</a>' for k in tech[:80]) + "</div>"
+                + "<h2>Prodavnice koje pratimo</h2><div class=\"cl\">"
+                + "".join(f'<a href="/prodavnica/{_slug(s)}.html">{e(s)}</a>' for s in sorted(bystore)) + "</div>"
+                + f"<p class=\"bc\">Ažurirano: {e(upd)}</p>")
+        W("sr", "istorija-cena-tehnike.html", page("sr", S, "Istorija cena tehnike u Srbiji – grafikon cene za svaki model | babl cene",
+          f"Istorija cena oko {_nf(n)} artikala tehnike u {ns} prodavnica: televizori, laptopovi, telefoni, bela tehnika. Najniža cena, grafikon i obaveštenje kad cena padne.",
+          "istorija-cena-tehnike.html", body, [("Istorija cena tehnike", "")], alts=["sr"]))
+
+        # 2. lazni popusti
+        bad = [a for a in arts if a.get("g") in ("raised", "fake", "nochange")]
+        ex = sorted([a for a in bad if a.get("claimed", 0) >= 0.2 and a["price"] >= 10000], key=lambda a: (-a["claimed"], -a["price"]))[:20]
+        body = ("<h1>Lažni popusti: kako da prepoznaš popust koji to nije</h1>"
+                f"<p>Danas smo proverili {_nf(n)} artikala tehnike. Kod {_nf(len(bad))} istaknuti popust nije stvaran: cena nije niža od najniže cene "
+                "iz poslednjih 30 dana, a ponekad je pred akciju čak podignuta.</p>"
+                "<h2>Pet stvari koje treba proveriti pre kupovine</h2><ol>"
+                "<li><b>Najniža cena iz poslednjih 30 dana, a ne precrtana cena.</b> Precrtana cena može biti cena od pre više meseci ili cena koja je kratko podignuta.</li>"
+                "<li><b>Da li je cena podignuta pred akciju.</b> Ako je artikal pre dve nedelje bio jeftiniji nego danas „na popustu”, popust je lažan.</li>"
+                "<li><b>Isti model u drugim prodavnicama.</b> Ista tehnika često je jeftinija u drugoj prodavnici, i bez popusta.</li>"
+                "<li><b>Dinari, a ne procenti.</b> −40% od naduvane cene može biti manje od −10% od poštene.</li>"
+                "<li><b>Strpljenje kod skuplje tehnike.</b> Cene televizora, laptopova i bele tehnike menjaju se često; istorija cene pokazuje da li vredi sačekati.</li></ol>"
+                + ("<h2>Današnji primeri: veliki procenat, mali (ili nikakav) popust</h2><ul class=\"l\">" + "".join(li(a) for a in ex) + "</ul>" if ex else "")
+                + '<p><a class="btn pri" href="/popusti.html">Pogledaj prava sniženja danas</a><a class="btn" href="/top10.html">Top 10 pravih sniženja</a></p>'
+                + f"<p class=\"bc\">Ažurirano: {e(upd)}</p>")
+        W("sr", "lazni-popusti.html", page("sr", S, "Lažni popusti – kako prepoznati da li je popust stvaran | babl cene",
+          f"Danas je kod {_nf(len(bad))} artikala tehnike popust samo na etiketi. Kako da proveriš najnižu cenu iz 30 dana, podignute cene pred akciju i cenu u drugim prodavnicama.",
+          "lazni-popusti.html", body, [("Lažni popusti", "")], alts=["sr"]))
+
+        # 3. uporedi cene (same model, different shops)
+        cmp_ = sorted([a for a in arts if (a.get("xs") or 0) and a.get("xss") and a["xss"] != a["store"] and a["xs"] < a["price"] and a["price"] >= 5000],
+                      key=lambda a: -(a["price"] - a["xs"]))
+        seen, rows = set(), []
+        for a in cmp_:
+            k = a["name"].lower()[:60]
+            if k in seen: continue
+            seen.add(k); rows.append(a)
+            if len(rows) >= 40: break
+        tr = "".join(f"<tr><td>{li(a).replace('<li>', '<div>').replace('</li>', '</div>')}</td><td>{e(a['store'])}: {_nf(a['price'])} din<br>"
+                     f"<b>{e(a['xss'])}: {_nf(a['xs'])} din</b><br>razlika {_nf(a['price'] - a['xs'])} din</td></tr>" for a in rows)
+        body = ("<h1>Ista tehnika, različite cene: uporedi prodavnice</h1>"
+                f"<p>Isti model televizora, laptopa ili frižidera ne košta isto u svim prodavnicama. Svakog dana poredimo cene u {ns} prodavnica tehnike "
+                "u Srbiji i tražimo gde je ista stvar jeftinija. Ispod su današnje najveće razlike za isti model.</p>"
+                + (f"<h2>Najveće razlike u ceni danas</h2><table>{tr}</table>" if rows else "")
+                + "<h2>Kako porediti cene</h2><p>Na stranici svakog artikla vidiš i cenu istog modela u drugoj prodavnici. Proveri i istoriju cene: "
+                  "prodavnica koja je danas jeftinija nije uvek i stalno jeftinija.</p>"
+                + '<p><a class="btn pri" href="/">Pretraži model</a><a class="btn" href="/istorija-cena-tehnike.html">Istorija cena tehnike</a></p>'
+                + f"<p class=\"bc\">Ažurirano: {e(upd)}</p>")
+        W("sr", "uporedi-cene.html", page("sr", S, "Uporedi cene tehnike u Srbiji – isti model, različite prodavnice | babl cene",
+          f"Gde je isti model jeftiniji? Svakog dana poredimo cene tehnike u {ns} prodavnica: Gigatron, WinWin, Big Bang, Ananas, Tehnomedia i druge.",
+          "uporedi-cene.html", body, [("Uporedi cene", "")], alts=["sr"]))
+        log(f"guides: 3 landing pages ({len(drops)} drops, {len(ex)} fake examples, {len(rows)} comparisons)")
+    except Exception as ex_:
+        log(f"guides skipped: {ex_!r}")
+
+
+def _slug(s, n=70):
+    import re, unicodedata
+    f = unicodedata.normalize("NFD", str(s or "").lower().replace("đ", "d")).encode("ascii", "ignore").decode()
+    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", f)).strip("-")[:n].strip("-") or "x"
+
+
+def footer_links():
+    return "".join(f' · <a href="/{p}">{html.escape(t)}</a>' for p, t in GUIDES)

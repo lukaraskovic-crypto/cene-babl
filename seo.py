@@ -46,6 +46,9 @@ def VG(v):
 
 # ------------------------------------------------------------------ languages
 HERE = Path(__file__).resolve().parent
+try:       # search-focused texts and landing pages (guides.py); the build never depends on it
+    sys.path.insert(0, str(Path(__file__).resolve().parent)); import guides; _GL = guides.footer_links()
+except Exception: guides, _GL = None, ""
 INDEX_LANGS = ("sr", "en", "cir")   # only these are offered to search engines; the machine-translated rest stays for visitors but is noindex and out of the sitemap
 LANGS = ["sr", "en", "cir", "hu", "ru", "uk", "sk", "ro", "rue", "sq", "bs", "hr", "bg", "mk", "rom", "zh", "tr", "ar", "fa", "es"]
 NATIVE = {"sr": "Srpski", "en": "English", "cir": "Ћирилица", "hu": "Magyar", "ru": "Русский", "uk": "Українська", "sk": "Slovenčina", "ro": "Română",
@@ -190,7 +193,7 @@ def page(l, S, title, desc, path, body, crumbs=(), ld=None, og_type="website", a
 <meta property="og:type" content="{og_type}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}"><meta property="og:site_name" content="babl cene"><meta property="og:locale" content="{OGLOC.get(l, 'sr_RS')}">{f'<meta property="og:image" content="{e(image)}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">' if image else ""}
 <meta name="theme-color" content="#1F6B45"><link rel="alternate" type="application/rss+xml" title="babl cene" href="/rss.xml"><link rel="stylesheet" href="/seo.css">{ldh}<script defer src="/t.js"></script></head><body>
 <header><div class="w"><a class="wm" href="{home(l)}" dir="ltr">babl <b>cene</b></a><nav><a href="/{p}top10.html">{e(S["nav_top10"])}</a><a href="/{p}popusti.html">{e(S["nav_real"])}</a><a href="/{p}crni-petak.html">{e(S["nav_bf"])}</a></nav></div></header>
-<main class="w">{bc}{body}</main><footer class="w">{e(S["note"])}{(" " + e(S["auto"])) if S.get("auto") else ""} <a href="{home(l)}">{e(S["foot_search"])}</a> · <a href="/sitemap.xml">{e(S["foot_sitemap"])}</a>{(' · <a href="/' + p + 'podaci.html">' + e(S["foot_press"]) + "</a>") if l in ("sr", "en") else ""}{sw}</footer></body></html>"""
+<main class="w">{bc}{body}</main><footer class="w">{e(S["note"])}{(" " + e(S["auto"])) if S.get("auto") else ""} <a href="{home(l)}">{e(S["foot_search"])}</a> · <a href="/sitemap.xml">{e(S["foot_sitemap"])}</a>{_GL if l == "sr" else ""}{(' · <a href="/' + p + 'podaci.html">' + e(S["foot_press"]) + "</a>") if l in ("sr", "en") else ""}{sw}</footer></body></html>"""
 
 def li(a, l, S, own=None):
     """own: the set of article ids that have a page in this language (others link to the live site)."""
@@ -316,9 +319,11 @@ def build(site, log=print):
             spec = "".join(f"<tr><th>{e(k)}</th><td>{e(v)}</td></tr>" for k, v in list(a["specs"].items())[:12])
             tbl = "".join(f"<tr><td>{e(dfmt(S, d))}</td><td>{nf(x)} {e(cur)}</td></tr>" for d, x in reversed(hist[-12:]))
             catl = f"/{p}k/{ck}.html" if ck in CAT[l] else (f"/k/{ck}.html" if ck in cats else "")
+            SUM = ((cyr(x) if l == "cir" else x) if guides and l in INDEX_LANGS and (x := guides.summary(a, hist, today, l == "en")) else "")
             body = (f"<h1>{e(a['name'])}</h1><div>{e(a['store'])}{(' · ' + e(a['cat'])) if a['cat'] else ''}</div>"
                     f'<div style="margin:12px 0"><span class="pr">{nf(a["price"])} {e(cur)}</span>'
                     + (f'<span class="was">{nf(a["old"])} {e(cur)}</span> <b style="color:var(--bad)">−{round(a["claimed"] * 100)}%</b>' if a["claimed"] else "") + f"<br>{tag}</div>"
+                    + (f'<p class="sum">{e(SUM)}</p>' if SUM else "")
                     + (f'<div class="box"><b>{e(S["art_why"])}</b><br>{e(w)}</div>' if w else "")
                     + '<div class="box"><dl>' + "".join(f"<div><dt>{e(k)}</dt><dd>{v}</dd></div>" for k, v in fig) + "</dl></div>"
                     + f'<p><a class="btn pri" href="{app(l, a["id"])}">{e(S["art_track"])}</a>' + (f'<a class="btn" href="{e(a["url"])}" rel="nofollow noopener" target="_blank">{e(S["art_shop"])}</a>' if a["url"] else "") + "</p>"
@@ -359,6 +364,7 @@ def build(site, log=print):
             p_ = f"prodavnica/{slug(s_)}.html"
             W(l, p_, page(l, S, F(S["store_title"], store=s_), F(S["store_desc"], store=s_, r=len(real), n=nf(len(v))), p_, body, [(s_, "")], alts=langs))
 
+        if guides and l == "sr": guides.pages(W, page, S, arts, cats, catname, bystore, L_, upd, log)
         body = (f"<h1>{e(S['real_h1'])}</h1><p>{e(F(S['real_intro'], n=nf(len(real_all)), d=upd))}</p><ul class='l'>" + "".join(L_(a) for a in real_all[:120]) + "</ul>"
                 + f'<h2>{e(S["real_bycat"])}</h2><div class="cl">' + "".join(f'<a href="/{p}k/{k}.html">{e(catname[k])}</a>' for k in big if k in CAT[l][:80] or (l == "sr" and k in big[:80])) + "</div>"
                 + f'<h2>{e(S["real_bystore"])}</h2><div class="cl">' + "".join(f'<a href="/{p}prodavnica/{slug(s_)}.html">{e(s_)}</a>' for s_ in sorted(bystore)) + "</div>")
