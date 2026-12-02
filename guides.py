@@ -147,3 +147,32 @@ def _slug(s, n=70):
 
 def footer_links():
     return "".join(f' · <a href="/{p}">{html.escape(t)}</a>' for p, t in GUIDES)
+
+
+def home_block(site, arts, top, real_all, cats, catname, bystore, li, upd, log=print):
+    """Plain-HTML summary inserted into the home page (index.html) after the app's <main>.
+    The app itself is built in the browser from ~35 MB of data files; this block is what search engines (and anyone
+    without JavaScript) can read right away. It is visible to everybody, not hidden."""
+    e = lambda s: html.escape(str(s), quote=True)
+    try:
+        f = site / "index.html"; t = f.read_text(encoding="utf-8")
+        if 'id="o-home"' in t or "</main>" not in t: return
+        big = sorted(cats, key=lambda k: -len(cats[k]))[:30]
+        blk = ('<section class="wrap" id="o-home" style="margin:40px auto 10px;line-height:1.55">'
+               "<h2>Da li je popust na tehnici stvaran?</h2>"
+               f"<p>babl cene svakog dana proverava cene oko {_nf(len(arts))} artikala tehnike u {len(bystore)} prodavnica u Srbiji "
+               f"({e(', '.join(sorted(bystore)[:8]))} i drugih) i poredi ih sa najnižom cenom iz poslednjih 30 dana. "
+               f"Danas pravo sniženje ima {_nf(len(real_all))} artikala. Tehniku ne kupuješ svaki dan – zato vredi znati gde je ista stvar stvarno jeftinija.</p>"
+               + ("<h3>Top 10 pravih sniženja danas</h3><ol style=\"padding-left:20px\">" + "".join(
+                   f'<li><a href="/{a["path"]}">{e(a["name"])}</a> – {_nf(a["price"])} din, {e(a["store"])}'
+                   + (f' (−{round((1 - a["price"] / a["low30"]) * 100)}% od najniže cene u 30 dana)' if a.get("low30") and a["price"] < a["low30"] else "") + "</li>"
+                   for a in top[:10] if a.get("path")) + "</ol>" if top else "")
+               + "<h3>Vodiči</h3><p>" + " · ".join(f'<a href="/{p}">{e(x)}</a>' for p, x in GUIDES)
+               + ' · <a href="/popusti.html">Sva prava sniženja danas</a> · <a href="/top10.html">Top 10</a></p>'
+               + "<h3>Kategorije</h3><p>" + " · ".join(f'<a href="/k/{k}.html">{e(catname[k])}</a>' for k in big) + "</p>"
+               + "<h3>Prodavnice</h3><p>" + " · ".join(f'<a href="/prodavnica/{_slug(s)}.html">{e(s)}</a>' for s in sorted(bystore)) + "</p>"
+               + f'<p style="opacity:.7">Ažurirano: {e(upd)}</p></section>\n')
+        f.write_text(t.replace("</main>", "</main>\n" + blk, 1), encoding="utf-8")
+        log("guides: home text block added")
+    except Exception as ex_:
+        log(f"home block skipped: {ex_!r}")
