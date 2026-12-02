@@ -46,6 +46,7 @@ def VG(v):
 
 # ------------------------------------------------------------------ languages
 HERE = Path(__file__).resolve().parent
+INDEX_LANGS = ("sr", "en", "cir")   # only these are offered to search engines; the machine-translated rest stays for visitors but is noindex and out of the sitemap
 LANGS = ["sr", "en", "cir", "hu", "ru", "uk", "sk", "ro", "rue", "sq", "bs", "hr", "bg", "mk", "rom", "zh", "tr", "ar", "fa", "es"]
 NATIVE = {"sr": "Srpski", "en": "English", "cir": "Ћирилица", "hu": "Magyar", "ru": "Русский", "uk": "Українська", "sk": "Slovenčina", "ro": "Română",
           "rue": "Руски", "sq": "Shqip", "bs": "Bosanski", "hr": "Hrvatski", "bg": "Български", "mk": "Македонски", "rom": "Romani", "zh": "中文",
@@ -180,11 +181,12 @@ def page(l, S, title, desc, path, body, crumbs=(), ld=None, og_type="website", a
         lds.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": items})
     ldh = "".join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace("</", "<\\/") + "</script>" for x in lds)
     alts = [a for a in LANGS if a in set(alts) | {l}]
-    hl = "".join(f'<link rel="alternate" hreflang="{HREFLANG.get(a, a)}" href="{BASE}/{pre(a)}{path}">' for a in alts) + (f'<link rel="alternate" hreflang="x-default" href="{BASE}/{path}">' if "sr" in alts else "")
+    hl = "".join(f'<link rel="alternate" hreflang="{HREFLANG.get(a, a)}" href="{BASE}/{pre(a)}{path}">' for a in alts if a in INDEX_LANGS) + (f'<link rel="alternate" hreflang="x-default" href="{BASE}/{path}">' if "sr" in alts else "")
+    if l not in INDEX_LANGS: hl = ""
     sw = '<div class="lg">' + e(S["lang"]) + ": " + "".join(f'<a href="/{pre(a)}{path}" lang="{HREFLANG.get(a, a)}"{" aria-current=page" if a == l else ""}>{e(NATIVE[a])}</a> ' for a in alts) + "</div>" if len(alts) > 1 else ""
     p = pre(l)
     return f"""<!doctype html><html lang="{HREFLANG.get(l, l)}" dir="{'rtl' if l in RTL else 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}">{hl}
+<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}">{hl}{'' if l in INDEX_LANGS else '<meta name="robots" content="noindex,follow">'}
 <meta property="og:type" content="{og_type}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}"><meta property="og:site_name" content="babl cene"><meta property="og:locale" content="{OGLOC.get(l, 'sr_RS')}">{f'<meta property="og:image" content="{e(image)}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">' if image else ""}
 <meta name="theme-color" content="#1F6B45"><link rel="alternate" type="application/rss+xml" title="babl cene" href="/rss.xml"><link rel="stylesheet" href="/seo.css">{ldh}<script defer src="/t.js"></script></head><body>
 <header><div class="w"><a class="wm" href="{home(l)}" dir="ltr">babl <b>cene</b></a><nav><a href="/{p}top10.html">{e(S["nav_top10"])}</a><a href="/{p}popusti.html">{e(S["nav_real"])}</a><a href="/{p}crni-petak.html">{e(S["nav_bf"])}</a></nav></div></header>
@@ -294,7 +296,8 @@ def build(site, log=print):
         "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}, ensure_ascii=False), encoding="utf-8")
     urls = [(BASE + "/", data["date"])]
     def W(l, path, s):
-        f = site / (pre(l) + path); f.parent.mkdir(parents=True, exist_ok=True); f.write_text(s, encoding="utf-8"); urls.append((BASE + "/" + pre(l) + path, data["date"]))
+        f = site / (pre(l) + path); f.parent.mkdir(parents=True, exist_ok=True); f.write_text(s, encoding="utf-8")
+        if l in INDEX_LANGS: urls.append((BASE + "/" + pre(l) + path, data["date"]))
     bf = dt.date(today.year, 11, 1); bf += dt.timedelta(days=(4 - bf.weekday()) % 7 + 21)       # 4th Friday of November
     real_all = sorted([a for a in arts if a["g"] == "real" and a["low30"]], key=lambda a: a["price"] / a["low30"])
     top = top_deals(arts, today, 10)
