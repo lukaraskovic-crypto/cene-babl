@@ -18,6 +18,7 @@ from pathlib import Path
 
 BASE = (os.environ.get("SITE_URL") or "https://cene.babl.cc").rstrip("/")
 MAX_PAGES = 5000
+STICKY_MAX = 15000    # extra product pages kept only because Google already has them (see "sticky" below); keeps the sitemap under 50,000 URLs
 MON = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "nov", "dec"]
 e = lambda s: html.escape(str(s if s is not None else ""), quote=True)
 
@@ -248,6 +249,17 @@ def build(site, log=print):
     pri = lambda a: (0 if a["g"] == "real" else 1 if a["g"] in VCLS else 2, -a["drop"], -a["price"])
     pick = sorted([a for a in arts if a["price"] >= 3000 and (a["g"] in VCLS or a["drop"] >= 0.05)], key=pri)[:MAX_PAGES]
     for a in pick: a["path"] = f"p/{slug(a['name'])}-{a['id']}.html"
+    try:   # keep the product pages Google already knows (live sitemap) while the article still exists: their URLs stay, instead of turning into 404s the next day
+        import urllib.request
+        live = urllib.request.urlopen(urllib.request.Request(BASE + "/sitemap.xml", headers={"User-Agent": "babl-build"}), timeout=40).read().decode("utf-8", "replace")
+        old = {m.group(2): m.group(1) for m in re.finditer(r"<loc>" + re.escape(BASE) + r"/(p/[^<]*-([0-9a-z]+)\.html)</loc>", live)}
+        have = {a["id"] for a in pick}
+        keep = sorted([a for a in arts if a["id"] in old and a["id"] not in have], key=lambda a: -a["price"])[:STICKY_MAX]
+        for a in pick + keep:
+            if a["id"] in old: a["path"] = old[a["id"]]
+        pick = pick + keep
+        log(f"sticky product pages: {len(keep)} kept from the live sitemap ({len(old)} listed there)")
+    except Exception as ex: log(f"sticky pages skipped: {ex!r}")
     bycat = {}
     for a in arts:
         if a["cat"]: bycat.setdefault(slug(a["cat"], 60), []).append(a)
