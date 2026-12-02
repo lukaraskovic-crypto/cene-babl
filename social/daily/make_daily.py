@@ -131,7 +131,7 @@ def fake_html(item, today):
 <style>.glitch{{position:relative}}.sh{{position:absolute;left:0;top:0;opacity:.75;mix-blend-mode:screen}}</style>
 <div class="sc" id="a" style="text-align:center;align-items:center"><div style="font-size:190px" id="a0">😈</div>
 <div class="h glitch" id="a1" style="font-size:112px;margin-top:30px">LAŽNI<br>POPUST<br><span class="hot">DANA</span></div>
-<div class="m" id="a2" style="margin-top:40px">Ne kažemo koja radnja. Samo brojeve.</div></div>
+<div class="m" id="a2" style="margin-top:40px">Etiketa kaže jedno. Istorija cene – drugo.</div></div>
 <div class="sc" id="b"><div class="k">{html.escape(item.get('cat_label') or 'danas na akciji')}</div>
 <div class="h" style="font-size:80px;margin-top:22px" id="b1">{html.escape(short(item['name']))}</div>
 <div style="position:relative;margin-top:70px;height:300px"><div class="num hot" id="bc" style="font-size:300px;text-shadow:0 0 70px rgba(255,40,40,.7)">−{claimed}%</div>
