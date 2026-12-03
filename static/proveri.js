@@ -1,0 +1,69 @@
+/* babl cene – "Proveri link": paste a product link from a shop, get the price verdict from share/lk/<shard>.json.
+   key()/shard() must stay identical to lookup.py and to the browser extension. */
+(() => {
+  const BASE = '';   // same origin (this script only runs on cene.babl.cc)
+  const key = u => {
+    try {
+      u = (u || '').trim(); if (!u) return '';
+      const x = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u);
+      let h = x.hostname.toLowerCase(); if (h.startsWith('www.')) h = h.slice(4);
+      const segs = decodeURIComponent(x.pathname).toLowerCase().split('/').filter(Boolean);
+      return segs.length ? h + '/' + segs[segs.length - 1] : '';
+    } catch (e) { return ''; }
+  };
+  const shard = k => { let h = 5381; for (let i = 0; i < k.length; i++) h = (Math.imul(h, 33) + k.charCodeAt(i)) >>> 0; return (h % 256).toString(16).padStart(2, '0'); };
+  const nf = n => Math.round(n).toLocaleString('de-DE');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pc = x => Math.round(x * 100);
+
+  function verdict(r) {
+    const claimed = r.o > r.p ? 1 - r.p / r.o : 0, L = r.l ? nf(r.l) + ' din' : '';
+    if (r.g === 'real' && r.l) return ['good', '✅ Pravo sniženje', `Cena je ${pc(1 - r.p / r.l)}% ispod najniže cene iz poslednjih 30 dana (${L}).`];
+    if (r.g === 'raised' && r.l) return ['bad', '😈 Cena podignuta pred akciju', `Na etiketi piše −${pc(claimed)}%, a cena je ${pc(r.p / r.l - 1)}% iznad najniže cene iz poslednjih 30 dana (${L}).`];
+    if (r.g === 'fake' && r.l) return ['bad', '😈 Lažni popust', `Na etiketi piše −${pc(claimed)}%, ali cena nije niža od najniže cene iz poslednjih 30 dana (${L}).`];
+    if (r.g === 'nochange' && r.l) return ['warn', '➖ Nema stvarnog sniženja', `Cena je ista kao najniža cena iz poslednjih 30 dana (${L}).`];
+    return ['', 'ℹ️ Nema istaknutog popusta', r.l ? `Najniža cena iz poslednjih 30 dana: ${L}.` : 'Još skupljamo istoriju cene za ovaj artikal.'];
+  }
+
+  function chart(h, p) {
+    const pts = (h || []).map(x => x[1]).concat([p]); if (pts.length < 2) return '';
+    const W = 320, H = 70, mn = Math.min(...pts), mx = Math.max(...pts), sp = mx - mn || 1;
+    const xy = pts.map((v, i) => [(i / (pts.length - 1) * (W - 8) + 4).toFixed(1), (H - 6 - (v - mn) / sp * (H - 12)).toFixed(1)]);
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Istorija cene"><polyline fill="none" stroke="currentColor" stroke-width="2" points="${xy.map(a => a.join(',')).join(' ')}"/><circle cx="${xy[xy.length - 1][0]}" cy="${xy[xy.length - 1][1]}" r="3.5" fill="currentColor"/></svg>
+      <div class="m" style="display:flex;justify-content:space-between"><span>najniža ${nf(mn)} din</span><span>najviša ${nf(mx)} din</span></div>`;
+  }
+
+  async function check(u) {
+    const out = document.getElementById('pl-out'); const k = key(u);
+    if (!k) { out.innerHTML = '<p>Nalepi ceo link do proizvoda iz prodavnice (počinje sa https://).</p>'; return; }
+    out.innerHTML = '<p>Proveravam…</p>';
+    try { history.replaceState(null, '', '?u=' + encodeURIComponent(u.trim())); } catch (e) {}
+    let r = null, meta = null;
+    try { r = (await fetch(BASE + '/share/lk/' + shard(k) + '.json').then(x => x.json()))[k]; } catch (e) {}
+    if (!r) {
+      try { meta = await fetch(BASE + '/share/lk/meta.json').then(x => x.json()); } catch (e) {}
+      const host = k.split('/')[0], known = meta && meta.hosts.includes(host);
+      out.innerHTML = `<div class="box"><b>${known ? 'Ovaj artikal još ne pratimo.' : 'Ova prodavnica još nije na babl-u.'}</b><br>`
+        + (known ? 'Pratimo samo tehniku, i to artikle koji su na sajtu prodavnice bili vidljivi u poslednjim danima. Probaj pretragu po nazivu modela.' : 'Pratimo: ' + esc((meta ? meta.hosts : []).join(', ')) + '.')
+        + `</div><p><a class="btn pri" href="/#q=${encodeURIComponent(k.split('/')[1].replace(/[-_]+/g, ' ').replace(/\.html$/, '').slice(0, 60))}">Pretraži po nazivu</a></p>`;
+      return;
+    }
+    const [cls, title, text] = verdict(r);
+    const cheaper = r.x && r.xs && r.xs !== r.s && r.x < r.p - 100;
+    out.innerHTML = `<div class="box"><div class="m">${esc(r.s)}${r.c ? ' · ' + esc(r.c) : ''}</div><h2 style="margin:6px 0 8px">${esc(r.n)}</h2>
+      <div><span class="pr">${nf(r.p)} din</span>${r.o > r.p ? ` <span class="was">${nf(r.o)} din</span>` : ''}</div>
+      <p style="margin:12px 0 4px"><span class="tag ${cls}">${title}</span></p><p style="margin:4px 0 12px">${text}</p>
+      ${cheaper ? `<p><b>Isti model je danas jeftiniji u prodavnici ${esc(r.xs)}: ${nf(r.x)} din</b> (${nf(r.p - r.x)} din manje).</p>` : ''}
+      ${chart(r.h, r.p)}
+      <p style="margin-top:14px"><a class="btn pri" href="/#a=${encodeURIComponent(r.i)}">🔔 Prati cenu – javićemo ti kad padne</a>${r.u ? `<a class="btn" href="/${esc(r.u)}">Istorija cene</a>` : ''}</p></div>
+      <p class="m">Tehniku ne kupuješ svaki dan – zato vredi proveriti pre plaćanja.</p>`;
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const f = document.getElementById('pl-form'), i = document.getElementById('pl-in');
+    if (!f) return;
+    f.addEventListener('submit', e => { e.preventDefault(); check(i.value); });
+    const q = new URLSearchParams(location.search).get('u');
+    if (q) { i.value = q; check(q); }
+  });
+})();
