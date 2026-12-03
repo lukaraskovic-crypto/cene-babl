@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "babl cene – da li je popust stvaran?",
+  "short_name": "babl cene",
+  "version": "1.0.0",
+  "description": "Dok gledaš tehniku u Gigatronu, WinWinu, Big Bangu, Ananasu i drugim prodavnicama, babl pokaže da li je popust stvaran i gde je isti model jeftiniji.",
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "babl cene", "default_icon": { "16": "icons/16.png", "48": "icons/48.png" } },
+  "background": { "service_worker": "background.js" },
+  "host_permissions": ["https://cene.babl.cc/*"],
+  "content_scripts": [{
+    "matches": [
+      "https://gigatron.rs/*", "https://www.gigatron.rs/*",
+      "https://www.winwin.rs/*", "https://winwin.rs/*",
+      "https://www.bigbang.rs/*", "https://bigbang.rs/*",
+      "https://ananas.rs/*", "https://www.ananas.rs/*",
+      "https://pcpractic.rs/*", "https://www.pcpractic.rs/*",
+      "https://eurotehna.rs/*", "https://www.eurotehna.rs/*",
+      "https://www.tehnomedia.rs/*", "https://tehnomedia.rs/*",
+      "https://www.inelektronik.rs/*", "https://inelektronik.rs/*",
+      "https://jakov.rs/*", "https://www.jakov.rs/*",
+      "https://istyle.rs/*", "https://www.istyle.rs/*"
+    ],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }]
+}
