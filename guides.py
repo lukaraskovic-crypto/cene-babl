@@ -8,7 +8,7 @@ pages():    three Serbian landing pages that answer real searches, rebuilt every
 import datetime as dt
 import html
 
-GUIDES = [("istorija-cena-tehnike.html", "Istorija cena tehnike"), ("lazni-popusti.html", "Kako prepoznati lažni popust"),
+GUIDES = [("proveri.html", "Proveri link"), ("istorija-cena-tehnike.html", "Istorija cena tehnike"), ("lazni-popusti.html", "Kako prepoznati lažni popust"),
           ("uporedi-cene.html", "Uporedi cene tehnike")]
 
 
@@ -70,6 +70,20 @@ def pages(W, page, S, arts, cats, catname, bystore, li, upd, log=print):
     try:
         n, ns = len(arts), len(bystore)
         tech = sorted(cats, key=lambda k: -len(cats[k]))
+
+        # 0. "Proveri link" (the check itself runs in the browser: static/proveri.js + share/lk/ from lookup.py)
+        body = ("<h1>Proveri link: da li je popust stvaran?</h1>"
+                "<p>Nalepi link do proizvoda iz prodavnice tehnike. Za sekund ti kažemo da li je cena stvarno niža od najniže cene iz poslednjih 30 dana, "
+                "kolika je bila istorija cene i da li je isti model jeftiniji u drugoj prodavnici.</p>"
+                '<form id="pl-form" style="display:flex;gap:8px;flex-wrap:wrap;margin:18px 0"><input id="pl-in" type="url" inputmode="url" required '
+                'placeholder="https://gigatron.rs/proizvod/…" aria-label="Link do proizvoda" style="flex:1 1 260px;padding:12px 14px;font-size:16px;border:1.5px solid #ccc;border-radius:10px">'
+                '<button class="btn pri" type="submit" style="border:0;cursor:pointer;font-size:16px">Proveri</button></form><div id="pl-out" aria-live="polite"></div>'
+                f"<h2>Koje prodavnice pokrivamo</h2><p>{e(', '.join(sorted(bystore)))}. Ukupno oko {_nf(len(arts))} artikala tehnike, cene proveravamo svakog dana.</p>"
+                "<h2>Još brže: babl dodatak za Chrome</h2><p>Sa dodatkom ti ne treba ni link: dok gledaš proizvod na sajtu prodavnice, babl u uglu ekrana pokaže da li je popust stvaran.</p>"
+                '<script src="/proveri.js" defer></script>')
+        W("sr", "proveri.html", page("sr", S, "Proveri link – da li je popust na tehnici stvaran? | babl cene",
+          "Nalepi link do proizvoda iz Gigatrona, WinWina, Big Banga, Ananasa i drugih prodavnica i odmah vidi da li je popust stvaran, istoriju cene i gde je isti model jeftiniji.",
+          "proveri.html", body, [("Proveri link", "")], alts=["sr"]))
 
         # 1. istorija cena tehnike
         drops = sorted([a for a in arts if a.get("path") and a.get("drop", 0) >= 0.05], key=lambda a: -a["drop"])[:25]
@@ -160,6 +174,7 @@ def home_block(site, arts, top, real_all, cats, catname, bystore, li, upd, log=p
         big = sorted(cats, key=lambda k: -len(cats[k]))[:30]
         blk = ('<section class="wrap" id="o-home" style="margin:40px auto 10px;line-height:1.55">'
                "<h2>Da li je popust na tehnici stvaran?</h2>"
+               + '<p><a href="/proveri.html" style="font-weight:700">🔎 Proveri link</a> – nalepi link iz prodavnice i odmah vidi da li je popust stvaran.</p>'
                f"<p>babl cene svakog dana proverava cene oko {_nf(len(arts))} artikala tehnike u {len(bystore)} prodavnica u Srbiji "
                f"({e(', '.join(sorted(bystore)[:8]))} i drugih) i poredi ih sa najnižom cenom iz poslednjih 30 dana. "
                f"Danas pravo sniženje ima {_nf(len(real_all))} artikala. Tehniku ne kupuješ svaki dan – zato vredi znati gde je ista stvar stvarno jeftinija.</p>"

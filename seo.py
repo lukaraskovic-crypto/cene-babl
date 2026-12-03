@@ -369,6 +369,9 @@ def build(site, log=print):
 
         if guides and l == "sr": guides.pages(W, page, S, arts, cats, catname, bystore, L_, upd, log)
         if guides and l == "sr": guides.home_block(site, arts, top, real_all, cats, catname, bystore, L_, upd, log)
+        if l == "sr":
+            try: import lookup; lookup.build(site, arts, data["date"], log)
+            except Exception as ex: log(f"lookup skipped: {ex!r}")
         body = (f"<h1>{e(S['real_h1'])}</h1><p>{e(F(S['real_intro'], n=nf(len(real_all)), d=upd))}</p><ul class='l'>" + "".join(L_(a) for a in real_all[:120]) + "</ul>"
                 + f'<h2>{e(S["real_bycat"])}</h2><div class="cl">' + "".join(f'<a href="/{p}k/{k}.html">{e(catname[k])}</a>' for k in big if k in CAT[l][:80] or (l == "sr" and k in big[:80])) + "</div>"
                 + f'<h2>{e(S["real_bystore"])}</h2><div class="cl">' + "".join(f'<a href="/{p}prodavnica/{slug(s_)}.html">{e(s_)}</a>' for s_ in sorted(bystore)) + "</div>")
