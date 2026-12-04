@@ -211,16 +211,48 @@ def render(page_html, T, out_mp4, look, devil, seed):
 def cat_label(c):
     return (c or "").split(" · ")[0].replace(".html", "").replace("-", " ").strip().capitalize()
 
+def choose(cands, hist, kind, today, recent_days=30):
+    """Pick today's item so the series keeps changing: not an item used in the last `recent_days` days, not yesterday's
+    shop, not a category used in the last 5 days. Relaxed step by step when nothing fits. Same pick all day (re-runs)."""
+    if not cands: return None
+    t = today.isoformat()
+    for h in hist:
+        if h.get("date") == t and h.get(kind):
+            same = [c for c in cands if c["id"] == h[kind]["id"]]
+            if same: return same[0]
+    past = [h for h in hist if h.get("date") < t and h.get(kind)]
+    past.sort(key=lambda h: h["date"], reverse=True)
+    ids = {h[kind]["id"] for h in past if (today - dt.date.fromisoformat(h["date"])).days <= recent_days}
+    last_store = past[0][kind]["store"] if past else None
+    cats = {h[kind]["cat"] for h in past[:5]}
+    for test in (lambda c: c["id"] not in ids and c["store"] != last_store and (c.get("cat") or "") not in cats,
+                 lambda c: c["id"] not in ids and c["store"] != last_store,
+                 lambda c: c["id"] not in ids and (c.get("cat") or "") not in cats,
+                 lambda c: c["id"] not in ids, lambda c: True):
+        ok = [c for c in cands if test(c)]
+        if ok: return ok[0]
+
+def history(share):
+    """share/daily_history.json lives only on the published site; read the live copy back (the build starts empty)."""
+    try:
+        import urllib.request
+        return json.loads(urllib.request.urlopen(urllib.request.Request("https://cene.babl.cc/share/daily_history.json", headers={"User-Agent": "babl-build"}), timeout=30).read())
+    except Exception:
+        try: return json.loads((share / "daily_history.json").read_text(encoding="utf-8"))
+        except Exception: return []
+
 def main(site):
     site = Path(site); share = site / "share"
     try: D = json.loads((share / "daily.json").read_text(encoding="utf-8"))
     except Exception as e: print("make_daily: no daily.json", e); return
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "numpy"], check=False)
     today = dt.date.fromisoformat(D["date"]); stats = D
+    H = history(share); picked = {"date": today.isoformat()}
     if D.get("deals"):
         # most relatable real cut: price people actually pay (5k–300k), biggest % below the 30-day reference; else the #1 deal
         pool = [x for x in D["deals"] if 5000 <= x["price"] <= 300000 and x.get("low30")] or D["deals"]
-        it = max(pool, key=lambda x: 1 - x["price"] / max(x.get("low30") or x["price"], x["price"]))
+        pool.sort(key=lambda x: -(1 - x["price"] / max(x.get("low30") or x["price"], x["price"])))
+        it = choose(pool, H, "deal", today, 14); picked["deal"] = {k: it.get(k) or "" for k in ("id", "store", "cat", "name")}
         it["cat_label"] = cat_label(it.get("cat")); look = LOOKS[today.toordinal() % len(LOOKS)]
         page_html, T, ref = deal_html(it, look, today, stats)
         try:
@@ -234,7 +266,8 @@ def main(site):
             print("make_daily: deal_day ok", look["name"])
         except Exception as e: print("make_daily: deal_day failed", e)
     if D.get("fakes"):
-        it = D["fakes"][0]; it["cat_label"] = cat_label(it.get("cat"))
+        it = choose(D["fakes"], H, "fake", today, 30); picked["fake"] = {k: it.get(k) or "" for k in ("id", "store", "cat", "name")}
+        it["cat_label"] = cat_label(it.get("cat"))
         try:
             page_html, T = fake_html(it, today)
             render(page_html, T, share / "fake_day.mp4", DEVIL, True, today.toordinal() + 7)
@@ -244,6 +277,10 @@ def main(site):
                 + (f"pravi popust je −{round(it['story']['real'] * 100)}%.\n\n" if round(it['story']['real'] * 100) else "cena nije pala ni za dinar.\n\n") + f"Ne nasedaj na crveno. Ista tehnika – proveri gde je stvarno jeftinija: 👉 https://cene.babl.cc\n\n#laznipopust #tehnika #popusti #akcije #srbija #babl", encoding="utf-8")
             print("make_daily: fake_day ok")
         except Exception as e: print("make_daily: fake_day failed", e)
+    try:
+        H = [h for h in H if h.get("date") != picked["date"]] + [picked]
+        (share / "daily_history.json").write_text(json.dumps(sorted(H, key=lambda h: h["date"])[-90:], ensure_ascii=False), encoding="utf-8")
+    except Exception as e: print("make_daily: history not saved", e)
 
 if __name__ == "__main__":
     main(sys.argv[1] if len(sys.argv) > 1 else "site")
