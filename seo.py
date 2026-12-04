@@ -227,8 +227,18 @@ def top_deals(arts, today, n):
         k = re.sub(r"[^a-z0-9]", "", fold(a["name"]))[:40]
         if k in seen: continue
         seen.add(k); out.append(a)
-        if len(out) >= n: break
-    return out
+    return diverse(out, n)
+
+def diverse(items, n, per_store=3, per_cat=2):
+    """Keep the order, but at most per_store items from one shop and per_cat from one category; fill up from the rest if short."""
+    out, rest, st, ct = [], [], {}, {}
+    for a in items:
+        s, c = a.get("store", ""), slug(a.get("cat") or "x", 40)
+        if st.get(s, 0) < per_store and ct.get(c, 0) < per_cat:
+            out.append(a); st[s] = st.get(s, 0) + 1; ct[c] = ct.get(c, 0) + 1
+        else: rest.append(a)
+        if len(out) >= n: return out
+    return out + rest[:n - len(out)]
 
 def build(site, log=print):
     site = Path(site)
@@ -413,11 +423,12 @@ def build(site, log=print):
             if not s or x["claimed"] - s["real"] < 0.20: continue      # e.g. "−60%" claimed, but by our record only −27% (or nothing) in the last 30 days
             fakes.append(x | {"story": s})
         fakes.sort(key=lambda x: (-(x["claimed"] - x["story"]["real"]), -x["price"]))
+        fakes = diverse(fakes, 30, per_store=4, per_cat=1)      # different shops and kinds of products to choose from (make_daily.py rotates)
         _pk = lambda x: {k: x[k] for k in ("store", "name", "price", "old", "low30", "cat", "id", "claimed")} | {"path": x.get("path", ""), "hist": x["hist"][-40:], "story": x.get("story")}
         n_real = sum(1 for x in arts if x["g"] == "real"); n_bad = sum(1 for x in arts if x["g"] in ("raised", "fake", "nochange"))
         (site / "share").mkdir(exist_ok=True)
         (site / "share" / "daily.json").write_text(json.dumps({"date": today.isoformat(), "n_articles": len(arts), "n_real": n_real, "n_not_real": n_bad,
-            "deals": [_pk(x) for x in top[:5]], "fakes": [_pk(x) for x in fakes[:5]]}, ensure_ascii=False), encoding="utf-8")
+            "deals": [_pk(x) for x in top_deals(arts, today, 25)], "fakes": [_pk(x) for x in fakes[:30]]}, ensure_ascii=False), encoding="utf-8")
     except Exception as ex: log(f"daily.json skipped: {ex!r}")
 
     try:       # "data for journalists" page (podaci.html, en/podaci.html, podaci.csv/json); see press.py
