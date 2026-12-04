@@ -95,7 +95,7 @@ def hist_points(item, today):
 def deal_html(item, look, today, stats):
     L = look; pts = hist_points(item, today)
     peak_d, peak = max(pts, key=lambda z: z[1]) if pts else (today, item["low30"] or item["price"])
-    ref = max(peak, item.get("low30") or 0)
+    ref = item.get("low30") or peak      # always compare with the lowest price of the last 30 days, the same rule we hold shops to
     cut = max(0, round((1 - item["price"] / ref) * 100)) if ref else 0
     chart = chart_svg([(d.isoformat(), p) for d, p in pts] if len(pts) >= 2 else [("a", ref), ("b", item["price"])], L["line"], L["hot"], L["ink"])
     body = f"""
@@ -105,7 +105,7 @@ def deal_html(item, look, today, stats):
 <div class="sc" id="b"><div class="k">{html.escape(item.get('cat_label') or '')}</div>
 <div class="h" id="b1" style="font-size:86px;margin-top:24px">{html.escape(short(item['name']))}</div>
 <div class="num" id="bn" style="margin-top:60px">0</div><div class="m" style="margin-top:10px">dinara danas</div>
-<div style="margin-top:50px"><span class="chip" id="bc">−{cut}% <span style="opacity:.7">u odnosu na {nf(ref)}</span></span></div></div>
+<div style="margin-top:50px"><span class="chip" id="bc">−{cut}% <span style="opacity:.7">ispod najniže iz 30 dana</span></span></div></div>
 <div class="sc" id="c"><div class="k">cena u poslednjih 30 dana</div><div style="margin-top:50px">{chart}</div>
 <div class="m" id="c1" style="margin-top:30px">Najviša: <b class="hot">{nf(peak)}</b> ({html.escape(dlabel(peak_d.isoformat()))}) → danas <b class="acc">{nf(item['price'])}</b></div></div>
 <div class="sc" id="d" style="text-align:center;align-items:center"><div class="h" id="d1" style="font-size:92px">Proverili smo.<br><span class="acc">Ovo je stvarno.</span></div>
@@ -228,7 +228,7 @@ def main(site):
             link = f"https://cene.babl.cc/{it['path']}" if it.get("path") else "https://cene.babl.cc/top10.html"
             cut = round((1 - it["price"] / ref) * 100)
             (share / "deal_day.txt").write_text(
-                f"✅ Pravo sniženje dana: {short(it['name'], 80)} – {nf(it['price'])} din (−{cut}% u odnosu na {nf(ref)}), {it['store']}.\n\n"
+                f"✅ Pravo sniženje dana: {short(it['name'], 80)} – {nf(it['price'])} din (−{cut}% ispod najniže cene iz poslednjih 30 dana, {nf(ref)} din), {it['store']}.\n\n"
                 f"Proverili smo istoriju cene: ovo je zaista ispod najniže cene iz poslednjih 30 dana. Od {nf(D['n_articles'])} artikala tehnike danas, pravo sniženje ima samo {nf(D['n_real'])}.\n\nTehniku ne kupuješ svaki dan – zato vredi znati gde je ista stvar stvarno jeftinija.\n\n"
                 f"👉 {link}\n\n#tehnika #popusti #akcije #srbija #pravipopust #babl", encoding="utf-8")
             print("make_daily: deal_day ok", look["name"])
