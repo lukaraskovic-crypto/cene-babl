@@ -14,7 +14,7 @@ if key == "generic":      # every shop of catalog.GEN_LIST, 2 pages per category
         for name, home in catalog.GEN_LIST.items():
             t0 = time.time(); br = Browser(pw, headless=True)
             try:
-                its, fails, ci = catalog.full_generic(br, name, home, log, known={})
+                its, fails, ci = catalog.full_generic(br, name, home, log, known={}, max_cats=20)
                 cats = Counter(x.get("cat", "") for x in its)
                 ex = " ; ".join(f"{x['p']}/{x.get('o') or ''} {x['n'][:45]}" for x in its[:3])
                 rows.append((name, len(its), sum(1 for x in its if x.get("o")), len(ci), f"{time.time() - t0:.0f}s", str(fails[:1])[:80], ", ".join(c for c, _ in cats.most_common(6))[:120], ex[:200]))
@@ -22,10 +22,11 @@ if key == "generic":      # every shop of catalog.GEN_LIST, 2 pages per category
                 rows.append((name, 0, 0, 0, f"{time.time() - t0:.0f}s", f"crash {str(e).splitlines()[0][:80]}", "", ""))
             finally:
                 br.close()
+            print("ROW", " | ".join(str(c) for c in rows[-1]), flush=True)
+            with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null"), "a", encoding="utf-8") as f: f.write("| " + " | ".join(str(c).replace("|", "/") for c in rows[-1]) + " |\n")
     md = ["| shop | articles (2 pages/cat) | crossed-out | categories | time | problem | top categories | sample |", "|---|---|---|---|---|---|---|---|"]
     md += ["| " + " | ".join(str(c).replace("|", "/") for c in r) + " |" for r in rows]
     print("\n".join(md))
-    with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null"), "a", encoding="utf-8") as f: f.write("\n".join(md) + "\n")
     sys.exit(0)
 catalog.FULL_MINUTES = 60; catalog.LIGHT = light; catalog.PAGES = 2 if light else None; catalog.LOW_MIN = 3000
 if light: catalog.FULL_MINUTES = 15
