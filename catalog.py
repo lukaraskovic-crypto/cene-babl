@@ -385,8 +385,11 @@ def full_shoppster(br, log, max_pages=200, exclude=(), known=None, conc=4):
       const fails=[]; const re=new RegExp('^/c/('+tops.join('|')+')\\d*$');
       const sm=await ft2('/sitemap/Category-sr-RSD.xml'); let codes=sm?locs(sm).map(u=>{ try{ return new URL(u).pathname; }catch(e){ return ''; } }).filter(p=>re.test(p)).map(p=>p.slice(3)):[];
       if(!codes.length) fails.push('no category sitemap (status '+window.__st+')');
-      // 2nd level = first 5 characters (F + 2 + 2); also derived from deeper codes in case a level-2 page is not in the sitemap
-      let cats=[...new Set(codes.filter(c=>c.length>=5).map(c=>c.slice(0,5)))].map(c=>'/c/'+c);
+      // 2nd-level categories (5 characters, e.g. F0101) list every article below them; where a branch has no 2nd-level page in the
+      // sitemap (F0301 …), its highest listed categories are read instead
+      const l2=new Set(codes.filter(c=>c.length===5));
+      let cats=[...l2, ...codes.filter(c=>c.length>5 && !l2.has(c.slice(0,5)) && !codes.some(d=>d!==c && d.length>5 && c.startsWith(d)))].map(c=>'/c/'+c);
+      cats=[...new Set(cats)];
       const allCats=cats.slice(); cats=cats.filter(p=>notExcluded(p,ex));
       const state=t=>{ const i=t.indexOf('id="ng-state"'); if(i<0) return null; const a=t.indexOf('>',i)+1, b=t.indexOf('</script>',a);
         let st; try{ st=JSON.parse(t.slice(a,b)); }catch(e){ return null; } let res=null;
@@ -471,7 +474,7 @@ def full_shopcard(br, store, log, max_pages=100, exclude=(), known=None, conc=3)
           let p=b?Math.round(+b.getAttribute('data-price'))||null:null;
           if(!p){ const ph=c.querySelector('.price-holder .text-bold, .product-price, .price-holder'); p=ph?num(ph.textContent):null; }
           const od=c.querySelector('.product-old-price'); let o=od&&!/d-none/.test(od.className)?num(od.textContent):null; if(o&&p&&o<=p) o=null;
-          const n=(b&&b.getAttribute('data-title'))||(img&&img.getAttribute('alt'))||a.textContent;
+          const n=[b&&b.getAttribute('data-title'), img&&img.getAttribute('alt'), a.textContent].map(x=>String(x||'').trim().replace(/\s+/g,' ')).sort((x,y)=>y.length-x.length)[0];   // the fullest of the three
           out.push({n:String(n).trim().replace(/\s+/g,' '), u:new URL(a.getAttribute('href'),location.origin).href.split('?')[0], p, o, g:(b&&b.getAttribute('data-group'))||''}); });
         return out; };
       const items={}; const cnt={};
@@ -479,7 +482,7 @@ def full_shopcard(br, store, log, max_pages=100, exclude=(), known=None, conc=3)
         for(let p=1;p<=maxPages;p++){ if(window.__deadline && Date.now()>window.__deadline) break;
           const t=await ft2(base+(p>1?'?page='+p:'')); if(!t){ fails.push(c+' p'+p+' status '+window.__st); break; }
           const arr=parse(t); if(!arr.length){ if(p===1) fails.push(c+' no articles (status '+window.__st+')'); break; } cnt[c]=(cnt[c]||0)+arr.length;
-          let added=0; arr.forEach(x=>{ if(x.u && x.p && !items[x.u]){ x.cat=x.g||c.slice(1); delete x.g; x.cp=c; items[x.u]=x; added++; } });
+          let added=0; arr.forEach(x=>{ if(x.u && x.p && x.n && !items[x.u]){ x.cat=x.g||c.slice(1); delete x.g; x.cp=c; items[x.u]=x; added++; } });
           if(!added || arr.length<20) break; await sleep(300); } },300);
       const disc=Object.values(items).filter(x=>x.o && x.o>x.p);
       await lowsWithCache(disc, known, /Najni[žz]a cena u (?:prethodnih|poslednjih) 30 dana\s*:?\s*([\d.]+)/i);
