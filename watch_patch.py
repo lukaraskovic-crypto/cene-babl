@@ -10,6 +10,8 @@ data = json.loads(head[len("window.DATA="):head.rindex(";window.DATA.rows=[];")]
 rows = []
 for f in sorted(site.glob("data-*.js"), key=lambda p: int(p.stem.split("-")[1])):
     t = f.read_text(encoding="utf-8"); rows += json.loads(t[len("window.DATA.rows.push(..."):t.rindex(");")])
+import sitedata
+rows = sitedata.decode(data, rows)   # data.js keeps its "enc" lists – only the copy read here is decoded
 C = {c: i for i, c in enumerate(data["cols"])}
 items = [dict(store=r[C["store"]], cat=r[C["cat"]], name=r[C["name"]], p=r[C["price"]], o=r[C["old"]] or None, l=r[C["low30"]] or None, u=r[C["url"]]) for r in rows]
 W = [w for w in b.build_watch_candidates({}, items) if w["group"] in ("G3", "G4")]

@@ -118,7 +118,8 @@ def load(site):
     for f in sorted(site.glob("data-*.js"), key=lambda p: int(re.findall(r"\d+", p.name)[0])):
         s = f.read_text(encoding="utf-8").strip()
         rows += json.loads(re.match(r"window\.DATA\.rows\.push\(\.\.\.(\[.*\])\);$", s, re.S).group(1))
-    return data, rows
+    import sitedata
+    return data, sitedata.decode(data, rows)
 
 def cat_name(c):
     c = re.sub(r"\s+", " ", re.sub(r"[-_]+", " ", re.sub(r"\.html$", "", str(c or "").split(" · seller")[0]))).strip().lower()

@@ -129,7 +129,8 @@ def build(run_dir, date):
             "cols": ["store", "cat", "name", "price", "old", "low30", "verdict", "market_verdict", "market_low", "url", "xs_price", "xs_store", "hist", "since", "seen", "listings", "specs", "mg"]}
     SITE.mkdir(parents=True, exist_ok=True)
     for old_ in SITE.glob("data*.js"): old_.unlink()
-    rows_ = rows; CH = 15000
+    import sitedata   # repeated texts → numbers, shop URLs → prefix number + rest (decoded by the page)
+    data["enc"], rows_ = sitedata.encode(data["cols"], rows); CH = 15000
     parts = [rows_[k:k + CH] for k in range(0, len(rows_), CH)] or [[]]
     (SITE / "data.js").write_text("window.DATA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";window.DATA.rows=[];", encoding="utf-8")
     for k, part in enumerate(parts):
