@@ -161,16 +161,11 @@ window.parseMag = function(html){ const d=new DOMParser().parseFromString(html,'
 window.pN = s => { s=String(s||'').replace(/[^\d.,]/g,''); if(!s) return null;
   if(/,\d{2}$/.test(s)) s=s.replace(/\./g,'').replace(',','.'); else if(/\.\d{2}$/.test(s)) s=s.replace(/,/g,''); else s=s.replace(/[.,]/g,'');
   const v=Math.round(parseFloat(s)); return isFinite(v)&&v>0?v:null; };
-// OpenCart (Journal theme): DOTmarket, Eurotehna
+// OpenCart (Journal theme): Eurotehna
 window.parseOC = html => { const d=new DOMParser().parseFromString(html,'text/html');
   return [...d.querySelectorAll('.product-thumb')].map(c=>{ const a=c.querySelector('.name a'); const nw=c.querySelector('.price-new'), od=c.querySelector('.price-old'), nm=c.querySelector('.price-normal')||c.querySelector('.price');
     let p=pN((nw||nm||{}).textContent), o=od?pN(od.textContent):null; if(o&&p&&o<=p) o=null;
     return {n:a?a.textContent.trim().replace(/\s+/g,' '):'', u:a?new URL(a.getAttribute('href'),location.origin).href.split('?')[0]:'', p, o, im:imgOf(c)}; }).filter(x=>x.u&&x.p); };
-// Bazzar marketplace cards
-window.parseBZ = html => { const d=new DOMParser().parseFromString(html,'text/html');
-  return [...d.querySelectorAll('a.card-product')].map(a=>{ const h=a.querySelector('h3'), pr=a.querySelector('p.lead span')||a.querySelector('p.lead'), od=a.querySelector('del'), sl=a.querySelector('p.small .text-muted');
-    let p=pr?pN(pr.textContent):null, o=od?pN(od.textContent):null; if(o&&p&&o<=p) o=null;
-    return {n:h?h.textContent.trim().replace(/\s+/g,' '):'', u:new URL(a.getAttribute('href'),location.origin).href.split('?')[0], p, o, s:sl?sl.textContent.trim():''}; }).filter(x=>x.u&&x.p&&x.n); };
 window.parseBB = t => { const out=[]; const parts=t.split(/\{\s*\\?"?item_id\\?"?\s*:/);
  // item_name is read as a whole JSON string (names contain commas: "DELL Pro 16 (FHD+ IPS 300nits, Intel …)");
  // the page has it either as plain JSON ("item_name":"…") or escaped inside a script (\"item_name\":\"…\")
@@ -284,8 +279,6 @@ def search_magento(br, terms):
           out[q]=[{n:h?h.textContent.trim():'',u:__lastUrl,p,o:o>p?o:null,l:lowFrom(t,/Najni[žz]a web cena u prethodnih 30 dana\s*:?\s*([\d.]+)/i)}]; }
         else out[q]=parseMag(t); }catch(e){ out[q]=null; } await sleep(400);} return out; }""", terms)
 
-def magento_low(br, urls):
-    return br.js(r"""async (us)=>pool(us,4,async u=>{ const t=await ft2(u); return t?lowFrom(t,/Najni[žz]a web cena u prethodnih 30 dana\s*:?\s*([\d.]+)/i):null; })""", urls)
 
 def crawl_bigbang(br):
     br.go("https://www.bigbang.rs")
@@ -515,23 +508,6 @@ def cross_store(all_items, items):
 # --------------------------------------------------------------------------------------
 # Watch groups helpers
 # --------------------------------------------------------------------------------------
-def laptop_spec(name):
-    n = name.replace(" ", "")
-    ram = None
-    m = re.search(r"/(\d{2,3})/(\d+(?:GB|TB))", name)
-    if m: ram = int(m.group(1))
-    else:
-        m = re.search(r"(\d{2,3})\s*GB(?!\s*SSD)", name, re.I)
-        if m: ram = int(m.group(1))
-    gpu = None
-    m = re.search(r"(?:RTX\s*|/)(40[6-9]0|50[6-9]0)(\s*Ti)?", name, re.I)
-    if m: gpu = "RTX " + m.group(1) + (" Ti" if m.group(2) else "")
-    mac = bool(re.search(r"MacBook Pro", name, re.I) and re.search(r"M[45]\s*(Pro|Max)", name, re.I))
-    ssd = re.search(r"(\d)\s*TB", name, re.I)
-    ok = (ram and ram >= 32 and gpu) or (mac and ram and ram >= 24) or (mac and re.search(r"M5\s*Max|M4\s*Max", name, re.I))
-    chip = re.search(r"M[45]\s*(Pro|Max)", name, re.I)
-    label = gpu or (("Apple " + chip.group(0)) if (mac and chip) else "?")
-    return ok, f"{label} / {ram or '?'}GB / {(ssd.group(1) + 'TB') if ssd else '?'}"
 
 TAB_LINE = re.compile(r"\b(tab|tablet|ipad|pad|matepad|mediapad)\b", re.I)
 TAB_JUNK = re.compile(r"futrol|maska|case\b|cover|torb|staklo|folij|zaštit|zastit|olovk|pencil|\bpen\b|tastatur|keyboard|punja|kabl|adapter|holder|držač|drzac|stalak|nosač|refurb|refab|outlet|polovn|dečij|decij|kids", re.I)
@@ -1349,18 +1325,6 @@ def write_outputs(items, watch, raw, pm, fails, all_items=(), drops=(), prev=fro
     save("site_extra.json", {"summary": summ, "watch": wrows, "drops": drop_rows})
     return report, dict(wrows=wrows, drop_rows=drop_rows, summ=summ, cat_counts=dict(cat_counts))
 
-def pick_watch(q, res):
-    if not res: return None
-    toks = [nz(t).upper() for t in q.replace("GB", "").split()]
-    bad = re.compile(r"futrol|maska|case|cover|torba|outlet|refurb|staklo|zaštit|punjač|kabl|igric|kontroler", re.I)
-    for x in res:
-        n = nz(x["n"]).upper()
-        if bad.search(x["n"]): continue
-        if all(t in n for t in toks):
-            if "S26" in q and "+" not in q and re.search(r"S26\+|Ultra|Plus", x["n"]): continue
-            if "Pro 256" in q and "Max" in x["n"] and "Max" not in q: continue
-            return x
-    return None
 
 if __name__ == "__main__":
     main()
