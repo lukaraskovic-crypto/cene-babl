@@ -7,6 +7,26 @@ import bf_watch, catalog
 from bf_watch import Browser, log
 
 key = sys.argv[1]; light = "--light" in sys.argv
+if key == "generic":      # every shop of catalog.GEN_LIST, 2 pages per category, one table
+    catalog.LIGHT = True; catalog.PAGES = 2; catalog.FULL_MINUTES = 4; catalog.LOW_MIN = 3000
+    rows = []
+    with sync_playwright() as pw:
+        for name, home in catalog.GEN_LIST.items():
+            t0 = time.time(); br = Browser(pw, headless=True)
+            try:
+                its, fails, ci = catalog.full_generic(br, name, home, log, known={})
+                cats = Counter(x.get("cat", "") for x in its)
+                ex = " ; ".join(f"{x['p']}/{x.get('o') or ''} {x['n'][:45]}" for x in its[:3])
+                rows.append((name, len(its), sum(1 for x in its if x.get("o")), len(ci), f"{time.time() - t0:.0f}s", str(fails[:1])[:80], ", ".join(c for c, _ in cats.most_common(6))[:120], ex[:200]))
+            except Exception as e:
+                rows.append((name, 0, 0, 0, f"{time.time() - t0:.0f}s", f"crash {str(e).splitlines()[0][:80]}", "", ""))
+            finally:
+                br.close()
+    md = ["| shop | articles (2 pages/cat) | crossed-out | categories | time | problem | top categories | sample |", "|---|---|---|---|---|---|---|---|"]
+    md += ["| " + " | ".join(str(c).replace("|", "/") for c in r) + " |" for r in rows]
+    print("\n".join(md))
+    with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null"), "a", encoding="utf-8") as f: f.write("\n".join(md) + "\n")
+    sys.exit(0)
 catalog.FULL_MINUTES = 60; catalog.LIGHT = light; catalog.PAGES = 2 if light else None; catalog.LOW_MIN = 3000
 if light: catalog.FULL_MINUTES = 15
 FN = {"shoppster": lambda br: catalog.full_shoppster(br, log, known={}),

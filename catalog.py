@@ -497,6 +497,123 @@ def full_shopcard(br, store, log, max_pages=100, exclude=(), known=None, conc=3)
     log(f"{store} full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
     return [dict(store=store, **x) for x in res["items"]], [f"{store} {f}" for f in res["fails"]], _catinfo(res)
 
+# ------------------------------------------------------------------ generic shop reader (many smaller tech shops, found via kupiti.rs)
+# One reader for any server-rendered shop: tech categories from the home-page menu (by URL words), product cards found by
+# "a product link + a price in RSD/din nearby", the crossed-out price from <del>/<s>/"old" classes, paging detected from the
+# page's own links (?page=2, ?p=2, /page/2 …). "MP cena" (a reference retail price) is NOT taken as a discount.
+GEN_JS = r"""window.gPrice = s => { const m = String(s || '').replace(/\u00a0/g, ' ').match(/(\d{1,3}(?:[.,\s]\d{3})+|\d{4,7})(?:[.,](\d{2}))?\s*(?:rsd|din\.?|дин)/i);
+  if (!m) return null; const v = Math.round(+m[1].replace(/[.,\s]/g, '')); return v >= 100 && v < 5e6 ? v : null; };
+window.gParse = (html, base) => {
+  const d = new DOMParser().parseFromString(html, 'text/html');
+  d.querySelectorAll('script,style,noscript,svg,header,footer,nav').forEach(e => e.remove());
+  const OLD = /(old|stara|regular|before|prev|line-?through|crossed|strike|mp-?cena|was-price|price--old|cena-pre|precrtan|nekadasnja|full-price|compare)/i;
+  const SKIP = /(rata|rate|mese[čc]n|u[šs]ted|save|popust|snizenje|sniženje|install|po komadu|\/kom|cashback|bodov|poen)/i;
+  const leafPrices = card => { const out = [];
+    card.querySelectorAll('*').forEach(e => { if (e.children.length > 2) return; const t = e.textContent; if (t.length > 60) return; const p = gPrice(t); if (!p) return;
+      if ([...e.children].some(c => gPrice(c.textContent))) return;     // a child holds the price – take the child
+      let old = false, skip = SKIP.test(t);
+      for (let x = e; x && x !== card.parentElement; x = x.parentElement) { const tag = x.tagName; const cl = (x.className && x.className.toString()) || '';
+        if (tag === 'DEL' || tag === 'S' || tag === 'STRIKE' || OLD.test(cl)) old = true; if (SKIP.test(cl)) skip = true; }
+      const lab = ((e.parentElement && e.parentElement.textContent) || '').slice(0, 80);
+      if (/MP cena|maloprodajna/i.test(lab) && !/web cena/i.test(t)) old = 'mp';                       // a reference (retail) price, not a discount
+      else if (/stara cena|redovna cena|nekada[sš]nja/i.test(lab)) old = true;
+      if (!skip) out.push({ p, old }); });
+    return out; };
+  const byHref = {};
+  d.querySelectorAll('a[href]').forEach(a => { let u; try { u = new URL(a.getAttribute('href'), base); } catch (e) { return; }
+    if (u.origin !== new URL(base).origin || u.pathname.length < 6 || /#|javascript:/.test(a.getAttribute('href'))) return;
+    const k = u.origin + u.pathname; (byHref[k] = byHref[k] || []).push(a); });
+  const out = [];
+  for (const [u, as] of Object.entries(byHref)) {
+    let card = as[0], ok = null;
+    for (let i = 0; i < 8 && card && card.parentElement; i++) { card = card.parentElement;
+      const hrefs = new Set([...card.querySelectorAll('a[href]')].map(a => { try { const x = new URL(a.getAttribute('href'), base); return x.origin + x.pathname; } catch (e) { return ''; } }).filter(h => h && h !== u && byHref[h] && new URL(h).pathname.length > 12));
+      if (hrefs.size > 3) break;                // climbed into the list container
+      const ps = leafPrices(card);
+      if (ps.length) {
+        ok = { card, ps }; break; } }
+    if (!ok) continue;
+    const cur = ok.ps.filter(x => !x.old).map(x => x.p), olds = ok.ps.filter(x => x.old === true).map(x => x.p);
+    if (!cur.length) continue; const mx = Math.max(...cur); const p = Math.min(...cur.filter(v => v >= mx * 0.3));
+    let o = olds.length ? Math.max(...olds) : null; if (o && o <= p) o = null;
+    const names = [...as.map(a => a.getAttribute('title') || a.textContent), ...[...ok.card.querySelectorAll('img[alt],h2,h3,h4,[class*="name"],[class*="title"]')].map(e => e.getAttribute && e.getAttribute('alt') || e.textContent)]
+      .map(x => String(x || '').trim().replace(/\s+/g, ' ')).filter(x => x.length >= 8 && x.length < 220 && !gPrice(x) && !/^(dodaj|kupi|detaljnije|opširnije|pogledaj|više)/i.test(x));
+    const n = names.sort((a, b) => b.length - a.length)[0]; if (!n) continue;
+    out.push({ n, u, p, o });
+  }
+  return out;
+};
+window.gTECH = /(bela-tehnika|tehnik|kucni-aparat|ku[cć]ni|aparat|televiz|tv-|-tv|audio|video|foto|kamer|laptop|notebook|ra[cč]unar|kompjuter|monitor|komponent|procesor|graficke|telefon|mobil|tablet|gaming|konzol|klima|grejan|usisiv|fri[zž]ider|ves|sporet|rern|mikrotalas|bojler|aspirator|sudom|zvu[cč]n|slu[sš]alic|[sš]tampa[cč]|printer|smart|satov|dron|projektor|pegl|fenovi|blender|mikser|espresso|kafe|frite|preciscivac|ventilator|radijator|zamrziv|it-|periferij|ssd|hdd|memorij|ruter|mrez)/i;
+window.gSKIP = /(akcij|outlet|brend|brand|blog|kontakt|nalog|korpa|login|prijava|registr|uslovi|politik|o-nama|servis|usluge|kancelarij|name[sš]taj|igra[cč]k|kozmet|garden|ba[sš]ta|alat|auto-|sport|moda|ode[cć]|obu[cć]|hrana|toner|kertrid|papir|kablovi|maske|futrol|novogod|jelk|parfem|nakit|bebi|pet-|ljubim|wishlist|compare|uporedi|faq|pomoc|placanj|isporuk|reklamac|karijer|zaposlen|lokacij|prodavnic|katalog|sitemap|rss|cdn-cgi|\.(jpg|png|pdf|webp))/i;
+window.gPager = (html, path) => { const d = new DOMParser().parseFromString(html, 'text/html'); const pats = [];
+  d.querySelectorAll('a[href]').forEach(a => { let u; try { u = new URL(a.getAttribute('href'), location.origin + path); } catch (e) { return; }
+    if (u.origin !== location.origin) return;
+    for (const [k, v] of u.searchParams) if (v === '2' && /^(page|p|strana|stranica|pg|pagenumber|currentpage)$/i.test(k)) pats.push({ k });
+    const m = u.pathname.match(/^(.*?)(\/page\/|\/strana\/|\/strana-|\/p-|\/stranica-)2\/?$/); if (m && m[1].replace(/\/$/, '') === path.replace(/\/$/, '')) pats.push({ seg: m[2] }); });
+  const p = pats[0]; if (!p) return null;
+  return n => p.k ? path + (path.includes('?') ? '&' : '?') + p.k + '=' + n : path.replace(/\/$/, '') + p.seg + n + (p.seg.endsWith('/') ? '/' : ''); };
+window.gCats = async (extra) => { const h = await (await fetch('/')).text(); const d = new DOMParser().parseFromString(h, 'text/html');
+  const prods = new Set(gParse(h, location.origin + '/').map(x => new URL(x.u).pathname));
+  let cats = [...new Set([...d.querySelectorAll('a[href]')].map(a => { try { const u = new URL(a.getAttribute('href'), location.origin); return u.origin === location.origin ? u.pathname.replace(/\/$/, '') : ''; } catch (e) { return ''; } }))]
+    .filter(p => p && p.length > 2 && !prods.has(p) && !prods.has(p + '/') && gTECH.test(p) && !gSKIP.test(p) && p.split('/').length <= 5);
+  return cats; };
+
+true;"""
+
+# shops found on kupiti.rs that GitHub's servers can read (Dec 2026); eklik.rs, ekupi.rs (bot protection) and ant.rs (403) are not
+GEN_LIST = {
+    "Shopi": "https://www.shopi.rs",
+    "Kliklak": "https://www.kliklak.rs",
+    "Next Computers": "https://www.nextcomputers.rs",
+    "Overnight": "https://www.overnight.rs",
+    "VD Soft": "https://www.vdsoft.rs",
+    "ISCom": "https://www.iscom.rs",
+    "Soping": "https://www.soping.rs",
+    "Elbraco": "https://www.elbraco.rs",
+    "Wincado": "https://www.wincado.rs",
+    "Preko reda": "https://www.prekoreda.com",
+    "PinShop": "https://www.pinshop.rs",
+    "Sve za kuću": "https://www.svezakucu.rs",
+    "Kvantis": "https://www.kvantis.rs",
+    "ePlaneta": "https://www.eplaneta.rs",
+    "STD Comp": "https://www.stdcomp.rs",
+    "Dudi Co": "https://www.dudico.com",
+    "BizNet": "https://www.biznet.rs",
+    "PC Dream": "https://www.pcdream.rs",
+    "Tehnopolis": "https://www.tehnopolis.rs",
+    "Magnotron": "https://www.magnotron.rs",
+    "BG Computers": "https://www.bgcomputers.rs",
+    "Studio SM": "https://www.studiosm.rs",
+    "Neodata": "https://www.neodata.rs",
+    "Monitor": "https://www.monitor.rs",
+    "VIP House": "https://www.viphouse.rs",
+    "Mi Srbija": "https://www.mi-srbija.rs",
+    "Tempo Tehnika": "https://www.tempo-tehnika.rs",
+    "Stamteh": "https://www.stamteh.rs",
+}
+
+def full_generic(br, store, home, log, max_pages=40, exclude=(), known=None, conc=3, cats=None, max_cats=120):
+    max_pages = PAGES or max_pages
+    br.go(home)
+    br.page.evaluate(GEN_JS)
+    res = _run(br, r"""async ([maxPages,ex,known,conc,given,maxCats])=>{
+      const fails=[]; let cats=given&&given.length?given:await gCats();
+      cats=leavesOf(cats.map(p=>p.replace(/\/$/,''))).filter(p=>notExcluded(p,ex)).slice(0,maxCats);
+      if(!cats.length) fails.push('no tech categories found on the home page');
+      const items={}; const cnt={};
+      await pool(cats,conc,async c=>{ const t=await ft2(c); if(!t){ fails.push(c+' status '+window.__st); return; }
+        let arr=gParse(t,location.origin+c); if(!arr.length) return; const pg=gPager(t,c); cnt[c]=arr.length;
+        const add=a=>{ let n=0; a.forEach(x=>{ if(x.p && !items[x.u]){ x.cat=c.split('/').pop(); x.cp=c; items[x.u]=x; n++; } }); return n; };
+        add(arr);
+        if(pg) for(let p=2;p<=maxPages;p++){ if(window.__deadline && Date.now()>window.__deadline) break;
+          const t2=await ft2(pg(p)); if(!t2) break; const a2=gParse(t2,location.origin+c); if(!a2.length) break; cnt[c]+=a2.length; if(!add(a2)) break; await sleep(300); }
+      },400);
+      const disc=Object.values(items).filter(x=>x.o && x.o>x.p);
+      await lowsWithCache(disc, known, /Najni[žz]a (?:web )?cena u (?:prethodnih|poslednjih) 30 dana\s*:?\s*([\d.]+)/i);
+      return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats:cats}; }""", [max_pages, list(exclude), known or {}, conc, cats or [], max_cats])
+    log(f"{store} full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
+    return [dict(store=store, **x) for x in res["items"]], [f"{store} {f}" for f in res["fails"]], _catinfo(res)
+
 # ------------------------------------------------------------------ specifications from product pages (new articles only)
 SPEC_CATS = re.compile(r"laptop|notebook|tablet|telefon|mobiln|smartphone|televiz|\btv\b|monitor|fri[žz]ider|frizider|zamrziv|ve[šs]|vesa|su[šs]il|susil|sudoma|sudov|klima|"
                        r"usisiv|ra[čc]unar|racunar|desktop|konzol|projektor|bojler|sporet|[šs]poret|rern|mikrotalas|sat|kamer|foto|dron|slu[šs]al|zvu[čc]n|soundbar", re.I)
