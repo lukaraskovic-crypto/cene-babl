@@ -138,6 +138,41 @@ def full_magento(br, store, home, log, max_pages=80, exclude=(), known=None, top
     log(f"{store} full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if not res['items'] and res["fails"] else ""))
     return [dict(store=store, **x) for x in res["items"]], [f"{store} {f}" for f in res["fails"]], _catinfo(res)
 
+# ------------------------------------------------------------------ PC Practic (new site since Dec 2026: server-rendered, /p/<slug>-<id>, ?page=N, 24 per page)
+PCP_TOPS = ["bela-tehnika", "mali-kucni-aparati", "grejanje-i-klimatizacija", "tv-audio-video", "mobilni-telefoni-i-oprema",
+            "laptop-i-tablet-racunari", "racunari-monitori-komponente", "gaming", "fotoaparati-kamere-dronovi"]
+
+def full_pcpractic(br, log, max_pages=60, exclude=(), known=None, conc=6):
+    max_pages = PAGES or max_pages
+    br.go("https://pcpractic.rs")
+    res = _run(br, r"""async ([tops,maxPages,ex,known,conc])=>{
+      const fails=[]; const re=new RegExp('^/('+tops.join('|')+')(/[a-z0-9-]+){0,2}$');
+      const h=await ft2('/'); let cats=h?linksOf(h,re):[];
+      for(const t of tops){ const x=await ft2('/'+t); if(x) linksOf(x,re).forEach(p=>cats.push(p)); else fails.push('/'+t+' status '+window.__st); await sleep(200); }
+      cats=[...new Set(cats)]; const allCats=cats.slice();
+      cats=cats.filter(p=>notExcluded(p,ex) && !ex.some(e=>e.startsWith(p+'/'))).sort((a,b)=>b.split('/').length-a.split('/').length);
+      const num=s=>{ const m=String(s||'').replace(/\s/g,'').match(/([\d.]+)(,\d+)?RSD/); return m?Math.round(+m[1].replace(/\./g,'')):null; };
+      const parse=t=>{ const d=new DOMParser().parseFromString(t,'text/html'); const out=[];
+        d.querySelectorAll('[data-price]').forEach(pb=>{ let card=pb; for(let i=0;i<6&&card&&!card.querySelector('a[href^="/p/"]');i++) card=card.parentElement;
+          const a=card&&card.querySelector('a[href^="/p/"]'); if(!a) return;
+          const prs=[...pb.querySelectorAll('.price')]; const p=num(prs[0]&&prs[0].textContent);
+          let o=null; for(const x of prs.slice(1)){ const lab=(x.parentElement&&x.parentElement.textContent)||''; if(/cena novog|rata/i.test(lab)) continue; o=num(x.textContent); }
+          const s2=pb.querySelector('s,del,[class*="line-through"]'); if(!o&&s2) o=num(s2.textContent);
+          if(o&&p&&o<=p) o=null;
+          out.push({n:a.textContent.trim().replace(/\s+/g,' '), u:location.origin+a.getAttribute('href'), p, o}); });
+        return out; };
+      const items={}; const visited=[]; const cnt={};
+      await pool(cats,conc,async c=>{ for(let p=1;p<=maxPages;p++){ if(window.__deadline && Date.now()>window.__deadline) break;
+          const t=await ft2(c+(p>1?'?page='+p:'')); if(!t){ fails.push(c+' p'+p+' status '+window.__st); break; }
+          const arr=parse(t); if(!arr.length) break; cnt[c]=(cnt[c]||0)+arr.length;
+          let added=0; arr.forEach(x=>{ if(x.u && x.p && !items[x.u]){ x.cat=c.split('/').pop(); x.cp=c; items[x.u]=x; added++; } });
+          if(!added) break; await sleep(200);} visited.push(c); },300);
+      const disc=Object.values(items).filter(x=>x.o && x.o>x.p);
+      await lowsWithCache(disc, known, /Najni[žz]a (?:web )?cena u (?:prethodnih|poslednjih) 30 dana\s*:?\s*([\d.]+)/i);
+      return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats}; }""", [PCP_TOPS, max_pages, list(exclude), known or {}, conc])
+    log(f"PC Practic full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
+    return [dict(store="PC Practic", **x) for x in res["items"]], [f"PC Practic {f}" for f in res["fails"]], _catinfo(res)
+
 # ------------------------------------------------------------------ OpenCart / Journal theme (DOTmarket, Eurotehna)
 OC_SKIP = r"(^/(contact|nacini|kontakt|o-nama|blog|akcij|outlet|izdvojeni|dotmarket-outlet|index\.php|account|login|cart|checkout|wishlist|compare|information)|alat|basta|bastensk|trimer|sve-za-kucu|kancelarij|fitnes|sport|baby|bebi|bazen|igrack|namestaj|nameštaj|auto-moto|Auto-moto|sudoper|slavin|peci-na-cvrsta|kozmetik|odec|obuc|hrana|garden)"
 

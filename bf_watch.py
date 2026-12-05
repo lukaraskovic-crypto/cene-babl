@@ -843,7 +843,7 @@ def crawl(br, raw, fails, only=None, light=False):
                             ("full_ctshop", "CT Shop", lambda ex, kn: catalog.full_ctshop(br, log, exclude=ex)),
                             ("full_jakov", "Jakov", lambda ex, kn: catalog.full_jakov(br, log, exclude=ex)),
                             ("full_istyle", "iSTYLE", lambda ex, kn: catalog.full_istyle(br, log, exclude=ex)),
-                            ("full_pcpractic", "PC Practic", lambda ex, kn: catalog.full_magento(br, "PC Practic", "https://pcpractic.rs", log, exclude=ex, known=kn, top=catalog.PCP_TOP, conc=6))]:
+                            ("full_pcpractic", "PC Practic", lambda ex, kn: catalog.full_pcpractic(br, log, exclude=ex, known=kn))]:
             if not want(raw, key, only): continue
             sk = key.replace("full_", "")
             if sk in skip:
