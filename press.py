@@ -20,6 +20,10 @@ MIN_PRICE = 3000
 TOP_CATS = 15
 LANGS = ("sr", "en")
 STORES = ["Gigatron", "WinWin", "Big Bang", "Ananas", "PC Practic", "Eurotehna", "Tehnomedia", "Inelektronik", "Jakov", "iSTYLE", "Shoppster", "Emmezeta", "Uspon", "Laptop Centar", "G Store"]
+try:     # + the smaller shops read by the generic reader
+    import catalog as _cat; STORES += list(_cat.GEN_LIST)
+except Exception:
+    pass
 KEYS = ("confirmed", "not_lower", "above_low", "near_low", "unverified")
 
 

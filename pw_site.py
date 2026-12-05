@@ -14,6 +14,11 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "lukaraskovic-crypto/cene-babl")
 STORE_OF = {"gigatron": "Gigatron", "winwin": "WinWin", "bigbang": "Big Bang", "ananas": "Ananas",
             "pcpractic": "PC Practic", "eurotehna": "Eurotehna", "tehnomedia": "Tehnomedia", "inelektronik": "Inelektronik",
             "jakov": "Jakov", "istyle": "iSTYLE", "shoppster": "Shoppster", "emmezeta": "Emmezeta", "uspon": "Uspon", "laptopcentar": "Laptop Centar", "gstore": "G Store"}
+try:     # the smaller shops read by the generic reader
+    _spec = importlib.util.spec_from_file_location("catalog", HERE / "catalog.py"); _c = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_c)
+    STORE_OF.update(_c.GEN_KEYS)
+except Exception:
+    pass
 
 def _history(db_path, days=120):
     if not db_path.exists(): return {}, {}

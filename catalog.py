@@ -542,7 +542,7 @@ window.gParse = (html, base) => {
     let o = olds.length ? Math.max(...olds) : null; if (o && o <= p) o = null;
     const names = [...as.map(a => a.getAttribute('title') || a.textContent), ...[...ok.card.querySelectorAll('img[alt],h2,h3,h4,[class*="name"],[class*="title"]')].map(e => e.getAttribute && e.getAttribute('alt') || e.textContent)]
       .map(x => String(x || '').trim().replace(/\s+/g, ' ')).filter(x => x.length >= 8 && x.length < 220 && !gPrice(x) && !/^(dodaj|kupi|detaljnije|opširnije|pogledaj|više)/i.test(x));
-    const n = names.sort((a, b) => b.length - a.length)[0]; if (!n) continue;
+    let n = names.map(x => x.replace(/^(slika( proizvoda)?|image|foto|po[cč]etna)\s*:?\s*/i, '')).filter(x => x.length >= 8).sort((a, b) => b.length - a.length)[0]; if (!n) continue;
     out.push({ n, u, p, o });
   }
   return out;
@@ -565,36 +565,20 @@ window.gCats = async (extra) => { const h = await (await fetch('/')).text(); con
 true;"""
 
 # shops found on kupiti.rs that GitHub's servers can read (Dec 2026); eklik.rs, ekupi.rs (bot protection) and ant.rs (403) are not
+# name -> (key, home). Checked from GitHub's servers on 5 Dec 2026 (2 pages per category). Not included, because their category pages
+# are built by JavaScript or give no clean name/price: Kliklak, Overnight, Elbraco, PinShop, Studio SM, Neodata, Mi Srbija, Stamteh.
 GEN_LIST = {
-    "Shopi": "https://www.shopi.rs",
-    "Kliklak": "https://www.kliklak.rs",
-    "Next Computers": "https://www.nextcomputers.rs",
-    "Overnight": "https://www.overnight.rs",
-    "VD Soft": "https://www.vdsoft.rs",
-    "ISCom": "https://www.iscom.rs",
-    "Soping": "https://www.soping.rs",
-    "Elbraco": "https://www.elbraco.rs",
-    "Wincado": "https://www.wincado.rs",
-    "Preko reda": "https://www.prekoreda.com",
-    "PinShop": "https://www.pinshop.rs",
-    "Sve za kuću": "https://www.svezakucu.rs",
-    "Kvantis": "https://www.kvantis.rs",
-    "ePlaneta": "https://www.eplaneta.rs",
-    "STD Comp": "https://www.stdcomp.rs",
-    "Dudi Co": "https://www.dudico.com",
-    "BizNet": "https://www.biznet.rs",
-    "PC Dream": "https://www.pcdream.rs",
-    "Tehnopolis": "https://www.tehnopolis.rs",
-    "Magnotron": "https://www.magnotron.rs",
-    "BG Computers": "https://www.bgcomputers.rs",
-    "Studio SM": "https://www.studiosm.rs",
-    "Neodata": "https://www.neodata.rs",
-    "Monitor": "https://www.monitor.rs",
-    "VIP House": "https://www.viphouse.rs",
-    "Mi Srbija": "https://www.mi-srbija.rs",
-    "Tempo Tehnika": "https://www.tempo-tehnika.rs",
-    "Stamteh": "https://www.stamteh.rs",
+    "Shopi": ("shopi", "https://shopi.rs"), "Next Computers": ("nextcomputers", "https://nextcomputers.rs"),
+    "VD Soft": ("vdsoft", "https://vdsoft.rs"), "ISCom": ("iscom", "https://www.iscom.rs"), "Soping": ("soping", "https://soping.rs"),
+    "Wincado": ("wincado", "https://www.wincado.rs"), "Preko reda": ("prekoreda", "https://www.prekoreda.com"),
+    "Sve za kuću": ("svezakucu", "https://www.svezakucu.rs"), "Kvantis": ("kvantis", "https://www.kvantis.rs"),
+    "ePlaneta": ("eplaneta", "https://www.eplaneta.rs"), "STD Comp": ("stdcomp", "https://www.stdcomp.rs"),
+    "Dudi Co": ("dudico", "https://www.dudico.com"), "BizNet": ("biznet", "https://www.biznet.rs"), "PC Dream": ("pcdream", "https://www.pcdream.rs"),
+    "Tehnopolis": ("tehnopolis", "https://www.tehnopolis.rs"), "Magnotron": ("magnotron", "https://www.magnotron.rs"),
+    "BG Computers": ("bgcomputers", "https://www.bgcomputers.rs"), "Monitor": ("monitor", "https://www.monitor.rs"),
+    "VIP House": ("viphouse", "https://www.viphouse.rs"), "Tempo Tehnika": ("tempotehnika", "https://www.tempo-tehnika.rs"),
 }
+GEN_KEYS = {k: name for name, (k, _) in GEN_LIST.items()}
 
 def full_generic(br, store, home, log, max_pages=40, exclude=(), known=None, conc=3, cats=None, max_cats=120):
     max_pages = PAGES or max_pages

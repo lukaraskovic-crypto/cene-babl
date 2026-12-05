@@ -66,6 +66,10 @@ STORE_NAME = {"gigatron": "Gigatron", "winwin": "WinWin", "bigbang": "Big Bang",
               "jakov": "Jakov", "istyle": "iSTYLE", "shoppster": "Shoppster", "emmezeta": "Emmezeta", "uspon": "Uspon", "laptopcentar": "Laptop Centar", "gstore": "G Store"}
 FULL_ONLY = ["full_pcpractic", "full_eurotehna", "full_tehnomedia", "full_inelektronik", "full_jakov", "full_istyle",
              "full_shoppster", "full_emmezeta", "full_uspon", "full_laptopcentar", "full_gstore"]   # shops crawled only as full catalogues
+# smaller tech shops read by the generic reader (catalog.GEN_LIST, found via kupiti.rs, Dec 2026)
+import catalog as _cat
+for _k, _n in _cat.GEN_KEYS.items():
+    STORE_KEYS[_k] = ["full_" + _k]; STORE_NAME[_k] = _n; FULL_ONLY.append("full_" + _k)
 LOW_DAYS = CFG.get("low30_cache_days", 5)       # re-read a product page's 30-day low at least this often
 PM_DAYS = CFG.get("pametno_cache_days", 8)      # pametno.rs results are reused for this many days
 PM_RECHECK = CFG.get("pametno_recheck_days", 7)  # …and looked up again after this many days, or sooner when our price moved >3%
@@ -647,7 +651,7 @@ def main():
             finally: br.close()
         if a.only:
             st = STORE_NAME.get(a.only, a.only)
-            if a.only in ("gigatron", "winwin", "pcpractic", "eurotehna", "shoppster", "emmezeta", "uspon", "laptopcentar", "gstore"):
+            if a.only in ("gigatron", "winwin", "pcpractic", "eurotehna", "shoppster", "emmezeta", "uspon", "laptopcentar", "gstore") or a.only in _cat.GEN_KEYS:
                 lows_its = list(raw.get("full_" + a.only, [])) + [x for x in raw.get(a.only, []) if isinstance(x, dict)]
                 (OUT / f"lows_{a.only}.json").write_text(json.dumps(updated_lows(a.only, lows_its), separators=(",", ":")), encoding="utf-8")
             save("fails.json", fails)
@@ -847,7 +851,9 @@ def crawl(br, raw, fails, only=None, light=False):
                             ("full_emmezeta", "Emmezeta", lambda ex, kn: catalog.full_emmezeta(br, log, exclude=ex, known=kn)),
                             ("full_uspon", "Uspon", lambda ex, kn: catalog.full_shopcard(br, "Uspon", log, exclude=ex, known=kn)),
                             ("full_laptopcentar", "Laptop Centar", lambda ex, kn: catalog.full_shopcard(br, "Laptop Centar", log, exclude=ex, known=kn)),
-                            ("full_gstore", "G Store", lambda ex, kn: catalog.full_shopcard(br, "G Store", log, exclude=ex, known=kn))]:
+                            ("full_gstore", "G Store", lambda ex, kn: catalog.full_shopcard(br, "G Store", log, exclude=ex, known=kn))] + [
+                            ("full_" + k_, n_, (lambda n_, h_: lambda ex, kn: catalog.full_generic(br, n_, h_, log, exclude=ex, known=kn))(n_, h_))
+                            for n_, (k_, h_) in catalog.GEN_LIST.items()]:
             if not want(raw, key, only): continue
             sk = key.replace("full_", "")
             if sk in skip:

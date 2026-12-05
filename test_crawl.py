@@ -11,7 +11,7 @@ if key == "generic":      # every shop of catalog.GEN_LIST, 2 pages per category
     catalog.LIGHT = True; catalog.PAGES = 2; catalog.FULL_MINUTES = 4; catalog.LOW_MIN = 3000
     rows = []
     with sync_playwright() as pw:
-        for name, home in catalog.GEN_LIST.items():
+        for name, (_k, home) in catalog.GEN_LIST.items():
             t0 = time.time(); br = Browser(pw, headless=True)
             try:
                 its, fails, ci = catalog.full_generic(br, name, home, log, known={}, max_cats=20)
