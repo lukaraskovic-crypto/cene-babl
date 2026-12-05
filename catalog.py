@@ -589,9 +589,31 @@ class History:
                 if len(ks) == 1: k = next(iter(ks)); cand[k] = cand.get(k, 0) + 1
             cand = [k for k in cand if k not in used and plaus(it, k, 0.6, 1.6)]
             if len(cand) == 1: merge(cand[0], new); n4 += 1
+        # 5) every word of the old name appears in the new name (new names often add the brand or a type word, e.g.
+        #    "Aspirator JUNO URBAN CAST IRON F 50" -> "Aspirator Elica JUNO URBAN CAST IRON F 50"), the old name has at least
+        #    3 words, the price is within 3 %, and the pairing is unique both ways (one old for the new, one new for the old).
+        words = lambda n: frozenset(re.findall(r"[a-z0-9]+", n.lower().replace("č", "c").replace("ć", "c").replace("š", "s")
+                                               .replace("ž", "z").replace("đ", "dj")))
+        rest = [k for k in olds if k not in used]
+        df = {}
+        for k in rest:
+            for w in words(k[2]): df[w] = df.get(w, 0) + 1
+        anchor = {}
+        for k in rest:
+            ws = words(k[2])
+            if len(ws) >= 3: anchor.setdefault(min(ws, key=lambda w: (df[w], w)), []).append((k, ws))
+        pairs = {}
+        for it, new in later:
+            if new in done: continue
+            nw = words(it["name"])
+            cand = [k for w in nw for k, ws in anchor.get(w, []) if ws <= nw and k not in used and plaus(it, k, 0.97, 1.03)]
+            if len(cand) == 1: pairs.setdefault(cand[0], []).append(new)
+        n5 = 0
+        for old, news in pairs.items():
+            if len(news) == 1: merge(old, news[0]); n5 += 1
         self.db.commit()
         log(f"PC Practic: price history carried over to the new site for {len(done)} of {sum(1 for i in items if i.get('store') == S)} articles "
-            f"({n4} by model code; {len(olds)} old listings)")
+            f"({n4} by model code, {n5} by name words; {len(olds)} old listings)")
         return done
     def pre_run(self, date, store, url, name, price, days=30):
         """What our own record says about the period BEFORE the current price began (the legal reference for a discount is the
