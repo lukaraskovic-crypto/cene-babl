@@ -16,8 +16,12 @@ if key == "generic":      # every shop of catalog.GEN_LIST, 2 pages per category
             try:
                 its, fails, ci = catalog.full_generic(br, name, home, log, known={}, max_cats=20)
                 cats = Counter(x.get("cat", "") for x in its)
+                if not its:      # why nothing? first tech category page: size, raw RSD prices, anchors, pager
+                    dbg = br.js("""async()=>{ const cs=await gCats(); const c=cs.slice().sort((a,b)=>b.split('/').length-a.split('/').length)[0]; if(!c) return 'no cats; home links '+document.querySelectorAll('a[href]').length;
+                      const t=await (await fetch(c)).text(); return c+' len '+t.length+' rsd '+(t.match(/\\d{1,3}(\\.\\d{3})+(,\\d{2})?\\s*(rsd|din)/gi)||[]).length+' anchors '+(t.match(/<a /g)||[]).length+' cards '+gParse(t,location.origin+c).length; }""")
+                    fails = [dbg] + list(fails)
                 ex = " ; ".join(f"{x['p']}/{x.get('o') or ''} {x['n'][:45]}" for x in its[:3])
-                rows.append((name, len(its), sum(1 for x in its if x.get("o")), len(ci), f"{time.time() - t0:.0f}s", str(fails[:1])[:80], ", ".join(c for c, _ in cats.most_common(6))[:120], ex[:200]))
+                rows.append((name, len(its), sum(1 for x in its if x.get("o")), len(ci), f"{time.time() - t0:.0f}s", str(fails[:1])[:160], ", ".join(c for c, _ in cats.most_common(6))[:120], ex[:200]))
             except Exception as e:
                 rows.append((name, 0, 0, 0, f"{time.time() - t0:.0f}s", f"crash {str(e).splitlines()[0][:80]}", "", ""))
             finally:

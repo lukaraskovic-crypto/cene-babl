@@ -506,15 +506,18 @@ GEN_JS = r"""window.gPrice = s => { const m = String(s || '').replace(/\u00a0/g,
 window.gParse = (html, base) => {
   const d = new DOMParser().parseFromString(html, 'text/html');
   d.querySelectorAll('script,style,noscript,svg,header,footer,nav').forEach(e => e.remove());
-  const OLD = /(old|stara|regular|before|prev|line-?through|crossed|strike|mp-?cena|was-price|price--old|cena-pre|precrtan|nekadasnja|full-price|compare)/i;
+  const OLDW = new Set(['old', 'stara', 'regular', 'before', 'prev', 'previous', 'crossed', 'strike', 'striked', 'was', 'compare', 'precrtana', 'nekadasnja', 'mpcena', 'retail']);
+  const SKIPW = new Set(['rata', 'rate', 'rates', 'installment', 'installments', 'save', 'saving', 'savings', 'usteda', 'cashback', 'loyalty', 'club', 'klub']);
   const SKIP = /(rata|rate|mese[čc]n|u[šs]ted|save|popust|snizenje|sniženje|install|po komadu|\/kom|cashback|bodov|poen)/i;
   const leafPrices = card => { const out = [];
     card.querySelectorAll('*').forEach(e => { if (e.children.length > 2) return; const t = e.textContent; if (t.length > 60) return; const p = gPrice(t); if (!p) return;
       if ([...e.children].some(c => gPrice(c.textContent))) return;     // a child holds the price – take the child
       let old = false, skip = SKIP.test(t);
       for (let x = e; x && x !== card.parentElement; x = x.parentElement) { const tag = x.tagName; const cl = (x.className && x.className.toString()) || '';
-        if (tag === 'DEL' || tag === 'S' || tag === 'STRIKE' || OLD.test(cl)) old = true; if (SKIP.test(cl)) skip = true; }
-      const lab = ((e.parentElement && e.parentElement.textContent) || '').slice(0, 80);
+        const parts = cl.toLowerCase().split(/[\s_:\/-]+/);          // whole class-name parts only ("font-bold" is not "old")
+        if (tag === 'DEL' || tag === 'S' || tag === 'STRIKE' || /line-?through|price-?old|old-?price/i.test(cl) || parts.some(p => OLDW.has(p))) old = true;
+        if (parts.some(p => SKIPW.has(p))) skip = true; }
+      const pt = (e.parentElement && e.parentElement.textContent) || ''; const lab = pt.length <= 50 ? pt : t;   // the label right next to this price only
       if (/MP cena|maloprodajna/i.test(lab) && !/web cena/i.test(t)) old = 'mp';                       // a reference (retail) price, not a discount
       else if (/stara cena|redovna cena|nekada[sš]nja/i.test(lab)) old = true;
       if (!skip) out.push({ p, old }); });
@@ -522,6 +525,7 @@ window.gParse = (html, base) => {
   const byHref = {};
   d.querySelectorAll('a[href]').forEach(a => { let u; try { u = new URL(a.getAttribute('href'), base); } catch (e) { return; }
     if (u.origin !== new URL(base).origin || u.pathname.length < 6 || /#|javascript:/.test(a.getAttribute('href'))) return;
+    if (/\/(nalog|korpa|lista-zelja|wishlist|compare|uporedi|cart|login|prijava|dodaj|add-to|checkout|account|kontakt)(\/|$)/i.test(u.pathname)) return;
     const k = u.origin + u.pathname; (byHref[k] = byHref[k] || []).push(a); });
   const out = [];
   for (const [u, as] of Object.entries(byHref)) {
