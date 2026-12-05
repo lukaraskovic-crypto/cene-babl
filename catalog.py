@@ -531,38 +531,26 @@ class History:
     def remap_pcpractic(self, items, log=print):
         """PC Practic moved to a new site (Dec 2026): old listings were https://pcpractic.rs/<slug>[-<code>].html, new ones are
         https://pcpractic.rs/p/<slug>-<code> with often a longer name. Carry the old history over to the new listing so nothing
-        is lost: 1) same 6-digit product code at the end of both URLs (and a plausible price), 2) the old slug equals the new slug
-        without its code, 3) the same name. Old points/seen rows are renamed to the new (url, name). Safe to run every time: a
-        merged old listing no longer exists. Returns [(store, url, name)] of new listings that received old history."""
+        is lost. Matching, strictest first: 1) the same 6-digit product code at the end of both URLs (and a plausible price),
+        2) the old slug equals the new slug without its code, 3) the same name, 4) a model code from the name (e.g. "WFL-141214DPSI")
+        that belongs to exactly one remaining old listing, with a plausible price. Old points/seen rows are renamed to the new
+        (url, name). Safe to run every time: a merged old listing no longer exists. Returns [(store, url, name)] that got history."""
         import re
         S = "PC Practic"
         olds = [k for k in self._last if k[0] == S and k[1].endswith(".html")]
         if not olds: return []
         slug_of = lambda u: re.sub(r"\.html$", "", u.rstrip("/").rsplit("/", 1)[-1]).lower()
+        norm = lambda n: re.sub(r"\s+", " ", n.strip().lower())
+        plaus = lambda it, k, lo, hi: bool(it.get("p") and self._last[k][1] and lo <= it["p"] / self._last[k][1] <= hi)
         by_code, by_slug, by_name = {}, {}, {}
         for k in sorted(olds, key=lambda k: self._last[k][0]):      # later wins = most recently seen listing
             m = re.search(r"-(\d{6})\.html$", k[1])
             if m: by_code[m.group(1)] = k
             by_slug[slug_of(k[1])] = k
-            by_name[re.sub(r"\s+", " ", k[2].strip().lower())] = k
-        done, used = [], set()
-        for it in items:
-            if it.get("store") != S or "/p/" not in (it.get("u") or ""): continue
-            new = (S, it["u"], it["name"]); m = re.search(r"/p/(.+)-(\d+)$", it["u"])
-            if not m: continue
-            slug, code = m.group(1).lower(), m.group(2)
-            old = None; o = by_code.get(code)
-            if o and o not in used and it.get("p") and self._last[o][1] and 0.4 <= it["p"] / self._last[o][1] <= 2.5: old = o
-            if not old:
-                o = by_slug.get(slug)
-                if o and o not in used: old = o
-            if not old:
-                o = by_name.get(re.sub(r"\s+", " ", it["name"].strip().lower()))
-                if o and o not in used: old = o
-            if not old: continue
-            used.add(old)
-            # move old points under the new key (a point on the same date already under the new key wins)
-            self.db.execute("""INSERT OR IGNORE INTO points SELECT ?,?,?,date,price,old,low30 FROM points WHERE store=? AND url=? AND name=?""", (*new, *old))
+            by_name[norm(k[2])] = k
+        done, used, later = [], set(), []
+        def merge(old, new):
+            self.db.execute("INSERT OR IGNORE INTO points SELECT ?,?,?,date,price,old,low30 FROM points WHERE store=? AND url=? AND name=?", (*new, *old))
             self.db.execute("DELETE FROM points WHERE store=? AND url=? AND name=?", old)
             r = self.db.execute("SELECT first,last FROM seen WHERE store=? AND url=? AND name=?", old).fetchone()
             if r:
@@ -571,9 +559,39 @@ class History:
                 self.db.execute("DELETE FROM seen WHERE store=? AND url=? AND name=?", old)
             lo = self._last.pop(old); cur = self._last.get(new)
             if not cur or cur[0] < lo[0]: self._last[new] = lo
-            done.append(new)
+            used.add(old); done.append(new)
+        for it in items:
+            if it.get("store") != S or "/p/" not in (it.get("u") or ""): continue
+            m = re.search(r"/p/(.+)-(\d+)$", it["u"])
+            if not m: continue
+            new = (S, it["u"], it["name"]); slug, code = m.group(1).lower(), m.group(2)
+            old = None; o = by_code.get(code)
+            if o and o not in used and plaus(it, o, 0.4, 2.5): old = o
+            if not old:
+                o = by_slug.get(slug)
+                if o and o not in used: old = o
+            if not old:
+                o = by_name.get(norm(it["name"]))
+                if o and o not in used: old = o
+            if old: merge(old, new)
+            else: later.append((it, new))
+        tok = lambda n: {re.sub(r"[-/.]", "", t) for t in re.findall(r"[a-z0-9][a-z0-9./-]*", n.lower())
+                         if re.search(r"\d", t) and re.search(r"[a-z]", t) and len(re.sub(r"[-/.]", "", t)) >= 5}
+        idx = {}
+        for k in olds:
+            if k in used: continue
+            for t in tok(k[2]) | tok(slug_of(k[1]).replace("-", " ")): idx.setdefault(t, set()).add(k)
+        n4 = 0
+        for it, new in later:
+            cand = {}
+            for t in tok(it["name"]):
+                ks = idx.get(t, set())
+                if len(ks) == 1: k = next(iter(ks)); cand[k] = cand.get(k, 0) + 1
+            cand = [k for k in cand if k not in used and plaus(it, k, 0.6, 1.6)]
+            if len(cand) == 1: merge(cand[0], new); n4 += 1
         self.db.commit()
-        log(f"PC Practic: price history carried over to the new site for {len(done)} of {sum(1 for i in items if i.get('store') == S)} articles ({len(olds)} old listings)")
+        log(f"PC Practic: price history carried over to the new site for {len(done)} of {sum(1 for i in items if i.get('store') == S)} articles "
+            f"({n4} by model code; {len(olds)} old listings)")
         return done
     def pre_run(self, date, store, url, name, price, days=30):
         """What our own record says about the period BEFORE the current price began (the legal reference for a discount is the
