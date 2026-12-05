@@ -587,8 +587,17 @@ GEN_LIST = {
     "VIP House": ("viphouse", "https://www.viphouse.rs"), "Tempo Tehnika": ("tempotehnika", "https://www.tempo-tehnika.rs"),
 }
 GEN_KEYS = {k: name for name, (k, _) in GEN_LIST.items()}
+# the small shops are crawled 5 per GitHub job (fewer jobs = less queueing behind GitHub's ~20 parallel jobs and fewer browser installs)
+GEN_GROUPS = {f"small{i // 5 + 1}": [k for k, _ in list(GEN_LIST.values())[i:i + 5]] for i in range(0, len(GEN_LIST), 5)}
+GEN_MINUTES = 20     # time limit per small shop in a full run (a group of 5 then fits the job's 120 minutes)
 
 def full_generic(br, store, home, log, max_pages=40, exclude=(), known=None, conc=3, cats=None, max_cats=120):
+    global FULL_MINUTES
+    keep = FULL_MINUTES; FULL_MINUTES = min(FULL_MINUTES, GEN_MINUTES)
+    try: return _full_generic(br, store, home, log, max_pages, exclude, known, conc, cats, max_cats)
+    finally: FULL_MINUTES = keep
+
+def _full_generic(br, store, home, log, max_pages, exclude, known, conc, cats, max_cats):
     max_pages = PAGES or max_pages
     br.go(home)
     br.page.evaluate(GEN_JS)

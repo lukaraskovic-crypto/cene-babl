@@ -635,7 +635,7 @@ def main():
     ap.add_argument("--no-pametno", action="store_true")
     ap.add_argument("--dry-run", action="store_true", help="don't write the online database")
     ap.add_argument("--show", action="store_true", help="show the browser window")
-    ap.add_argument("--only", help="crawl just one store (gigatron|winwin|bigbang|ananas|pcpractic|eurotehna|tehnomedia|inelektronik|jakov|istyle|shoppster|emmezeta|uspon|laptopcentar|gstore) or 'pametno', then stop")
+    ap.add_argument("--only", help="crawl one store, a comma list of stores, or a group of small shops (small1…small4 – see catalog.GEN_GROUPS) (gigatron|winwin|bigbang|ananas|pcpractic|eurotehna|tehnomedia|inelektronik|jakov|istyle|shoppster|emmezeta|uspon|laptopcentar|gstore) or 'pametno', then stop")
     ap.add_argument("--light", action="store_true", help="light intraday crawl: first pages of every category, no product pages")
     ap.add_argument("--combine", nargs="+", help="folders with the parallel jobs' results to merge and analyse")
     ap.add_argument("--refresh", action="store_true", help="intraday update: merge light crawls into the morning catalogue; website + history")
@@ -658,10 +658,11 @@ def main():
             try: crawl(br, raw, fails, only=a.only, light=a.light)
             finally: br.close()
         if a.only:
-            st = STORE_NAME.get(a.only, a.only)
-            if a.only in ("gigatron", "winwin", "pcpractic", "eurotehna", "shoppster", "emmezeta", "uspon", "laptopcentar", "gstore") or a.only in _cat.GEN_KEYS:
-                lows_its = list(raw.get("full_" + a.only, [])) + [x for x in raw.get(a.only, []) if isinstance(x, dict)]
-                (OUT / f"lows_{a.only}.json").write_text(json.dumps(updated_lows(a.only, lows_its), separators=(",", ":")), encoding="utf-8")
+            st = ", ".join(STORE_NAME.get(o, o) for o in only_list(a.only))
+            for o in only_list(a.only):
+                if o in ("gigatron", "winwin", "pcpractic", "eurotehna", "shoppster", "emmezeta", "uspon", "laptopcentar", "gstore") or o in _cat.GEN_KEYS:
+                    lows_its = list(raw.get("full_" + o, [])) + [x for x in raw.get(o, []) if isinstance(x, dict)]
+                    (OUT / f"lows_{o}.json").write_text(json.dumps(updated_lows(o, lows_its), separators=(",", ":")), encoding="utf-8")
             save("fails.json", fails)
             log(f"{st}: done in {(time.time() - t_start) / 60:.0f} min"); return
     # the price history lives in the database too – rebuild the local copy if the GitHub cache was lost
@@ -793,10 +794,18 @@ def health_check(counts, light_counts, fails, refresh=False):
     for x in out: log("PROBLEM:", x)
     return out
 
+def only_list(only):
+    """--only: one store key, a comma list, or a group name from catalog.GEN_GROUPS (several small shops in one job)."""
+    if not only: return []
+    out = []
+    for o in (x.strip() for x in only.split(",")):
+        if o: out += _cat.GEN_GROUPS.get(o, [o])
+    return out
+
 def want(raw, key, only):
-    """Should this run crawl `key`? (not done yet today, and belongs to the store this job crawls)"""
+    """Should this run crawl `key`? (not done yet today, and belongs to a store this job crawls)"""
     if key in raw: return False
-    if only and key not in STORE_KEYS.get(only, []): return False
+    if only and not any(key in STORE_KEYS.get(o, []) for o in only_list(only)): return False
     return True
 
 def crawl(br, raw, fails, only=None, light=False):
