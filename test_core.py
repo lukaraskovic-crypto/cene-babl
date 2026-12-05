@@ -1,0 +1,74 @@
+"""Fast checks that run on every push (.github/workflows/tests.yml) – no crawling, no network.
+    python test_core.py"""
+import json, re, shutil, subprocess, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+import yaml
+import sitedata, catalog, bf_watch
+
+COLS = ["store", "cat", "name", "price", "old", "low30", "verdict", "market_verdict", "market_low", "url", "xs_price", "xs_store",
+        "hist", "since", "seen", "listings", "specs", "mg"]
+ROWS = [
+    ["Gigatron", "televizori", "LG OLED65C61LA", 199999, 249999, 189999, "FAKE", "", 0, "https://gigatron.rs/televizori/lg-oled65", 0, "", [["11-10", 199999]], "11-10", "12-05", 3, {"RAM": "8"}, 7],
+    ["WinWin", "laptopovi", "Lenovo IdeaPad", 76999, 0, 0, "", "BEST", 70000, "https://www.winwin.rs/laptop/lenovo?x=1", 70000, "Gigatron", [], "", "", 0, 0, 0],
+    ["Ananas", "", "Bez linka", 5000, 0, 0, "", "", 0, "", 0, "", [], "12-01", "12-05", 0, 0, 0],
+    ["Shopi", "x", "URL bez putanje", 4500, 0, 0, "", "", 0, "https://shopi.rs", 0, "", [], "12-01", "12-05", 0, 0, 0],
+    ["Shopi", 0, "Broj u kolonama", 4500, 0, 0, 0, 0, 0, "https://shopi.rs/a/b/c:d", 0, 0, [], "12-01", "12-05", 0, 0, 0],
+]
+
+
+def test_sitedata_roundtrip():
+    enc, rows = sitedata.encode(COLS, ROWS)
+    assert rows != ROWS, "rows were not encoded"
+    back = sitedata.decode({"cols": COLS, "enc": enc}, json.loads(json.dumps(rows)))
+    assert back == ROWS, (back, ROWS)
+    assert sitedata.decode({"cols": COLS}, [list(r) for r in ROWS]) == ROWS   # old (unencoded) data still reads
+
+
+def test_page_decoder_matches_python():
+    """the decoder inside site_template.html must give the same rows as sitedata.decode"""
+    node = shutil.which("node")
+    if not node: print("  (node not installed – skipped)"); return
+    tpl = (ROOT / "site_template.html").read_text(encoding="utf-8")
+    m = re.search(r"\(function decodeRows\(D\)\{.*?\}\)\(window\.DATA\);", tpl, re.S)
+    assert m, "decodeRows not found in site_template.html"
+    enc, rows = sitedata.encode(COLS, ROWS)
+    js = "const window={DATA:" + json.dumps({"cols": COLS, "enc": enc, "rows": rows}) + "};" + m.group(0) + \
+         "process.stdout.write(JSON.stringify(window.DATA.rows));"
+    out = subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == ROWS, out
+
+
+def test_groups_cover_every_small_shop_once():
+    keys = [k for g in catalog.GEN_GROUPS.values() for k in g]
+    assert sorted(keys) == sorted(catalog.GEN_KEYS), (keys, catalog.GEN_KEYS)
+    assert bf_watch.only_list("small1") == catalog.GEN_GROUPS["small1"]
+    assert bf_watch.only_list("gigatron, small2") == ["gigatron"] + catalog.GEN_GROUPS["small2"]
+
+
+def test_matrix_names_are_known():
+    wf = yaml.safe_load((ROOT / ".github/workflows/daily.yml").read_text(encoding="utf-8"))
+    stores = wf["jobs"]["crawl"]["strategy"]["matrix"]["store"]
+    for s in stores:
+        if s == "pametno": continue
+        for k in bf_watch.only_list(s):
+            assert k in bf_watch.STORE_KEYS, f"matrix entry {s!r}: {k!r} is not in STORE_KEYS"
+    crawled = {k for s in stores for k in bf_watch.only_list(s)}
+    missing = [k for k in bf_watch.STORE_KEYS if k not in crawled and k in (set(catalog.GEN_KEYS) | {"gigatron", "winwin", "bigbang", "ananas"})]
+    assert not missing, f"shops without a crawl job: {missing}"
+
+
+def test_python_files_compile():
+    for f in ROOT.glob("*.py"):
+        compile(f.read_text(encoding="utf-8"), str(f), "exec")
+
+
+if __name__ == "__main__":
+    fails = 0
+    for n, f in list(globals().items()):
+        if n.startswith("test_") and callable(f):
+            try: f(); print("ok  ", n)
+            except Exception as e: fails += 1; print("FAIL", n, "–", repr(e)[:500])
+    sys.exit(1 if fails else 0)
