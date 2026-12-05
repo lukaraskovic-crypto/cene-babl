@@ -1,0 +1,22 @@
+name: Test new shop crawlers
+# Manual: runs the full-catalogue crawler of each new shop from GitHub's servers and reports counts and samples (no database, no website).
+on:
+  workflow_dispatch:
+    inputs:
+      light: { description: "Light (2 pages per category)", type: boolean, default: false }
+permissions: { contents: read }
+jobs:
+  test:
+    name: test ${{ matrix.store }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        store: [shoppster, emmezeta, uspon, laptopcentar, gstore]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt && python -m playwright install --with-deps chromium
+      - run: python test_crawl.py ${{ matrix.store }} ${{ inputs.light && '--light' || '' }}
