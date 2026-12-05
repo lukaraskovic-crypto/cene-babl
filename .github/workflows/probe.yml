@@ -1,0 +1,14 @@
+name: Probe shops
+# One-off: which tech shops can be read from GitHub's servers. Reads one home page + robots.txt per shop.
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt && python -m playwright install --with-deps chromium
+      - run: python probe_shops.py
