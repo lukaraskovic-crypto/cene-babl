@@ -528,6 +528,53 @@ class History:
             self.db.execute("""INSERT INTO seen VALUES(?,?,?,?,?) ON CONFLICT(store,url,name) DO UPDATE SET
                                last=MAX(last,excluded.last), first=MIN(first,excluded.first)""", (*k, date, date))
         self.db.commit()
+    def remap_pcpractic(self, items, log=print):
+        """PC Practic moved to a new site (Dec 2026): old listings were https://pcpractic.rs/<slug>[-<code>].html, new ones are
+        https://pcpractic.rs/p/<slug>-<code> with often a longer name. Carry the old history over to the new listing so nothing
+        is lost: 1) same 6-digit product code at the end of both URLs (and a plausible price), 2) the old slug equals the new slug
+        without its code, 3) the same name. Old points/seen rows are renamed to the new (url, name). Safe to run every time: a
+        merged old listing no longer exists. Returns [(store, url, name)] of new listings that received old history."""
+        import re
+        S = "PC Practic"
+        olds = [k for k in self._last if k[0] == S and k[1].endswith(".html")]
+        if not olds: return []
+        slug_of = lambda u: re.sub(r"\.html$", "", u.rstrip("/").rsplit("/", 1)[-1]).lower()
+        by_code, by_slug, by_name = {}, {}, {}
+        for k in sorted(olds, key=lambda k: self._last[k][0]):      # later wins = most recently seen listing
+            m = re.search(r"-(\d{6})\.html$", k[1])
+            if m: by_code[m.group(1)] = k
+            by_slug[slug_of(k[1])] = k
+            by_name[re.sub(r"\s+", " ", k[2].strip().lower())] = k
+        done, used = [], set()
+        for it in items:
+            if it.get("store") != S or "/p/" not in (it.get("u") or ""): continue
+            new = (S, it["u"], it["name"]); m = re.search(r"/p/(.+)-(\d+)$", it["u"])
+            if not m: continue
+            slug, code = m.group(1).lower(), m.group(2)
+            old = None; o = by_code.get(code)
+            if o and o not in used and it.get("p") and self._last[o][1] and 0.4 <= it["p"] / self._last[o][1] <= 2.5: old = o
+            if not old:
+                o = by_slug.get(slug)
+                if o and o not in used: old = o
+            if not old:
+                o = by_name.get(re.sub(r"\s+", " ", it["name"].strip().lower()))
+                if o and o not in used: old = o
+            if not old: continue
+            used.add(old)
+            # move old points under the new key (a point on the same date already under the new key wins)
+            self.db.execute("""INSERT OR IGNORE INTO points SELECT ?,?,?,date,price,old,low30 FROM points WHERE store=? AND url=? AND name=?""", (*new, *old))
+            self.db.execute("DELETE FROM points WHERE store=? AND url=? AND name=?", old)
+            r = self.db.execute("SELECT first,last FROM seen WHERE store=? AND url=? AND name=?", old).fetchone()
+            if r:
+                self.db.execute("""INSERT INTO seen VALUES(?,?,?,?,?) ON CONFLICT(store,url,name) DO UPDATE SET
+                                   first=MIN(first,excluded.first), last=MAX(last,excluded.last)""", (*new, r[0], r[1]))
+                self.db.execute("DELETE FROM seen WHERE store=? AND url=? AND name=?", old)
+            lo = self._last.pop(old); cur = self._last.get(new)
+            if not cur or cur[0] < lo[0]: self._last[new] = lo
+            done.append(new)
+        self.db.commit()
+        log(f"PC Practic: price history carried over to the new site for {len(done)} of {sum(1 for i in items if i.get('store') == S)} articles ({len(olds)} old listings)")
+        return done
     def pre_run(self, date, store, url, name, price, days=30):
         """What our own record says about the period BEFORE the current price began (the legal reference for a discount is the
         lowest price in the 30 days before the reduction, not the discounted days themselves).

@@ -53,6 +53,7 @@ def load(name):
 # State carried between cloud runs (state/ is cached by GitHub Actions together with history.sqlite)
 # --------------------------------------------------------------------------------------
 STATE = HERE / "state"; STATE.mkdir(exist_ok=True)
+REMAPPED = []   # listings that received old price history this run (see catalog.History.remap_pcpractic)
 STORE_KEYS = {"gigatron": ["gigatron", "full_gigatron", "emmezeta"], "winwin": ["winwin", "full_winwin"],
               "tehnomanija": ["tehnomanija", "full_tehnomanija"], "bigbang": ["bigbang", "full_bigbang"], "ananas": ["ananas", "full_ananas"],
               "dotmarket": ["full_dotmarket"], "bazzar": ["full_bazzar"], "pcpractic": ["full_pcpractic"], "eurotehna": ["full_eurotehna"],
@@ -702,6 +703,7 @@ def main():
     else:
         try:
             db.push_history(HERE / "history.sqlite", log=log)
+            if REMAPPED: db.push_points_for(HERE / "history.sqlite", REMAPPED, log=log)
             db.push_articles(all_full, TODAY, full=not a.refresh, hist_sqlite=HERE / "history.sqlite", specs=sload("specs.json", {}), log=log)
             db.push_run(TODAY, "refresh" if a.refresh else "full", items, ctx["wrows"], ctx["drop_rows"], ctx["summ"], ctx["cat_counts"], report, problems, log=log)
         except Exception as e:
@@ -984,6 +986,8 @@ def assemble(raw):
     # ---- own price history (SQLite) + price drops vs last run
     import catalog
     hist_db = catalog.History(HERE / "history.sqlite")
+    try: REMAPPED.extend(hist_db.remap_pcpractic(all_items, log=log))   # PC Practic's new site: keep the old price history
+    except Exception as e: log(f"PC Practic history carry-over failed: {e!r}")
     drops = []
     for a_ in all_items:
         lo, last, n = hist_db.observed(TODAY, a_["store"], a_.get("u", ""), a_["name"])

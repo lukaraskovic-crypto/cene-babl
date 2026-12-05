@@ -88,6 +88,16 @@ def push_history(sqlite_path, log=print):
     log(f"database: {len(rows)} price points sent (since {since})")
     return len(rows)
 
+def push_points_for(sqlite_path, keys, log=print):
+    """Send ALL price points of the given listings (used when old history was moved to a new listing key)."""
+    db = sqlite3.connect(str(sqlite_path)); rows = []
+    for s, u, n in keys:
+        rows += [dict(akey=akey(s, u, n), date=d, price=p, old=o, low30=l) for d, p, o, l in
+                 db.execute("SELECT date,price,old,low30 FROM points WHERE store=? AND url=? AND name=?", (s, u, n))]
+    if rows: upsert("price_points", rows, ["akey", "date"])
+    log(f"database: {len(rows)} carried-over price points sent for {len(keys)} listings")
+    return len(rows)
+
 def push_articles(all_items, date, full, hist_sqlite=None, specs=None, log=print):
     """articles table: current price, category, first/last seen, specs. Full runs send everything, refreshes only changes."""
     first = {}
