@@ -35,12 +35,12 @@ jobs:
   crawl:
     name: crawl ${{ matrix.store }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150   # small1…4 crawl 5 shops each, up to 20 min per shop
     strategy:
       fail-fast: false
       matrix:
         store: [gigatron, winwin, bigbang, ananas, pcpractic, eurotehna, tehnomedia, inelektronik, jakov, istyle, shoppster, emmezeta, uspon, laptopcentar, gstore,
-                shopi, nextcomputers, vdsoft, iscom, soping, wincado, prekoreda, svezakucu, kvantis, eplaneta, stdcomp, dudico, biznet, pcdream, tehnopolis, magnotron, bgcomputers, monitor, viphouse, tempotehnika, pametno]   # Tehnomanija, DOTmarket, Bazzar, Dr Techno, CT Shop: Cloudflare blocks GitHub's servers – removed
+                small1, small2, small3, small4, pametno]   # small1…4 = 5 small shops each (catalog.GEN_GROUPS)   # Tehnomanija, DOTmarket, Bazzar, Dr Techno, CT Shop: Cloudflare blocks GitHub's servers – removed
     steps:
       - uses: actions/checkout@v7
       - name: Decide
@@ -70,12 +70,18 @@ jobs:
       - name: Crawl
         if: steps.go.outputs.run == 'yes'
         run: |
+          set -o pipefail   # keep the crawl's own exit code through tee
           LIGHT=""; if [ "$MODE" = "refresh" ]; then LIGHT="--light"; fi
-          python bf_watch.py --only ${{ matrix.store }} $LIGHT
+          python bf_watch.py --only ${{ matrix.store }} $LIGHT 2>&1 | tee job.log
       - name: Hand results to the combine job
         if: always() && steps.go.outputs.run == 'yes'
         uses: actions/upload-artifact@v7
         with: { name: "part-${{ matrix.store }}", path: runs/, retention-days: 3, if-no-files-found: ignore }
+      - name: Report to the database (ops_log)
+        if: always() && steps.go.outputs.run == 'yes'
+        continue-on-error: true
+        env: { SUPABASE_SERVICE_KEY: "${{ secrets.SUPABASE_SERVICE_KEY }}", JOB_NAME: "crawl ${{ matrix.store }}", JOB_STATUS: "${{ job.status }}" }
+        run: python report_job.py job.log
 
   combine:
     needs: crawl
@@ -118,11 +124,12 @@ jobs:
       - name: Combine, analyse, save to the database, build website
         if: env.MODE != 'site'
         run: |
+          set -o pipefail
           ARGS=""
           if [ "$MODE" != "full" ]; then ARGS="$ARGS --refresh"; fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
           mkdir -p parts
-          python bf_watch.py --combine parts/* $ARGS
+          python bf_watch.py --combine parts/* $ARGS 2>&1 | tee job.log
       - name: Save price history
         if: always() && env.MODE != 'site'
         uses: actions/cache/save@v6
@@ -174,6 +181,11 @@ jobs:
       - id: deploy2
         if: always() && steps.sitecheck.outcome == 'success' && steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
+      - name: Report to the database (ops_log)
+        if: always()
+        continue-on-error: true
+        env: { JOB_NAME: combine, JOB_STATUS: "${{ job.status }}" }
+        run: python report_job.py job.log
       - name: Keep run files
         if: always()
         uses: actions/upload-artifact@v7
