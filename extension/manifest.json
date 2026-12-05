@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "babl cene – da li je popust stvaran?",
   "short_name": "babl cene",
-  "version": "1.0.1",
-  "description": "Da li je popust na tehnici stvaran? babl pokaže pravu cenu i gde je isti model jeftiniji – Gigatron, WinWin, Big Bang, Ananas…",
+  "version": "1.0.2",
+  "description": "Da li je popust na tehnici stvaran? babl pokaže pravu cenu i gde je isti model jeftiniji – Gigatron, WinWin, Big Bang, Shoppster…",
   "icons": {
     "16": "icons/16.png",
     "48": "icons/48.png",
@@ -45,7 +45,17 @@
         "https://jakov.rs/*",
         "https://www.jakov.rs/*",
         "https://istyle.rs/*",
-        "https://www.istyle.rs/*"
+        "https://www.istyle.rs/*",
+        "https://www.shoppster.rs/*",
+        "https://shoppster.rs/*",
+        "https://www.emmezeta.rs/*",
+        "https://emmezeta.rs/*",
+        "https://www.uspon.rs/*",
+        "https://uspon.rs/*",
+        "https://www.laptopcentar.rs/*",
+        "https://laptopcentar.rs/*",
+        "https://www.gstore.rs/*",
+        "https://gstore.rs/*"
       ],
       "js": [
         "content.js"
