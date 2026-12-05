@@ -107,7 +107,7 @@ def full_gigatron(br, log, max_pages=60, exclude=(), known=None):
     log(f"Gigatron full: {len(res['items'])} articles from {res['cats']} categories (api ok {res['apiOK']}, api fail {res['apiFail']})")
     return [dict(store="Gigatron", **x) for x in res["items"]], [f"Gigatron {f}" for f in res["fails"]], _catinfo(res)
 
-# ------------------------------------------------------------------ Magento (WinWin, Tehnomanija)
+# ------------------------------------------------------------------ Magento (WinWin)
 MAG_TOP = r"^/(bela-tehnika|it-gaming|klime-grejanje-i-kvalitet-vazduha|mali-kucni-aparati|telefoni-smart-satovi-i-tableti|tv-foto-audio-i-video|sudomasine)(/[a-z0-9-]+){0,3}$"
 
 PCP_TOP = r"^/(laptop-i-tablet-racunari|racunari-monitori-komponente|bela-tehnika|gaming|tv-audio-video|mobilni-telefoni-i-oprema|mali-kucni-aparati|grejanje-i-klimatizacija|fotoaparati-kamere-dronovi)(/[a-z0-9-]+){0,3}\.html$"
@@ -173,7 +173,7 @@ def full_pcpractic(br, log, max_pages=60, exclude=(), known=None, conc=6):
     log(f"PC Practic full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
     return [dict(store="PC Practic", **x) for x in res["items"]], [f"PC Practic {f}" for f in res["fails"]], _catinfo(res)
 
-# ------------------------------------------------------------------ OpenCart / Journal theme (DOTmarket, Eurotehna)
+# ------------------------------------------------------------------ OpenCart / Journal theme (Eurotehna)
 OC_SKIP = r"(^/(contact|nacini|kontakt|o-nama|blog|akcij|outlet|izdvojeni|dotmarket-outlet|index\.php|account|login|cart|checkout|wishlist|compare|information)|alat|basta|bastensk|trimer|sve-za-kucu|kancelarij|fitnes|sport|baby|bebi|bazen|igrack|namestaj|nameštaj|auto-moto|Auto-moto|sudoper|slavin|peci-na-cvrsta|kozmetik|odec|obuc|hrana|garden)"
 
 OC_KEEP = r"(televiz|tv|audio|video|laptop|tablet|telefon|mobiln|bela tehnika|bela-tehnika|tesla bela|monitor|ra[čc]unar|periferij|[šs]tampa[čc]|ku[ćc]ni aparat|kucni-aparati|usisiva|klima|projektor|dron|foto|kamer|grejanj|gaming|konzol|server|rashladn|frizider|fri[žz]ider|aparati za kuvanje|aparati-za-kuvanje|ma[šs]ine za pranje|masine-za-pranje|bojler|hla[dđ]enje|ugradn|mali ku[ćc]ni|sporet|[šs]poret)"
@@ -207,32 +207,6 @@ def full_opencart(br, store, home, log, max_pages=40, exclude=(), known=None):
       return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats}; }""", [OC_SKIP, OC_KEEP, max_pages, list(exclude), known or {}])
     log(f"{store} full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
     return [dict(store=store, **x) for x in res["items"]], [f"{store} {f}" for f in res["fails"]], _catinfo(res)
-
-# ------------------------------------------------------------------ Bazzar (marketplace)
-BZ_KEEP = r"(televiz|tv-|audio|zvucn|slusalic|soundbar|projektor|laptop|tablet|racunar|monitor|stampac|skener|pc-komponent|graficke|procesor|maticne|ssd|hard-disk|ruter|mrezn|telefon|mobiln|pametni-sat|satovi|gaming|konzol|igrice|fotoaparat|kamer|dron|bela-tehnika|frizider|zamrziv|ves-mas|masine-za|susil|sudomas|sporet|rern|ploce|aspirator|mikrotalas|bojler|klima|grejal|radijator|kucni-aparat|mali-kucni|usisiv|robot|aparati-za-kafu|espresso|blender|mikser|frite|pegl|parocist|preciscivac|ovlazivac|odvlazivac|ventilator|kuhinjski-aparat|toster|sokovnik|multipraktik|brijac|fen|epilator)"
-BZ_SKIP = r"(novogod|jelk|ukras|girland|venci|kugle|patuljc|maske|futrol|torb|zastitn|kabl|adapter|punjac|nosac|stalak|oprema-za-|dodatna-oprema|delovi|filter|kese|cetke|program|softver|garancij|toner|kertridz|papir)"
-
-def full_bazzar(br, log, max_pages=60, exclude=(), known=None):
-    max_pages = PAGES or max_pages
-    br.go("https://bazzar.rs")
-    res = _run(br, r"""async ([keep,skip,maxPages,ex,known])=>{
-      const kp=new RegExp(keep,'i'), sk=new RegExp(skip,'i'); const fails=[];
-      const h=await ft2('/'); let cats=h?linksOf(h,/^\/c\/[a-z0-9-]+$/):[];
-      cats=[...new Set(cats.filter(p=>kp.test(p)&&!sk.test(p)))];
-      if(!cats.length) fails.push('no categories – homepage: status '+window.__st+', '+(h?h.length:0)+' bytes, title: '+((h||'').match(/<title>([^<]{0,80})/i)||['',''])[1]+', url '+window.__lastUrl);
-      const allCats=cats.slice(); cats=cats.filter(p=>notExcluded(p,ex));
-      const items={}; const cnt={};
-      await pool(cats,3,async c=>{ for(let p=1;p<=maxPages;p++){ if(window.__deadline && Date.now()>window.__deadline) break;
-          const t=await ft2(c+'?page='+p); if(!t){ fails.push(c+' p'+p); break; }
-          const arr=parseBZ(t); if(!arr.length) break; cnt[c]=(cnt[c]||0)+arr.length;
-          let added=0; arr.forEach(x=>{ if(!items[x.u]){ x.cp=c; x.cat=c.split('/').pop()+(x.s?' · seller '+x.s:''); items[x.u]=x; added++; } });
-          if(!added) break; await sleep(250);} },300);
-      const disc=Object.values(items).filter(x=>x.o && x.o>x.p && x.p>=(window.__lowMin||15000)).sort((a,b)=>(1-b.p/b.o)-(1-a.p/a.o));
-      await lowsWithCache(disc, known, /Najni[žz]a cena u (?:prethodnih|poslednjih) 30 dana\s*:?\s*([\d.]+)/i);
-      return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats}; }""", [BZ_KEEP, BZ_SKIP, max_pages, list(exclude), known or {}])
-    log(f"Bazzar full: {len(res['items'])} listings from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
-    return [dict(store="Bazzar", cat=x["cat"], cp=x.get("cp", ""), n=x["n"], u=x["u"], p=x["p"], o=x.get("o"), l=x.get("l")) for x in res["items"]], \
-           [f"Bazzar {f}" for f in res["fails"]], _catinfo(res)
 
 # ------------------------------------------------------------------ Tehnomedia (own platform; one price per article, no crossed-out price)
 TM_TOP = r"^/(bela-tehnika|tv-audio-video-i-foto|it-i-gaming|mobilni-telefoni-i-tableti|mali-kucni-aparati|mali-kuhinjski-aparati|grejanje-i-hladjenje|nega-tela-lepota-i-zdravlje)(/[a-z0-9-]+){1,3}$"
@@ -291,71 +265,6 @@ def full_inelektronik(br, log, max_pages=40, exclude=(), known=None):
       return {items:Object.values(items).map(({id,...r})=>r), fails:fails.slice(0,20), cats:cats.length, cnt, allCats}; }""", [max_pages, list(exclude)])
     log(f"Inelektronik full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
     return [dict(store="Inelektronik", **x) for x in res["items"]], [f"Inelektronik {f}" for f in res["fails"]], _catinfo(res)
-
-# ------------------------------------------------------------------ Dr Techno (Magento 2 with the Hyvä theme)
-# Cards are form.product-item: final price in [data-price-type=finalPrice] data-price-amount; the crossed-out "MP cena" is the
-# number in the span's x-html="'MP cena: ' + hyva.formatPrice(…)" (what the visitor sees), used only on "Posebna cena" cards. Pages ?p=N (32 per page).
-# robots.txt: ordinary crawlers allowed; only /*/limit-, /*/sort- and filter paths are disallowed (not used here).
-DT_TOP = r"^/(bela-tehnika|mali-kucni-aparati|klimatizacija-i-grejanje|tv-audio-video|tv-audio-video-foto|racunari-i-komponente|it-uredaji-i-gaming|mobilni-telefoni-i-oprema|telefoni-tableti-i-pametni-satovi|konzole-i-igrice|fotoaparati-i-kamere)(/[a-z0-9-]+){0,3}\.html$"
-
-def full_drtechno(br, log, max_pages=60, exclude=(), known=None):
-    max_pages = PAGES or max_pages
-    br.go("https://drtechno.rs")
-    res = _run(br, r"""async ([top,maxPages,ex])=>{
-      const re=new RegExp(top); const fails=[]; const num=s=>{ const v=parseFloat(s); return isFinite(v)&&v>0?Math.round(v):null; };
-      const parseDT=html=>{ const d=new DOMParser().parseFromString(html,'text/html');
-        return [...d.querySelectorAll('form.product-item')].map(f=>{ const a=f.querySelector('a.product-item-link'); if(!a) return null;
-          const fp=f.querySelector('[data-price-type="finalPrice"]'); const p=fp?num(fp.getAttribute('data-price-amount')):null;
-          const mp=[...f.querySelectorAll('span.price')].find(e=>/MP cena/.test((e.getAttribute('x-html')||'')+e.textContent));
-          let o=null; if(mp){ const m=(mp.getAttribute('x-html')||'').match(/formatPrice\(([\d.]+)\)/); o=m?num(m[1]):num((mp.textContent.match(/([\d.]+)/)||[])[1]); }
-          if(!/Posebna cena/.test(f.textContent)) o=null;   // "MP cena" is shown on every card (plain grey, not struck through); only a "Posebna cena" card claims a reduction
-          if(o&&p&&o<=p) o=null;
-          return {n:a.textContent.trim().replace(/\s+/g,' '), u:new URL(a.getAttribute('href'),location.origin).href.split('?')[0], p, o}; }).filter(x=>x&&x.u&&x.p&&x.n); };
-      const h=await ft2('/'); let cats=h?linksOf(h,re):[];
-      if(!cats.length) fails.push('no categories – homepage: status '+window.__st+', '+(h?h.length:0)+' bytes');
-      const allCats=cats.slice();
-      cats=cats.filter(p=>notExcluded(p,ex) && !/manufacturer-/.test(p)).sort((a,b)=>b.split('/').length-a.split('/').length);   // brand filter pages are not categories
-      const items={}; const cnt={};
-      await pool(cats,3,async c=>{ for(let p=1;p<=maxPages;p++){ if(window.__deadline && Date.now()>window.__deadline) break;
-          const t=await ft2(p===1?c:c+'?p='+p); if(!t){ fails.push(c+' p'+p); break; }
-          if(p===1 && !/toolbar-amount|toolbar-products/.test(t)) break;     // not a product list (e.g. a product page linked from the menu)
-          const arr=parseDT(t); if(!arr.length) break; cnt[c]=(cnt[c]||0)+arr.length;
-          let added=0; arr.forEach(x=>{ if(!items[x.u]){ x.cat=c.split('/').pop().replace(/\.html$/,''); x.cp=c; items[x.u]=x; added++; } });
-          if(!added) break; await sleep(300);} },400);
-      return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats}; }""", [DT_TOP, max_pages, list(exclude)])
-    log(f"Dr Techno full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
-    return [dict(store="Dr Techno", **x) for x in res["items"]], [f"Dr Techno {f}" for f in res["fails"]], _catinfo(res)
-
-# ------------------------------------------------------------------ CT Shop (Comtrade; own platform)
-# Categories are one-segment paths linked from the homepage menu, product URLs /<category>/<slug>.html, pages ?page=N (24 per page).
-# A card (article.pc-card) shows the "Redovna cena" (regular, in shops) and the "Cena za online" (what an online buyer pays). That is a
-# second price list, not a reduction, so the online price is the price and no crossed-out price is taken unless the card has one (del/s).
-# robots.txt: only cart, checkout, search and the sort/filter/view parameters are disallowed (not used here).
-CT_SKIP = r"^/(auth|checkout|kontakt|o-nama|blog|akcij|brend|brands|pomoc|uslovi|politika|reklamacij|isporuk|nacin|placanj|prodavnic|karijer|newsletter|kolacic|faq|servis|garancij|poklon|vauceri)"
-
-def full_ctshop(br, log, max_pages=60, exclude=(), known=None):
-    max_pages = PAGES or max_pages
-    br.go("https://www.ctshop.rs")
-    res = _run(br, r"""async ([skip,maxPages,ex])=>{
-      const sk=new RegExp(skip); const fails=[];
-      const parseCT=html=>{ const d=new DOMParser().parseFromString(html,'text/html');
-        return [...d.querySelectorAll('article.pc-card')].map(c=>{ const a=c.querySelector('.pc-title a')||c.querySelector('a[href$=".html"]'); if(!a) return null;
-          const on=c.querySelector('.pc-online-price'), mp=c.querySelector('.pc-price-mp .num'), od=c.querySelector('del, s, .pc-old-price');
-          const p=on?pN(on.textContent):(mp?pN(mp.textContent):null); let o=od?pN(od.textContent):null; if(o&&p&&o<=p) o=null;
-          const u=new URL(a.getAttribute('href'),location.origin).href.split('?')[0];
-          return {n:a.textContent.trim().replace(/\s+/g,' '), u, p, o, cat:new URL(u).pathname.split('/')[1]||''}; }).filter(x=>x&&x.u&&x.p&&x.n); };
-      const h=await ft2('/'); let cats=h?linksOf(h,/^\/[a-z0-9-]+$/):[];
-      if(!cats.length) fails.push('no categories – homepage: status '+window.__st+', '+(h?h.length:0)+' bytes'+(/Just a moment|cf-chl/i.test(h||'')?' (bot protection page)':''));
-      const allCats=cats.slice(); cats=cats.filter(p=>!sk.test(p) && notExcluded(p,ex));
-      const items={}; const cnt={};
-      await pool(cats,3,async c=>{ for(let p=1;p<=maxPages;p++){ if(window.__deadline && Date.now()>window.__deadline) break;
-          const t=await ft2(p===1?c:c+'?page='+p); if(!t){ fails.push(c+' p'+p); break; }
-          const arr=parseCT(t); if(!arr.length) break; cnt[c]=(cnt[c]||0)+arr.length;
-          let added=0; arr.forEach(x=>{ if(!items[x.u]){ x.cp=c; items[x.u]=x; added++; } });
-          if(!added||arr.length<24) break; await sleep(300);} },400);
-      return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats}; }""", [CT_SKIP, max_pages, list(exclude)])
-    log(f"CT Shop full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
-    return [dict(store="CT Shop", **x) for x in res["items"]], [f"CT Shop {f}" for f in res["fails"]], _catinfo(res)
 
 # ------------------------------------------------------------------ Jakov (jakov.rs; Next.js)
 # Categories from /sitemap_categories.xml (flat /kategorije/<slug>; landing pages without products are skipped after one fetch),
@@ -463,6 +372,120 @@ def full_ananas(br, log, max_pages=30, exclude=(), known=None):
     log(f"Ananas full: {len(res['items'])} listings from {res['cats']} leaf categories")
     return [dict(store="Ananas", cat=x["cat"], cp=x.get("cp", ""), n=x["n"], u=x["u"], p=x["p"], o=x.get("o"), l=x.get("l")) for x in res["items"] if x.get("p")], \
            [f"Ananas {f}" for f in res["fails"]], _catinfo(res)
+
+# ------------------------------------------------------------------ Shoppster (SAP Commerce / Spartacus, server-rendered; data in <script id="ng-state">)
+# robots.txt forbids /rest/* and /search/*, so only the public category pages are read. Categories come from the category sitemap;
+# the 2nd-level categories (F0101 = Frižideri …) list every article below them, 36 per page, ?currentPage=N (1-based).
+SH_TOPS = ["F01", "F02", "F03", "F04"]     # bela tehnika, TV/audio/video/foto, mali kućni aparati, računari i mobilni
+
+def full_shoppster(br, log, max_pages=200, exclude=(), known=None, conc=4):
+    max_pages = PAGES or max_pages
+    br.go("https://www.shoppster.rs")
+    res = _run(br, r"""async ([tops,maxPages,ex,known,conc])=>{
+      const fails=[]; const re=new RegExp('^/c/('+tops.join('|')+')\\d*$');
+      const sm=await ft2('/sitemap/Category-sr-RSD.xml'); let codes=sm?locs(sm).map(u=>{ try{ return new URL(u).pathname; }catch(e){ return ''; } }).filter(p=>re.test(p)).map(p=>p.slice(3)):[];
+      if(!codes.length) fails.push('no category sitemap (status '+window.__st+')');
+      // 2nd level = first 5 characters (F + 2 + 2); also derived from deeper codes in case a level-2 page is not in the sitemap
+      let cats=[...new Set(codes.filter(c=>c.length>=5).map(c=>c.slice(0,5)))].map(c=>'/c/'+c);
+      const allCats=cats.slice(); cats=cats.filter(p=>notExcluded(p,ex));
+      const state=t=>{ const i=t.indexOf('id="ng-state"'); if(i<0) return null; const a=t.indexOf('>',i)+1, b=t.indexOf('</script>',a);
+        let st; try{ st=JSON.parse(t.slice(a,b)); }catch(e){ return null; } let res=null;
+        const walk=(o,d)=>{ if(res||!o||typeof o!=='object'||d>10) return; if(Array.isArray(o.products)&&o.pagination){ res=o; return; } for(const k in o) walk(o[k],d+1); };
+        walk(st,0); return res; };
+      const items={}; const cnt={};
+      await pool(cats,conc,async c=>{ let pages=1;
+        for(let p=1;p<=Math.min(pages,maxPages);p++){ if(window.__deadline && Date.now()>window.__deadline) break;
+          const t=await ft2(c+(p>1?'?currentPage='+p:'')); if(!t){ fails.push(c+' p'+p+' status '+window.__st); break; }
+          const r=state(t); if(!r){ if(p===1) fails.push(c+' no product data'); break; }
+          pages=r.pagination.totalPages||1; cnt[c]=(cnt[c]||0)+r.products.length;
+          for(const x of r.products){ const reg=x.price&&x.price.value, sale=x.salePrice&&x.salePrice.value;
+            const p_=Math.round(sale&&(!reg||sale<reg)?sale:(reg||sale)||0)||null; let o=(sale&&reg&&reg>sale)?Math.round(reg):null;
+            const u=location.origin+'/p/'+x.code; if(!p_||items[u]) continue;
+            items[u]={n:String(x.name||x.realName||'').trim().replace(/\s+/g,' '), u, p:p_, o, cat:(x.lastCategory&&x.lastCategory.name)||'', cp:c}; }
+          await sleep(250); } },300);
+      // 30-day low: product page data ("recordedMinPrice"), only for discounted articles
+      const disc=Object.values(items).filter(x=>x.o && x.o>x.p);
+      await lowsWithCache(disc, known, /"recordedMinPrice":\{[^}]*?"value":(\d+)/);
+      return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats}; }""", [SH_TOPS, max_pages, list(exclude), known or {}, conc])
+    log(f"Shoppster full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
+    return [dict(store="Shoppster", **x) for x in res["items"]], [f"Shoppster {f}" for f in res["fails"]], _catinfo(res)
+
+# ------------------------------------------------------------------ Emmezeta (Magento 2 behind a PWA; public GraphQL at /graphql)
+# Each product carries its prices: "simple_regular" (the price), "simple_clearance"/sale entries with old_amount (a real
+# promotion for everyone) and "simple_loyalty" (Emmezeta Klub members only – ignored). price_last_30 = the shop's 30-day low.
+EZ_TOPS = ["/multimedija.html", "/bela-tehnika.html", "/mali-kucni-aparati.html", "/licna-nega-i-zdravlje.html"]
+
+def full_emmezeta(br, log, max_pages=60, exclude=(), known=None):
+    max_pages = PAGES or max_pages
+    br.go("https://www.emmezeta.rs")
+    res = _run(br, r"""async ([tops,maxPages,ex])=>{
+      const fails=[]; const items={}; const cnt={};
+      const gq=async (q,v)=>{ for(let k=0;k<2;k++){ try{ const r=await fetch('/graphql',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:q,variables:v})});
+          window.__st=r.status; if(r.ok) return await r.json(); }catch(e){} await sleep(2000); } return null; };
+      const Q=`query($u:String,$p:Int){products(filter:{category_uid:{eq:$u}},pageSize:100,currentPage:$p){total_count items{sku name canonical_url url_key price_last_30 categories{name} prices{amount old_amount price_type}}}}`;
+      const cats=tops.filter(p=>notExcluded(p.replace(/\.html$/,''),ex));
+      for(const top of cats){ const r=await gq(`query($u:String!){urlResolver(url:$u){id type}}`,{u:top});
+        const id=r&&r.data&&r.data.urlResolver&&r.data.urlResolver.id; if(!id){ fails.push(top+' not found (status '+window.__st+')'); continue; }
+        const cp=top.replace(/\.html$/,'');
+        for(let pg=1;pg<=maxPages;pg++){ if(window.__deadline && Date.now()>window.__deadline) break;
+          const j=await gq(Q,{u:btoa(String(id)),p:pg}); const P=j&&j.data&&j.data.products;
+          if(!P){ fails.push(top+' p'+pg+' status '+window.__st); break; }
+          const arr=(P.items||[]).filter(Boolean); if(!arr.length) break; cnt[cp]=(cnt[cp]||0)+arr.length;
+          for(const x of arr){ const ps=(x.prices||[]).filter(q=>!/loyalty/i.test(q.price_type||''));
+            let best=null; for(const q of ps){ const a=+q.amount; if(a>0 && (!best || a<+best.amount)) best=q; }
+            if(!best) continue; const p=Math.round(+best.amount); let o=best.old_amount?Math.round(+best.old_amount):null; if(o&&o<=p) o=null;
+            const u=location.origin+'/'+String(x.canonical_url||(x.url_key+'.html')).replace(/^\//,''); if(items[u]) continue;
+            const cs=x.categories||[]; items[u]={n:String(x.name||'').trim().replace(/\s+/g,' '), u, p, o, l:o&&x.price_last_30?Math.round(x.price_last_30):null,
+              cat:(cs.length?cs[cs.length-1].name:'')||cp.slice(1), cp}; }
+          if(pg*100>=(P.total_count||0)) break; await sleep(300); } }
+      return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats:tops.map(p=>p.replace(/\.html$/,''))}; }""", [EZ_TOPS, max_pages, list(exclude)])
+    log(f"Emmezeta full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
+    return [dict(store="Emmezeta", **x) for x in res["items"]], [f"Emmezeta {f}" for f in res["fails"]], _catinfo(res)
+
+# ------------------------------------------------------------------ shops on the same Serbian shop platform (Uspon, Laptop Centar, G Store):
+# server-rendered cards <… class="shop-product-card">, buy button with data-price/data-title, ?page=N, 20 per page. The default
+# order is random per request, so the session is first switched to name order (/sortiranje/name) – otherwise pages overlap.
+SC_SHOPS = {
+    "Uspon": ("https://www.uspon.rs", "{}", ["racunari", "monitori-i-dodatna-oprema", "bela-tehnika", "klime-i-dodatna-oprema", "tv--audio--video",
+              "laptop-i-tablet-racunari", "mobilni-i-fiksni-telefoni", "mali-kucni-aparati", "nega-lica-i-tela", "racunarske-komponente",
+              "racunarske-periferije", "gaming", "mrezna-oprema", "stampaci--skeneri-i-fotokopiri", "fotoaparati-i-kamere"]),
+    "Laptop Centar": ("https://www.laptopcentar.rs", "{}/0/0/0-0", ["laptopovi-tableti-i-oprema", "televizori-i-oprema", "bela-tehnika", "telefoni-i-ostala-oprema",
+              "kucni-aparati", "kuhinjski-aparati", "nega-tela--lepota-i-zdravlje", "racunari", "komponente-i-mrezna-oprema", "stampaci",
+              "klime-i-grejna-tela", "it-periferija", "gaming", "audio---video", "foto-oprema"]),
+    "G Store": ("https://www.gstore.rs", "{}", ["laptopovi-i-oprema", "racunari--monitori--softver", "komponente-i-mrezna-oprema", "stampaci-i-skeneri",
+              "it-periferije", "gaming-i-dronovi", "televizori-i-oprema", "audio-video-foto", "telefoni--tableti-i-oprema",
+              "klime--preciscivaci--grejanje", "kucni-aparati", "bela-tehnika"]),
+}
+
+def full_shopcard(br, store, log, max_pages=100, exclude=(), known=None, conc=3):
+    max_pages = PAGES or max_pages
+    home, pat, tops = SC_SHOPS[store]
+    br.go(home)
+    res = _run(br, r"""async ([pat,tops,maxPages,ex,known,conc])=>{
+      const fails=[]; await ft2('/sortiranje/name');
+      const cats=tops.map(t=>'/'+t).filter(p=>notExcluded(p,ex));
+      const num=s=>{ const m=String(s||'').replace(/\s/g,'').match(/(\d{1,3}(?:\.\d{3})+|\d+)(,\d{1,2})?/); return m?Math.round(+m[1].replace(/\./g,'')):null; };
+      const parse=t=>{ const d=new DOMParser().parseFromString(t,'text/html'); const out=[];
+        d.querySelectorAll('.shop-product-card').forEach(c=>{ const a=c.querySelector('a[href*="/artikal/"]'); if(!a) return;
+          const b=c.querySelector('[data-price]'); const img=c.querySelector('img[alt]');
+          let p=b?Math.round(+b.getAttribute('data-price'))||null:null;
+          if(!p){ const ph=c.querySelector('.price-holder .text-bold, .product-price, .price-holder'); p=ph?num(ph.textContent):null; }
+          const od=c.querySelector('.product-old-price'); let o=od&&!/d-none/.test(od.className)?num(od.textContent):null; if(o&&p&&o<=p) o=null;
+          const n=(b&&b.getAttribute('data-title'))||(img&&img.getAttribute('alt'))||a.textContent;
+          out.push({n:String(n).trim().replace(/\s+/g,' '), u:new URL(a.getAttribute('href'),location.origin).href.split('?')[0], p, o, g:(b&&b.getAttribute('data-group'))||''}); });
+        return out; };
+      const items={}; const cnt={};
+      await pool(cats,conc,async c=>{ const base=pat.replace('{}',c);
+        for(let p=1;p<=maxPages;p++){ if(window.__deadline && Date.now()>window.__deadline) break;
+          const t=await ft2(base+(p>1?'?page='+p:'')); if(!t){ fails.push(c+' p'+p+' status '+window.__st); break; }
+          const arr=parse(t); if(!arr.length){ if(p===1) fails.push(c+' no articles (status '+window.__st+')'); break; } cnt[c]=(cnt[c]||0)+arr.length;
+          let added=0; arr.forEach(x=>{ if(x.u && x.p && !items[x.u]){ x.cat=x.g||c.slice(1); delete x.g; x.cp=c; items[x.u]=x; added++; } });
+          if(!added || arr.length<20) break; await sleep(300); } },300);
+      const disc=Object.values(items).filter(x=>x.o && x.o>x.p);
+      await lowsWithCache(disc, known, /Najni[žz]a cena u (?:prethodnih|poslednjih) 30 dana\s*:?\s*([\d.]+)/i);
+      return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats:tops.map(t=>'/'+t)}; }""", [pat, tops, max_pages, list(exclude), known or {}, conc])
+    log(f"{store} full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
+    return [dict(store=store, **x) for x in res["items"]], [f"{store} {f}" for f in res["fails"]], _catinfo(res)
 
 # ------------------------------------------------------------------ specifications from product pages (new articles only)
 SPEC_CATS = re.compile(r"laptop|notebook|tablet|telefon|mobiln|smartphone|televiz|\btv\b|monitor|fri[žz]ider|frizider|zamrziv|ve[šs]|vesa|su[šs]il|susil|sudoma|sudov|klima|"
