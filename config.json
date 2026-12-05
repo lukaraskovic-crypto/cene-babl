@@ -20,7 +20,10 @@
     "winwin",
     "ananas",
     "eurotehna",
-    "tehnomedia"
+    "tehnomedia",
+    "shoppster",
+    "emmezeta",
+    "uspon"
   ],
   "spec_budget": 3000,
   "spec_minutes": 12,
@@ -28,10 +31,6 @@
   "min_history_days": 7,
   "drops_min_price": 3000,
   "open_site": false,
-  "skip_stores": [
-    "Tehnomanija",
-    "DOTmarket",
-    "Bazzar"
-  ],
+  "skip_stores": [],
   "db_promos_min_price": 15000
 }

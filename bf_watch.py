@@ -3,7 +3,7 @@
 Black Friday store-promotions checker (Belgrade) – standalone, no Claude needed.
 
 What it does (same rules as the Claude routine):
-  1. Crawls promoted items at Gigatron, WinWin, Tehnomanija, Big Bang, Ananas (+ Emmezeta status)
+  1. Crawls promoted items at Gigatron, WinWin, Big Bang, Ananas (+ Emmezeta status)
      in a real Chromium (Playwright), using in-page fetch() on each shop's own origin.
   2. Verdict vs the store's own legally required "lowest price in last 30 days".
   3. Compares every promo item with all competitors on pametno.rs (rate-limited, ~2 h).
@@ -54,15 +54,18 @@ def load(name):
 # --------------------------------------------------------------------------------------
 STATE = HERE / "state"; STATE.mkdir(exist_ok=True)
 REMAPPED = []   # listings that received old price history this run (see catalog.History.remap_pcpractic)
+# Tehnomanija, DOTmarket, Bazzar, Dr Techno and CT Shop were removed (Dec 2026): their sites block GitHub's servers (Cloudflare), so
+# they never delivered a price. Shoppster, Emmezeta, Uspon, Laptop Centar and G Store were added.
 STORE_KEYS = {"gigatron": ["gigatron", "full_gigatron", "emmezeta"], "winwin": ["winwin", "full_winwin"],
-              "tehnomanija": ["tehnomanija", "full_tehnomanija"], "bigbang": ["bigbang", "full_bigbang"], "ananas": ["ananas", "full_ananas"],
-              "dotmarket": ["full_dotmarket"], "bazzar": ["full_bazzar"], "pcpractic": ["full_pcpractic"], "eurotehna": ["full_eurotehna"],
-              "tehnomedia": ["full_tehnomedia"], "inelektronik": ["full_inelektronik"],
-              "drtechno": ["full_drtechno"], "ctshop": ["full_ctshop"], "jakov": ["full_jakov"], "istyle": ["full_istyle"]}
-STORE_NAME = {"gigatron": "Gigatron", "winwin": "WinWin", "tehnomanija": "Tehnomanija", "bigbang": "Big Bang", "ananas": "Ananas",
-              "dotmarket": "DOTmarket", "bazzar": "Bazzar", "pcpractic": "PC Practic", "eurotehna": "Eurotehna", "tehnomedia": "Tehnomedia", "inelektronik": "Inelektronik",
-              "drtechno": "Dr Techno", "ctshop": "CT Shop", "jakov": "Jakov", "istyle": "iSTYLE"}
-FULL_ONLY = ["full_dotmarket", "full_bazzar", "full_pcpractic", "full_eurotehna", "full_tehnomedia", "full_inelektronik", "full_drtechno", "full_ctshop", "full_jakov", "full_istyle"]   # shops crawled only as full catalogues
+              "bigbang": ["bigbang", "full_bigbang"], "ananas": ["ananas", "full_ananas"],
+              "pcpractic": ["full_pcpractic"], "eurotehna": ["full_eurotehna"],
+              "tehnomedia": ["full_tehnomedia"], "inelektronik": ["full_inelektronik"], "jakov": ["full_jakov"], "istyle": ["full_istyle"],
+              "shoppster": ["full_shoppster"], "emmezeta": ["full_emmezeta"], "uspon": ["full_uspon"], "laptopcentar": ["full_laptopcentar"], "gstore": ["full_gstore"]}
+STORE_NAME = {"gigatron": "Gigatron", "winwin": "WinWin", "bigbang": "Big Bang", "ananas": "Ananas",
+              "pcpractic": "PC Practic", "eurotehna": "Eurotehna", "tehnomedia": "Tehnomedia", "inelektronik": "Inelektronik",
+              "jakov": "Jakov", "istyle": "iSTYLE", "shoppster": "Shoppster", "emmezeta": "Emmezeta", "uspon": "Uspon", "laptopcentar": "Laptop Centar", "gstore": "G Store"}
+FULL_ONLY = ["full_pcpractic", "full_eurotehna", "full_tehnomedia", "full_inelektronik", "full_jakov", "full_istyle",
+             "full_shoppster", "full_emmezeta", "full_uspon", "full_laptopcentar", "full_gstore"]   # shops crawled only as full catalogues
 LOW_DAYS = CFG.get("low30_cache_days", 5)       # re-read a product page's 30-day low at least this often
 PM_DAYS = CFG.get("pametno_cache_days", 8)      # pametno.rs results are reused for this many days
 PM_RECHECK = CFG.get("pametno_recheck_days", 7)  # …and looked up again after this many days, or sooner when our price moved >3%
@@ -620,7 +623,7 @@ def main():
     ap.add_argument("--no-pametno", action="store_true")
     ap.add_argument("--dry-run", action="store_true", help="don't write the online database")
     ap.add_argument("--show", action="store_true", help="show the browser window")
-    ap.add_argument("--only", help="crawl just one store (gigatron|winwin|bigbang|ananas|pcpractic|eurotehna|tehnomedia|inelektronik|drtechno|ctshop|jakov|istyle) or 'pametno', then stop")
+    ap.add_argument("--only", help="crawl just one store (gigatron|winwin|bigbang|ananas|pcpractic|eurotehna|tehnomedia|inelektronik|jakov|istyle|shoppster|emmezeta|uspon|laptopcentar|gstore) or 'pametno', then stop")
     ap.add_argument("--light", action="store_true", help="light intraday crawl: first pages of every category, no product pages")
     ap.add_argument("--combine", nargs="+", help="folders with the parallel jobs' results to merge and analyse")
     ap.add_argument("--refresh", action="store_true", help="intraday update: merge light crawls into the morning catalogue; website + history")
@@ -644,7 +647,7 @@ def main():
             finally: br.close()
         if a.only:
             st = STORE_NAME.get(a.only, a.only)
-            if a.only in ("gigatron", "winwin", "tehnomanija", "dotmarket", "bazzar", "pcpractic", "eurotehna"):
+            if a.only in ("gigatron", "winwin", "pcpractic", "eurotehna", "shoppster", "emmezeta", "uspon", "laptopcentar", "gstore"):
                 lows_its = list(raw.get("full_" + a.only, [])) + [x for x in raw.get(a.only, []) if isinstance(x, dict)]
                 (OUT / f"lows_{a.only}.json").write_text(json.dumps(updated_lows(a.only, lows_its), separators=(",", ":")), encoding="utf-8")
             save("fails.json", fails)
@@ -789,9 +792,8 @@ def crawl(br, raw, fails, only=None, light=False):
             log("Gigatron", len(g))
         except Exception as e:
             log("Gigatron failed:", str(e).splitlines()[0]); fails.append(f"Gigatron failed: {str(e).splitlines()[0][:100]}"); raw["gigatron"] = []; raw["gigatron_search"] = {}
-    # ---- WinWin / Tehnomanija
-    for key, home, bases in [("winwin", "https://www.winwin.rs", ["/black-friday?product_list_order=saving"]),
-                             ("tehnomanija", "https://www.tehnomanija.rs", ["/crni-petak", "/crni-petak-vec-sad"])]:
+    # ---- WinWin
+    for key, home, bases in [("winwin", "https://www.winwin.rs", ["/black-friday?product_list_order=saving"])]:
         if not want(raw, key, only): continue
         if key in skip:
             raw[key] = []; raw[key + "_search"] = {}; log(f"{key}: skipped (config skip_stores)"); continue
@@ -833,19 +835,19 @@ def crawl(br, raw, fails, only=None, light=False):
         if light: catalog.FULL_MINUTES = CFG.get("light_store_minutes", 15)
         for key, st, fn in [("full_gigatron", "Gigatron", lambda ex, kn: catalog.full_gigatron(br, log, exclude=ex, known=kn)),
                             ("full_winwin", "WinWin", lambda ex, kn: catalog.full_magento(br, "WinWin", "https://www.winwin.rs", log, exclude=ex, known=kn)),
-                            ("full_tehnomanija", "Tehnomanija", lambda ex, kn: catalog.full_magento(br, "Tehnomanija", "https://www.tehnomanija.rs", log, exclude=ex, known=kn)),
                             ("full_bigbang", "Big Bang", lambda ex, kn: catalog.full_bigbang(br, log, exclude=ex)),
                             ("full_ananas", "Ananas", lambda ex, kn: catalog.full_ananas(br, log, exclude=ex)),
-                            ("full_dotmarket", "DOTmarket", lambda ex, kn: catalog.full_opencart(br, "DOTmarket", "https://www.dotmarket.rs", log, exclude=ex, known=kn)),
                             ("full_eurotehna", "Eurotehna", lambda ex, kn: catalog.full_opencart(br, "Eurotehna", "https://eurotehna.rs", log, exclude=ex, known=kn)),
-                            ("full_bazzar", "Bazzar", lambda ex, kn: catalog.full_bazzar(br, log, exclude=ex, known=kn)),
                             ("full_tehnomedia", "Tehnomedia", lambda ex, kn: catalog.full_tehnomedia(br, log, exclude=ex)),
                             ("full_inelektronik", "Inelektronik", lambda ex, kn: catalog.full_inelektronik(br, log, exclude=ex)),
-                            ("full_drtechno", "Dr Techno", lambda ex, kn: catalog.full_drtechno(br, log, exclude=ex)),
-                            ("full_ctshop", "CT Shop", lambda ex, kn: catalog.full_ctshop(br, log, exclude=ex)),
                             ("full_jakov", "Jakov", lambda ex, kn: catalog.full_jakov(br, log, exclude=ex)),
                             ("full_istyle", "iSTYLE", lambda ex, kn: catalog.full_istyle(br, log, exclude=ex)),
-                            ("full_pcpractic", "PC Practic", lambda ex, kn: catalog.full_pcpractic(br, log, exclude=ex, known=kn))]:
+                            ("full_pcpractic", "PC Practic", lambda ex, kn: catalog.full_pcpractic(br, log, exclude=ex, known=kn)),
+                            ("full_shoppster", "Shoppster", lambda ex, kn: catalog.full_shoppster(br, log, exclude=ex, known=kn)),
+                            ("full_emmezeta", "Emmezeta", lambda ex, kn: catalog.full_emmezeta(br, log, exclude=ex, known=kn)),
+                            ("full_uspon", "Uspon", lambda ex, kn: catalog.full_shopcard(br, "Uspon", log, exclude=ex, known=kn)),
+                            ("full_laptopcentar", "Laptop Centar", lambda ex, kn: catalog.full_shopcard(br, "Laptop Centar", log, exclude=ex, known=kn)),
+                            ("full_gstore", "G Store", lambda ex, kn: catalog.full_shopcard(br, "G Store", log, exclude=ex, known=kn))]:
             if not want(raw, key, only): continue
             sk = key.replace("full_", "")
             if sk in skip:
@@ -872,7 +874,7 @@ def crawl(br, raw, fails, only=None, light=False):
                 except Exception as e:
                     log(f"{st} specs failed:", str(e).splitlines()[0])
 
-FULL_KEYS = ["full_gigatron", "full_winwin", "full_tehnomanija", "full_bigbang", "full_ananas"] + FULL_ONLY
+FULL_KEYS = ["full_gigatron", "full_winwin", "full_bigbang", "full_ananas"] + FULL_ONLY
 
 def combine_parts(dirs, fails, refresh=False):
     """Merge the parallel crawl jobs (each folder holds raw.json, lows_*.json, pametno_new.json, fails.json, run.log)."""
@@ -895,12 +897,12 @@ def combine_parts(dirs, fails, refresh=False):
     if len(specs) != n_specs: ssave("specs.json", specs); log(f"specifications: {len(specs) - n_specs} new product pages read ({len(specs)} kept)")
     light_counts = {k: len(raw.get(k) or []) for k in FULL_KEYS}
     # a store whose job failed completely: empty placeholders so the rest still works
-    for k in ["gigatron", "winwin", "tehnomanija", "bigbang", "ananas_all", "full_gigatron", "full_winwin", "full_tehnomanija", "full_bigbang", "full_ananas"] + FULL_ONLY:
+    for k in ["gigatron", "winwin", "bigbang", "ananas_all", "full_gigatron", "full_winwin", "full_bigbang", "full_ananas"] + FULL_ONLY:
         if k not in raw:
             raw[k] = []
             skipped = [x.lower().replace(" ", "") for x in CFG.get("skip_stores", [])]
             if k.replace("full_", "").replace("_all", "") not in skipped: fails.append(f"{k}: no data from its job")
-    for k in ["gigatron_search", "winwin_search", "tehnomanija_search", "bigbang_search", "ananas_search"]: raw.setdefault(k, {})
+    for k in ["gigatron_search", "winwin_search", "bigbang_search", "ananas_search"]: raw.setdefault(k, {})
     raw.setdefault("emmezeta", "")
     if not catalog_state(raw, refresh, fails):
         fails.append("refresh without a morning catalogue – no full run since the update; website left as it was (no data from its job)")
@@ -944,7 +946,7 @@ def assemble(raw):
     items = []
     for x in raw["gigatron"]:
         items.append(dict(store="Gigatron", cat=x.get("cat", ""), name=x["n"], p=x["p"], o=x.get("o"), l=x.get("l"), u=x["u"]))
-    for key, st in [("winwin", "WinWin"), ("tehnomanija", "Tehnomanija")]:
+    for key, st in [("winwin", "WinWin")]:
         for x in raw.get(key) or []: items.append(dict(store=st, cat=x.get("cat", ""), name=x["n"], p=x["p"], o=x.get("o"), l=x.get("l"), u=x["u"]))
     # Big Bang: not part of the claimed-discount check – its pages show no crossed-out price (only the price and a VIP-club price);
     # the data layer's "discount" is an internal marketing figure visitors never see. Its prices still count in the full catalogue,
@@ -961,7 +963,7 @@ def assemble(raw):
     items = uniq
     # ---- merge full catalogue
     all_items = []
-    for key in ["full_gigatron", "full_winwin", "full_tehnomanija", "full_bigbang", "full_ananas"] + FULL_ONLY:
+    for key in ["full_gigatron", "full_winwin", "full_bigbang", "full_ananas"] + FULL_ONLY:
         for x in raw.get(key, []):
             if not x.get("p") or x["p"] >= 3_000_000: continue
             all_items.append(dict(store=x["store"], cat=x.get("cat", ""), cp=x.get("cp", ""), name=x["n"], p=int(x["p"]), o=x.get("o"), l=x.get("l"), u=x.get("u", ""),
@@ -1178,7 +1180,7 @@ def build_watch_candidates(raw, all_items=()):
         if x.get("cat") == "tablet-racunari": add("G2", "Gigatron", x["n"], x["p"], x.get("o"), x.get("l"), x["u"])
     for q in G2_TERMS:
         for x in gs.get(q) or []: add("G3", "Gigatron", x["n"], x["p"], x.get("o"), x.get("l"), x["u"])
-    for key, st in [("winwin_search", "WinWin"), ("tehnomanija_search", "Tehnomanija")]:
+    for key, st in [("winwin_search", "WinWin")]:
         for q, res in (raw.get(key) or {}).items():
             for x in res or []:
                 grp = "G1" if "G20" in q else "G2" if re.search(r"tablet|Tab|iPad", q) else None
@@ -1211,7 +1213,7 @@ def build_watch_candidates(raw, all_items=()):
     return W
 
 def write_outputs(items, watch, raw, pm, fails, all_items=(), drops=(), prev=frozenset()):
-    STORES = ["Gigatron", "WinWin", "Tehnomanija", "Big Bang", "Ananas", "DOTmarket", "Bazzar", "PC Practic", "Eurotehna", "Tehnomedia", "Inelektronik", "Dr Techno", "CT Shop", "Jakov", "iSTYLE", "Emmezeta"]
+    STORES = ["Gigatron", "WinWin", "Big Bang", "Ananas", "PC Practic", "Eurotehna", "Tehnomedia", "Inelektronik", "Jakov", "iSTYLE", "Shoppster", "Emmezeta", "Uspon", "Laptop Centar", "G Store"]
     def r12(i):
         r = i.get("r")
         return [i["v"], i["store"], i["cat"], i["name"], i["p"], i["o"], i["claimed"], (i.get("l_used") or "") if i.get("own_src") != "our record" else f'{i["l_used"]} (our record)', "" if i["real"] is None else i["real"],

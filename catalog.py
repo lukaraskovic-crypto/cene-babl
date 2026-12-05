@@ -457,16 +457,23 @@ SC_SHOPS = {
               "klime-i-grejna-tela", "it-periferija", "gaming", "audio---video", "foto-oprema"]),
     "G Store": ("https://www.gstore.rs", "{}", ["laptopovi-i-oprema", "racunari--monitori--softver", "komponente-i-mrezna-oprema", "stampaci-i-skeneri",
               "it-periferije", "gaming-i-dronovi", "televizori-i-oprema", "audio-video-foto", "telefoni--tableti-i-oprema",
-              "klime--preciscivaci--grejanje", "kucni-aparati", "bela-tehnika"]),
+              "klime--preciscivaci--grejanje", "kucni-aparati", "bela-tehnika"], True),
 }
+# G Store: its top categories hold up to ~5.000 articles (more than 100 pages), so it is read by subcategory (from the menu), without
+# consumables, cases and toys
+SC_SKIP = r"(toner|kertridz|ketridz|papir|ribon|maske-i-stakla|zastitne-maske|futrol|figur|igrack|rezervni-delovi|baterije-za|kablovi|adapter|punjac|nosac|torbe|rancev|podloge|tinte|mastil|filament|oprema-za-3d)"
 
 def full_shopcard(br, store, log, max_pages=100, exclude=(), known=None, conc=3):
     max_pages = PAGES or max_pages
-    home, pat, tops = SC_SHOPS[store]
+    home, pat, tops, *rest = SC_SHOPS[store]
     br.go(home)
-    res = _run(br, r"""async ([pat,tops,maxPages,ex,known,conc])=>{
+    res = _run(br, r"""async ([pat,tops,maxPages,ex,known,conc,bySub,skip])=>{
       const fails=[]; await ft2('/sortiranje/name');
-      const cats=tops.map(t=>'/'+t).filter(p=>notExcluded(p,ex));
+      let cats=tops.map(t=>'/'+t);
+      if(bySub){ const h=await ft2('/'); const sk=new RegExp(skip); const re=new RegExp('^/('+tops.join('|')+')(/[a-z0-9-]+)+$');
+        const subs=h?leavesOf(linksOf(h,re)).filter(p=>!sk.test(p)):[];
+        if(subs.length>tops.length) cats=subs; else fails.push('no subcategories in the menu – reading the top categories'); }
+      cats=cats.filter(p=>notExcluded(p,ex));
       const num=s=>{ const m=String(s||'').replace(/\s/g,'').match(/(\d{1,3}(?:\.\d{3})+|\d+)(,\d{1,2})?/); return m?Math.round(+m[1].replace(/\./g,'')):null; };
       const parse=t=>{ const d=new DOMParser().parseFromString(t,'text/html'); const out=[];
         d.querySelectorAll('.shop-product-card').forEach(c=>{ const a=c.querySelector('a[href*="/artikal/"]'); if(!a) return;
@@ -482,11 +489,11 @@ def full_shopcard(br, store, log, max_pages=100, exclude=(), known=None, conc=3)
         for(let p=1;p<=maxPages;p++){ if(window.__deadline && Date.now()>window.__deadline) break;
           const t=await ft2(base+(p>1?'?page='+p:'')); if(!t){ fails.push(c+' p'+p+' status '+window.__st); break; }
           const arr=parse(t); if(!arr.length){ if(p===1) fails.push(c+' no articles (status '+window.__st+')'); break; } cnt[c]=(cnt[c]||0)+arr.length;
-          let added=0; arr.forEach(x=>{ if(x.u && x.p && x.n && !items[x.u]){ x.cat=x.g||c.slice(1); delete x.g; x.cp=c; items[x.u]=x; added++; } });
+          let added=0; arr.forEach(x=>{ if(x.u && x.p && x.n && !items[x.u]){ x.cat=x.g||c.split('/').pop(); delete x.g; x.cp=c; items[x.u]=x; added++; } });
           if(!added || arr.length<20) break; await sleep(300); } },300);
       const disc=Object.values(items).filter(x=>x.o && x.o>x.p);
       await lowsWithCache(disc, known, /Najni[žz]a cena u (?:prethodnih|poslednjih) 30 dana\s*:?\s*([\d.]+)/i);
-      return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats:tops.map(t=>'/'+t)}; }""", [pat, tops, max_pages, list(exclude), known or {}, conc])
+      return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats:cats}; }""", [pat, tops, max_pages, list(exclude), known or {}, conc, bool(rest and rest[0]), SC_SKIP])
     log(f"{store} full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
     return [dict(store=store, **x) for x in res["items"]], [f"{store} {f}" for f in res["fails"]], _catinfo(res)
 
