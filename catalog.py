@@ -36,7 +36,8 @@ window.vtexProducts = (root) => { const out=[]; const seen=new Set();
       try{ link=new URL(link, location.origin).pathname; }catch(e){}
       const key=link||name; if(!seen.has(key)){ seen.add(key);
         const cats=(o.categories&&o.categories[0])||''; out.push({n:String(name).trim(), u:location.origin+link, p:p?Math.round(p):null,
-          o:(lp&&p&&lp>p)?Math.round(lp):null, hist:navHist?Math.round(navHist):null, cat:String(cats).split('/').filter(Boolean).pop()||''}); }
+          o:(lp&&p&&lp>p)?Math.round(lp):null, hist:navHist?Math.round(navHist):null, cat:String(cats).split('/').filter(Boolean).pop()||'',
+          im:(()=>{ try{ return o.items[0].images[0].imageUrl||''; }catch(e){ return ''; } })()}); }
       return; }
     for(const k in o) walk(o[k], depth+1); };
   walk(root,0); return out; };
@@ -159,7 +160,7 @@ def full_pcpractic(br, log, max_pages=60, exclude=(), known=None, conc=6):
           let o=null; for(const x of prs.slice(1)){ const lab=(x.parentElement&&x.parentElement.textContent)||''; if(/cena novog|rata/i.test(lab)) continue; o=num(x.textContent); }
           const s2=pb.querySelector('s,del,[class*="line-through"]'); if(!o&&s2) o=num(s2.textContent);
           if(o&&p&&o<=p) o=null;
-          out.push({n:a.textContent.trim().replace(/\s+/g,' '), u:location.origin+a.getAttribute('href'), p, o}); });
+          out.push({n:a.textContent.trim().replace(/\s+/g,' '), u:location.origin+a.getAttribute('href'), p, o, im:imgOf(card)}); });
         return out; };
       const items={}; const visited=[]; const cnt={};
       await pool(cats,conc,async c=>{ for(let p=1;p<=maxPages;p++){ if(window.__deadline && Date.now()>window.__deadline) break;
@@ -314,7 +315,7 @@ def full_istyle(br, log, max_pages=40, exclude=(), known=None):
           const v=(pr.variants||[]).find(v=>v.available); if(!v) continue;
           const p=Math.round(+v.price)||null; let o=v.compare_at_price?Math.round(+v.compare_at_price):null; if(o&&p&&o<=p) o=null;
           const cat=slug(pr.product_type)||'apple'; if(ex.includes('/'+cat)) continue;
-          const u=location.origin+'/products/'+pr.handle; if(p && !items[u]){ items[u]={n:pr.title.trim().replace(/\s+/g,' '), u, p, o, cat, cp:'/'+cat}; cnt['/'+cat]=(cnt['/'+cat]||0)+1; } }
+          const u=location.origin+'/products/'+pr.handle; if(p && !items[u]){ items[u]={n:pr.title.trim().replace(/\s+/g,' '), u, p, o, cat, cp:'/'+cat, im:(pr.images&&pr.images[0]&&pr.images[0].src)||''}; cnt['/'+cat]=(cnt['/'+cat]||0)+1; } }
         await sleep(500); }
       return {items:Object.values(items), fails, cats:Object.keys(cnt).length, cnt, allCats:Object.keys(cnt)}; }""", [max_pages, list(exclude)])
     log(f"iSTYLE full: {len(res['items'])} articles in stock" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
@@ -404,7 +405,8 @@ def full_shoppster(br, log, max_pages=200, exclude=(), known=None, conc=4):
           for(const x of r.products){ const reg=x.price&&x.price.value, sale=x.salePrice&&x.salePrice.value;
             const p_=Math.round(sale&&(!reg||sale<reg)?sale:(reg||sale)||0)||null; let o=(sale&&reg&&reg>sale)?Math.round(reg):null;
             const u=location.origin+'/p/'+x.code; if(!p_||items[u]) continue;
-            items[u]={n:String(x.name||x.realName||'').trim().replace(/\s+/g,' '), u, p:p_, o, cat:(x.lastCategory&&x.lastCategory.name)||'', cp:c}; }
+            const img=(x.images||[]).find(i=>i&&i.url); items[u]={n:String(x.name||x.realName||'').trim().replace(/\s+/g,' '), u, p:p_, o, cat:(x.lastCategory&&x.lastCategory.name)||'', cp:c,
+              im:img?new URL(img.url,location.origin).href:''}; }
           await sleep(250); } },300);
       // 30-day low: product page data ("recordedMinPrice"), only for discounted articles
       const disc=Object.values(items).filter(x=>x.o && x.o>x.p);
@@ -425,13 +427,15 @@ def full_emmezeta(br, log, max_pages=60, exclude=(), known=None):
       const fails=[]; const items={}; const cnt={};
       const gq=async (q,v)=>{ for(let k=0;k<2;k++){ try{ const r=await fetch('/graphql',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:q,variables:v})});
           window.__st=r.status; if(r.ok) return await r.json(); }catch(e){} await sleep(2000); } return null; };
-      const Q=`query($u:String,$p:Int){products(filter:{category_uid:{eq:$u}},pageSize:100,currentPage:$p){total_count items{sku name canonical_url url_key price_last_30 categories{name} prices{amount old_amount price_type}}}}`;
+      let Q=`query($u:String,$p:Int){products(filter:{category_uid:{eq:$u}},pageSize:100,currentPage:$p){total_count items{sku name canonical_url url_key price_last_30 categories{name} prices{amount old_amount price_type} small_image{url}}}}`;
+      const Q0=Q.replace(' small_image{url}','');
       const cats=tops.filter(p=>notExcluded(p.replace(/\.html$/,''),ex));
       for(const top of cats){ const r=await gq(`query($u:String!){urlResolver(url:$u){id type}}`,{u:top});
         const id=r&&r.data&&r.data.urlResolver&&r.data.urlResolver.id; if(!id){ fails.push(top+' not found (status '+window.__st+')'); continue; }
         const cp=top.replace(/\.html$/,'');
         for(let pg=1;pg<=maxPages;pg++){ if(window.__deadline && Date.now()>window.__deadline) break;
-          const j=await gq(Q,{u:btoa(String(id)),p:pg}); const P=j&&j.data&&j.data.products;
+          let j=await gq(Q,{u:btoa(String(id)),p:pg}); if(j&&j.errors&&!(j.data&&j.data.products)&&Q!==Q0){ Q=Q0; j=await gq(Q,{u:btoa(String(id)),p:pg}); }
+          const P=j&&j.data&&j.data.products;
           if(!P){ fails.push(top+' p'+pg+' status '+window.__st); break; }
           const arr=(P.items||[]).filter(Boolean); if(!arr.length) break; cnt[cp]=(cnt[cp]||0)+arr.length;
           for(const x of arr){ const ps=(x.prices||[]).filter(q=>!/loyalty/i.test(q.price_type||''));
@@ -439,7 +443,7 @@ def full_emmezeta(br, log, max_pages=60, exclude=(), known=None):
             if(!best) continue; const p=Math.round(+best.amount); let o=best.old_amount?Math.round(+best.old_amount):null; if(o&&o<=p) o=null;
             const u=location.origin+'/'+String(x.canonical_url||(x.url_key+'.html')).replace(/^\//,''); if(items[u]) continue;
             const cs=x.categories||[]; items[u]={n:String(x.name||'').trim().replace(/\s+/g,' '), u, p, o, l:o&&x.price_last_30?Math.round(x.price_last_30):null,
-              cat:(cs.length?cs[cs.length-1].name:'')||cp.slice(1), cp}; }
+              cat:(cs.length?cs[cs.length-1].name:'')||cp.slice(1), cp, im:(x.small_image&&x.small_image.url&&!/placeholder/i.test(x.small_image.url))?x.small_image.url:''}; }
           if(pg*100>=(P.total_count||0)) break; await sleep(300); } }
       return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats:tops.map(p=>p.replace(/\.html$/,''))}; }""", [EZ_TOPS, max_pages, list(exclude)])
     log(f"Emmezeta full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
@@ -482,7 +486,7 @@ def full_shopcard(br, store, log, max_pages=100, exclude=(), known=None, conc=3)
           if(!p){ const ph=c.querySelector('.price-holder .text-bold, .product-price, .price-holder'); p=ph?num(ph.textContent):null; }
           const od=c.querySelector('.product-old-price'); let o=od&&!/d-none/.test(od.className)?num(od.textContent):null; if(o&&p&&o<=p) o=null;
           const n=[b&&b.getAttribute('data-title'), img&&img.getAttribute('alt'), a.textContent].map(x=>String(x||'').trim().replace(/\s+/g,' ')).sort((x,y)=>y.length-x.length)[0];   // the fullest of the three
-          out.push({n:String(n).trim().replace(/\s+/g,' '), u:new URL(a.getAttribute('href'),location.origin).href.split('?')[0], p, o, g:(b&&b.getAttribute('data-group'))||''}); });
+          out.push({n:String(n).trim().replace(/\s+/g,' '), u:new URL(a.getAttribute('href'),location.origin).href.split('?')[0], p, o, g:(b&&b.getAttribute('data-group'))||'', im:imgOf(c)}); });
         return out; };
       const items={}; const cnt={};
       await pool(cats,conc,async c=>{ const base=pat.replace('{}',c);
@@ -517,7 +521,8 @@ window.gParse = (html, base) => {
         const parts = cl.toLowerCase().split(/[\s_:\/-]+/);          // whole class-name parts only ("font-bold" is not "old")
         if (tag === 'DEL' || tag === 'S' || tag === 'STRIKE' || /line-?through|price-?old|old-?price/i.test(cl) || parts.some(p => OLDW.has(p))) old = true;
         if (parts.some(p => SKIPW.has(p))) skip = true; }
-      const pt = (e.parentElement && e.parentElement.textContent) || ''; const lab = pt.length <= 50 ? pt : t;   // the label right next to this price only
+      const pt = (e.parentElement && e.parentElement.textContent) || ''; const at = pt.indexOf(t);
+      const lab = (at > 0 ? pt.slice(Math.max(0, at - 30), at) : '') + ' ' + t.replace(/[\d.,\s]+(rsd|din).*$/i, '');   // only the words right before this price
       if (/MP cena|maloprodajna/i.test(lab) && !/web cena/i.test(t)) old = 'mp';                       // a reference (retail) price, not a discount
       else if (/stara cena|redovna cena|nekada[sš]nja/i.test(lab)) old = true;
       if (!skip) out.push({ p, old }); });
@@ -543,7 +548,10 @@ window.gParse = (html, base) => {
     const names = [...as.map(a => a.getAttribute('title') || a.textContent), ...[...ok.card.querySelectorAll('img[alt],h2,h3,h4,[class*="name"],[class*="title"]')].map(e => e.getAttribute && e.getAttribute('alt') || e.textContent)]
       .map(x => String(x || '').trim().replace(/\s+/g, ' ')).filter(x => x.length >= 8 && x.length < 220 && !gPrice(x) && !/^(dodaj|kupi|detaljnije|opširnije|pogledaj|više)/i.test(x));
     let n = names.map(x => x.replace(/^(slika( proizvoda)?|image|foto|po[cč]etna)\s*:?\s*/i, '')).filter(x => x.length >= 8).sort((a, b) => b.length - a.length)[0]; if (!n) continue;
-    out.push({ n, u, p, o });
+    let im = '', ic = ok.card;          // the photo may sit just above the price block: look one or two levels up, never into the next product
+    for (let k = 0; k < 3 && ic && window.imgOf; k++) { im = imgOf(ic, base); if (im) break; ic = ic.parentElement;
+      if (ic && new Set([...ic.querySelectorAll('a[href]')].map(x => x.getAttribute('href'))).size > 6) break; }
+    out.push({ n, u, p, o, im });
   }
   return out;
 };

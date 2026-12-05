@@ -144,12 +144,20 @@ window.parseGiga = function(html){
  }
  return out;
 };
+// the product photo inside a card: lazy-load attributes first; no data: URIs, icons, logos, energy labels or loaders
+window.imgOf = (card, base) => { if (!card) return ''; base = base || location.origin;
+  for (const im of card.querySelectorAll('img')) {
+    const cand = [im.getAttribute('data-src'), im.getAttribute('data-lazy-src'), im.getAttribute('data-original'), im.getAttribute('data-srcset') && im.getAttribute('data-srcset').split(/[\s,]+/)[0],
+                  im.getAttribute('srcset') && im.getAttribute('srcset').split(/[\s,]+/)[0], im.getAttribute('src')];
+    for (const s of cand) { if (!s || /^data:|\.svg(\?|$)|loader|placeholder|blank|spinner|logo|icon|energ|klasa|label|sticker|badge|flag|rating|star/i.test(s)) continue;
+      try { const u = new URL(s, base).href; if (/^https?:/.test(u)) return u; } catch (e) {} } }
+  return ''; };
 window.parseMag = function(html){ const d=new DOMParser().parseFromString(html,'text/html');
  return [...d.querySelectorAll('li.product-item')].map(li=>{ const a=li.querySelector('a.product-item-link');
   const fp=li.querySelector('[data-price-type="finalPrice"]'), op=li.querySelector('[data-price-type="oldPrice"]');
   let p=fp?+fp.getAttribute('data-price-amount'):null, o=op?+op.getAttribute('data-price-amount'):null;
   if(p&&o&&p>o){const t=p;p=o;o=t;} if(o&&o<=p) o=null;
-  return {n:a?a.textContent.trim().replace(/\s+/g,' '):'', u:a?new URL(a.getAttribute('href'),location.origin).href:'', p, o}; }); };
+  return {n:a?a.textContent.trim().replace(/\s+/g,' '):'', u:a?new URL(a.getAttribute('href'),location.origin).href:'', p, o, im:imgOf(li)}; }); };
 window.pN = s => { s=String(s||'').replace(/[^\d.,]/g,''); if(!s) return null;
   if(/,\d{2}$/.test(s)) s=s.replace(/\./g,'').replace(',','.'); else if(/\.\d{2}$/.test(s)) s=s.replace(/,/g,''); else s=s.replace(/[.,]/g,'');
   const v=Math.round(parseFloat(s)); return isFinite(v)&&v>0?v:null; };
@@ -157,7 +165,7 @@ window.pN = s => { s=String(s||'').replace(/[^\d.,]/g,''); if(!s) return null;
 window.parseOC = html => { const d=new DOMParser().parseFromString(html,'text/html');
   return [...d.querySelectorAll('.product-thumb')].map(c=>{ const a=c.querySelector('.name a'); const nw=c.querySelector('.price-new'), od=c.querySelector('.price-old'), nm=c.querySelector('.price-normal')||c.querySelector('.price');
     let p=pN((nw||nm||{}).textContent), o=od?pN(od.textContent):null; if(o&&p&&o<=p) o=null;
-    return {n:a?a.textContent.trim().replace(/\s+/g,' '):'', u:a?new URL(a.getAttribute('href'),location.origin).href.split('?')[0]:'', p, o}; }).filter(x=>x.u&&x.p); };
+    return {n:a?a.textContent.trim().replace(/\s+/g,' '):'', u:a?new URL(a.getAttribute('href'),location.origin).href.split('?')[0]:'', p, o, im:imgOf(c)}; }).filter(x=>x.u&&x.p); };
 // Bazzar marketplace cards
 window.parseBZ = html => { const d=new DOMParser().parseFromString(html,'text/html');
   return [...d.querySelectorAll('a.card-product')].map(a=>{ const h=a.querySelector('h3'), pr=a.querySelector('p.lead span')||a.querySelector('p.lead'), od=a.querySelector('del'), sl=a.querySelector('p.small .text-muted');
@@ -670,6 +678,13 @@ def main():
         raw["full_" + k_] = ext + cur + old
         log(f"{st_}: shop blocks automated visits – {len(ext)} prices from the external source + {len(cur)} from pametno.rs today + {len(old)} last-known prices (shown with their date)")
     items, all_items, drops, counts, all_full = assemble(raw)
+    try:    # product photos (shown on the website only when a visitor turns photos on): url -> image url, kept for today's articles
+        old_im = sload("images.json", {}) or {}; cur = {x.get("u") for x in all_items if x.get("u")}; im = {u: v for u, v in old_im.items() if u in cur}
+        for k_ in [k for k in raw if k.startswith("full_")]:
+            for x in raw.get(k_) or []:
+                if isinstance(x, dict) and x.get("im") and x.get("u"): im[x["u"]] = x["im"]
+        ssave("images.json", im); log(f"product photos: {len(im)} articles have one")
+    except Exception as e: log(f"product photos skipped: {e!r}")
     problems += health_check(counts, light_counts, fails, refresh=a.refresh)
     watch = build_watch_candidates(raw, all_items)
     # ---- pametno (market comparison)
@@ -1219,14 +1234,14 @@ def build_watch_candidates(raw, all_items=()):
     return W
 
 def write_outputs(items, watch, raw, pm, fails, all_items=(), drops=(), prev=frozenset()):
-    STORES = ["Gigatron", "WinWin", "Big Bang", "Ananas", "PC Practic", "Eurotehna", "Tehnomedia", "Inelektronik", "Jakov", "iSTYLE", "Shoppster", "Emmezeta", "Uspon", "Laptop Centar", "G Store"]
+    STORES = ["Gigatron", "WinWin", "Big Bang", "Ananas", "PC Practic", "Eurotehna", "Tehnomedia", "Inelektronik", "Jakov", "iSTYLE", "Shoppster", "Emmezeta", "Uspon", "Laptop Centar", "G Store"] + list(_cat.GEN_LIST)
     def r12(i):
         r = i.get("r")
         return [i["v"], i["store"], i["cat"], i["name"], i["p"], i["o"], i["claimed"], (i.get("l_used") or "") if i.get("own_src") != "our record" else f'{i["l_used"]} (our record)', "" if i["real"] is None else i["real"],
                 i["mkt"] or "", round(i["p"] / i["mkt"] - 1, 4) if i["mkt"] else "", r["t"] if (r and i["mcheck"] == "OK") else (i["mcheck"] if i["mcheck"] not in ("OK", "NOT CHECKED") else "")]
     real = sorted([i for i in items if i["v"].startswith("REAL CUT")], key=lambda i: -i["real"])
     raised = sorted([i for i in items if i["v"].startswith("PRICE RAISED")], key=lambda i: i["real"])
-    allp = sorted(items, key=lambda i: (STORES.index(i["store"]), i["v"], -i["p"]))
+    allp = sorted(items, key=lambda i: ((STORES.index(i["store"]) if i["store"] in STORES else 99), i["v"], -i["p"]))
     summ = []
     for s in STORES:
         it = [i for i in items if i["store"] == s]

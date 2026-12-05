@@ -22,6 +22,10 @@ STICKY_MAX = 15000    # extra product pages kept only because Google already has
 MON = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "nov", "dec"]
 e = lambda s: html.escape(str(s if s is not None else ""), quote=True)
 
+IMG = {}
+def ph(src, cls, alt=""):
+    """A product photo that is NOT loaded by default: img.js loads it only when the visitor turns photos on (from the shop's own server, no referrer)."""
+    return f'<img class="{cls}" data-src="{e(src)}" alt="{e(alt)}" loading="lazy" referrerpolicy="no-referrer" hidden>' if src else ""
 def nf(n): return f"{int(round(n)):,}".replace(",", ".")
 def fold(s): return unicodedata.normalize("NFD", str(s or "").lower().replace("đ", "d")).encode("ascii", "ignore").decode()
 def slug(s, n=70): return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", fold(s))).strip("-")[:n].strip("-") or "x"
@@ -153,9 +157,22 @@ h1{font-size:26px;line-height:1.25;margin:8px 0 12px}h2{font-size:18px;margin:28
 .ch{width:100%;height:auto}.ch path{fill:none;stroke:var(--p);stroke-width:2.4}.ch line{stroke:var(--b)}.ch text{font-size:11px;fill:var(--m)}
 .l{list-style:none;padding:0;margin:0;counter-reset:n}.l li{background:var(--s);border:1px solid var(--b);border-radius:12px;padding:10px 14px;margin:8px 0;display:flex;gap:12px;justify-content:space-between;align-items:baseline}
 .l li>div:first-child{min-width:0;overflow-wrap:anywhere}.l .n{font-weight:600}.l .m{font-size:13px;color:var(--m)}.l .p{font-weight:800;white-space:nowrap;text-align:right}.l .p .m{display:block}ol.l li{counter-increment:n}ol.l li::before{content:counter(n);flex:none;align-self:center;font-weight:800;color:var(--p);min-width:1.4em}.cl{columns:2 220px;font-size:15px}.cl a{display:block;padding:2px 0}
-table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--b);padding:6px 4px;text-align:left}footer{border-top:1px solid var(--b);color:var(--m);font-size:13px;padding:18px 0 40px}.lg{margin-top:10px;line-height:1.9}.lg a{margin-right:10px;white-space:nowrap}[dir=rtl] .was{margin-left:0;margin-right:10px}[dir=rtl] .l .p{text-align:left}[dir=rtl] .pr,[dir=rtl] .p{direction:ltr;unicode-bidi:isolate}"""
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--b);padding:6px 4px;text-align:left}footer{border-top:1px solid var(--b);color:var(--m);font-size:13px;padding:18px 0 40px}.lg{margin-top:10px;line-height:1.9}.lg a{margin-right:10px;white-space:nowrap}[dir=rtl] .was{margin-left:0;margin-right:10px}[dir=rtl] .l .p{text-align:left}[dir=rtl] .pr,[dir=rtl] .p{direction:ltr;unicode-bidi:isolate}
+img[data-src][hidden],#imgsw[hidden]{display:none!important}#imgsw{margin-left:8px;border:1px solid var(--b);background:var(--s);color:var(--t);border-radius:999px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#imgsw::before{content:"\\25A2  "}#imgsw.on{background:var(--p);color:#fff;border-color:var(--p)}#imgsw.on::before{content:"\\2713  "}.l li img.th{width:56px;height:56px;object-fit:contain;flex:none;align-self:center;border-radius:8px;background:#fff}.pimg{display:block;max-width:min(100%,320px);max-height:320px;object-fit:contain;margin:8px 0 12px;border-radius:12px;background:#fff}"""
 
 # anonymous page-view log for these static pages (same rules as the main site: no cookies, no IPs, no persistent id; DNT/GPC respected)
+IMGBTN = {"sr": "Slike", "cir": "Слике", "bs": "Slike", "hr": "Slike", "rom": "Slike", "mk": "Слики", "bg": "Снимки", "ru": "Фото", "uk": "Фото", "rue": "Фото",
+          "en": "Photos", "hu": "Képek", "sk": "Obrázky", "ro": "Imagini", "sq": "Foto", "tr": "Görseller", "zh": "图片", "ar": "صور", "fa": "تصاویر"}
+# photos are off by default; the switch is remembered on this device. Only when on are the images requested (from the shops, no referrer).
+IMGJS = r"""(()=>{ const K='babl_img'; let on=false; try{ on=localStorage.getItem(K)==='1'; }catch(e){}
+const imgs=()=>[...document.querySelectorAll('img[data-src]')];
+const apply=()=>{ imgs().forEach(i=>{ if(on){ if(!i.src) i.src=i.dataset.src; i.hidden=false; i.onerror=()=>{ i.hidden=true; }; } else i.hidden=true; });
+  const b=document.getElementById('imgsw'); if(b){ b.setAttribute('aria-pressed',on?'true':'false'); b.classList.toggle('on',on); } };
+const init=()=>{ const b=document.getElementById('imgsw'); if(!b) return; if(!imgs().length){ b.hidden=true; return; } b.hidden=false;
+  b.onclick=()=>{ on=!on; try{ localStorage.setItem(K,on?'1':'0'); }catch(e){} apply(); }; apply(); };
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init(); })();
+"""
+
 TJS = r"""(()=>{ try{ if(!/babl\.cc$/.test(location.hostname)||localStorage.getItem('notrack')==='1'||navigator.doNotTrack==='1'||navigator.globalPrivacyControl) return; }catch(e){ return; }
 let sid=''; try{ sid=sessionStorage.getItem('sid')||''; }catch(e){}
 if(!sid){ sid=(Math.random().toString(36).slice(2)+Date.now().toString(36)).replace(/[^a-z0-9]/g,'').slice(0,24); try{ sessionStorage.setItem('sid',sid); }catch(e){} }
@@ -191,8 +208,8 @@ def page(l, S, title, desc, path, body, crumbs=(), ld=None, og_type="website", a
     return f"""<!doctype html><html lang="{HREFLANG.get(l, l)}" dir="{'rtl' if l in RTL else 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}">{hl}{'' if l in INDEX_LANGS else '<meta name="robots" content="noindex,follow">'}
 <meta property="og:type" content="{og_type}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}"><meta property="og:site_name" content="babl cene"><meta property="og:locale" content="{OGLOC.get(l, 'sr_RS')}">{f'<meta property="og:image" content="{e(image)}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">' if image else ""}
-<meta name="theme-color" content="#1F6B45"><link rel="alternate" type="application/rss+xml" title="babl cene" href="/rss.xml"><link rel="stylesheet" href="/seo.css">{ldh}<script defer src="/t.js"></script></head><body>
-<header><div class="w"><a class="wm" href="{home(l)}" dir="ltr">babl <b>cene</b></a><nav><a href="/{p}top10.html">{e(S["nav_top10"])}</a><a href="/{p}popusti.html">{e(S["nav_real"])}</a><a href="/{p}crni-petak.html">{e(S["nav_bf"])}</a></nav></div></header>
+<meta name="theme-color" content="#1F6B45"><link rel="alternate" type="application/rss+xml" title="babl cene" href="/rss.xml"><link rel="stylesheet" href="/seo.css">{ldh}<script defer src="/t.js"></script><script defer src="/img.js"></script></head><body>
+<header><div class="w"><a class="wm" href="{home(l)}" dir="ltr">babl <b>cene</b></a><nav><a href="/{p}top10.html">{e(S["nav_top10"])}</a><a href="/{p}popusti.html">{e(S["nav_real"])}</a><a href="/{p}crni-petak.html">{e(S["nav_bf"])}</a><button id="imgsw" type="button" hidden aria-pressed="false">{e(IMGBTN.get(l, IMGBTN["en"]))}</button></nav></div></header>
 <main class="w">{bc}{body}</main><footer class="w">{e(S["note"])}{(" " + e(S["auto"])) if S.get("auto") else ""} <a href="{home(l)}">{e(S["foot_search"])}</a> · <a href="/sitemap.xml">{e(S["foot_sitemap"])}</a>{_GL if l == "sr" else ""}{(' · <a href="/' + p + 'podaci.html">' + e(S["foot_press"]) + "</a>") if l in ("sr", "en") else ""}{sw}</footer></body></html>"""
 
 def li(a, l, S, own=None):
@@ -201,7 +218,7 @@ def li(a, l, S, own=None):
     has = a.get("path") and (own is None or a["id"] in own)
     nm = f'<a href="/{pre(l)}{a["path"]}">{e(a["name"])}</a>' if has else f'<a href="{app(l, a["id"])}">{e(a["name"])}</a>'
     old = f' <s>{nf(a["old"])}</s>' if a["old"] > a["price"] else ""
-    return f'<li><div><div class="n">{nm}</div><div class="m">{e(a["store"])}{(" · " + e(a["cat"])) if a["cat"] else ""}{tag}</div></div><div class="p">{nf(a["price"])} {e(S["cur"])}<span class="m">{old}</span></div></li>'
+    return f'<li>{ph(a.get("img"), "th")}<div><div class="n">{nm}</div><div class="m">{e(a["store"])}{(" · " + e(a["cat"])) if a["cat"] else ""}{tag}</div></div><div class="p">{nf(a["price"])} {e(S["cur"])}<span class="m">{old}</span></div></li>'
 
 def raised_before(a, today):
     """The price went up >= 8% in the last 30 days and the "sale" price is not really below the earlier low."""
@@ -249,17 +266,28 @@ def build(site, log=print):
     except Exception: CFG = {}
     N_ART, N_CAT = int(CFG.get("seo_pages_other", 300)), int(CFG.get("seo_cats_other", 120))
     TX = texts(); langs = [l for l in LANGS if l in TX]
+    global IMG
+    try: IMG = json.loads((HERE / "state" / "images.json").read_text(encoding="utf-8"))   # product photos (from the crawl), shown only when switched on
+    except Exception: IMG = {}
     arts = []
     for r in rows:
         if not r[C["price"]]: continue
         a = dict(store=r[C["store"]], name=r[C["name"]], price=r[C["price"]], old=r[C["old"]] or 0, low30=r[C["low30"]] or 0, url=r[C["url"]] or "",
                  g=VG(r[C["verdict"]]), cat=cat_name(r[C["cat"]]), xs=r[C["xs_price"]] or 0, xss=r[C["xs_store"]] or "", hist=r[C["hist"]] or [],
                  specs=r[C["specs"]] if isinstance(r[C["specs"]], dict) else {}, seen=r[C["seen"]] if "seen" in C else "")
-        a["id"] = hid(a["store"], a["url"], a["name"])
+        a["id"] = hid(a["store"], a["url"], a["name"]); a["img"] = IMG.get(a["url"], ""); a["mg"] = r[C["mg"]] if "mg" in C else 0
         a["claimed"] = 1 - a["price"] / a["old"] if a["old"] > a["price"] else 0
         hp = [p for _, p in a["hist"]]
         a["drop"] = (hp[0] - a["price"]) / hp[0] if len(hp) > 1 and hp[0] else 0
         arts.append(a)
+    # no photo at this shop: borrow one from the same product at another shop (same group = same brand + model code, see pw_site.match_groups)
+    gimg = {}
+    for a in arts:
+        if a["mg"] and a["img"] and a["mg"] not in gimg: gimg[a["mg"]] = a["img"]
+    n_b = 0
+    for a in arts:
+        if not a["img"] and a["mg"] and a["mg"] in gimg: a["img"] = gimg[a["mg"]]; n_b += 1
+    log(f"product photos: {sum(1 for a in arts if a['img'])} of {len(arts)} articles ({n_b} borrowed from the same model at another shop)")
     # which articles get their own page: confirmed reductions, other advertised discounts, then the biggest price drops
     pri = lambda a: (0 if a["g"] == "real" else 1 if a["g"] in VCLS else 2, -a["drop"], -a["price"])
     pick = sorted([a for a in arts if a["price"] >= 3000 and (a["g"] in VCLS or a["drop"] >= 0.05)], key=pri)[:MAX_PAGES]
@@ -303,6 +331,7 @@ def build(site, log=print):
         for f in (site / d).glob("*.html"): f.unlink()
     (site / "seo.css").write_text(CSS, encoding="utf-8")
     (site / "t.js").write_text(TJS, encoding="utf-8")
+    (site / "img.js").write_text(IMGJS, encoding="utf-8")
     for f in (HERE / "static").glob("*"): shutil.copy(f, site / f.name)
     (site / "i18n").mkdir(exist_ok=True)
     for f in (HERE / "i18n").glob("*.js"):
@@ -333,7 +362,7 @@ def build(site, log=print):
             tbl = "".join(f"<tr><td>{e(dfmt(S, d))}</td><td>{nf(x)} {e(cur)}</td></tr>" for d, x in reversed(hist[-12:]))
             catl = f"/{p}k/{ck}.html" if ck in CAT[l] else (f"/k/{ck}.html" if ck in cats else "")
             SUM = ((cyr(x) if l == "cir" else x) if guides and l in INDEX_LANGS and (x := guides.summary(a, hist, today, l == "en")) else "")
-            body = (f"<h1>{e(a['name'])}</h1><div>{e(a['store'])}{(' · ' + e(a['cat'])) if a['cat'] else ''}</div>"
+            body = (f"<h1>{e(a['name'])}</h1>{ph(a.get('img'), 'pimg', a['name'])}<div>{e(a['store'])}{(' · ' + e(a['cat'])) if a['cat'] else ''}</div>"
                     f'<div style="margin:12px 0"><span class="pr">{nf(a["price"])} {e(cur)}</span>'
                     + (f'<span class="was">{nf(a["old"])} {e(cur)}</span> <b style="color:var(--bad)">−{round(a["claimed"] * 100)}%</b>' if a["claimed"] else "") + f"<br>{tag}</div>"
                     + (f'<p class="sum">{e(SUM)}</p>' if SUM else "")
