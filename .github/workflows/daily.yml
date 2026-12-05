@@ -39,7 +39,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        store: [gigatron, winwin, bigbang, ananas, pcpractic, eurotehna, tehnomedia, inelektronik, jakov, istyle, shoppster, emmezeta, uspon, laptopcentar, gstore, pametno]   # Tehnomanija, DOTmarket, Bazzar, Dr Techno, CT Shop: Cloudflare blocks GitHub's servers – removed
+        store: [gigatron, winwin, bigbang, ananas, pcpractic, eurotehna, tehnomedia, inelektronik, jakov, istyle, shoppster, emmezeta, uspon, laptopcentar, gstore,
+                shopi, nextcomputers, vdsoft, iscom, soping, wincado, prekoreda, svezakucu, kvantis, eplaneta, stdcomp, dudico, biznet, pcdream, tehnopolis, magnotron, bgcomputers, monitor, viphouse, tempotehnika, pametno]   # Tehnomanija, DOTmarket, Bazzar, Dr Techno, CT Shop: Cloudflare blocks GitHub's servers – removed
     steps:
       - uses: actions/checkout@v7
       - name: Decide
