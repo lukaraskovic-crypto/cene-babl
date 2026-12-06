@@ -764,7 +764,11 @@ def health_check(counts, light_counts, fails, refresh=False):
         for k, st in active.items():
             n = counts.get(st, 0)
             if n == 0: out.append(f"{st}: 0 articles crawled")
-            elif prev.get(st) and n < prev[st] * (1 - drop): out.append(f"{st}: {n:,} articles, {prev[st]:,} last time (−{(1 - n / prev[st]) * 100:.0f}%)")
+            elif prev.get(st) and n < prev[st] * (1 - drop):
+                msg = f"{st}: {n:,} articles, {prev[st]:,} last time (−{(1 - n / prev[st]) * 100:.0f}%)"
+                if k in _cat.GEN_KEYS:   # small shops' catalogues swing a lot between runs – a note in the report, not a failed run
+                    WARNINGS.append(msg); log("WARNING:", msg)
+                else: out.append(msg)
         ssave("counts.json", {st: (counts.get(st) or prev.get(st) or 0) for st in active.values()})
     out += [f for f in fails if re.search(r"crashed|no data from its job|failed", f)]
     for x in out: log("PROBLEM:", x)
