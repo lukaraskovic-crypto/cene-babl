@@ -23,9 +23,20 @@ MON = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "no
 e = lambda s: html.escape(str(s if s is not None else ""), quote=True)
 
 IMG = {}
-def ph(src, cls, alt=""):
-    """A product photo that is NOT loaded by default: img.js loads it only when the visitor turns photos on (from the shop's own server, no referrer)."""
-    return f'<img class="{cls}" data-src="{e(src)}" alt="{e(alt)}" loading="lazy" referrerpolicy="no-referrer" hidden>' if src else ""
+_MAGCACHE = re.compile(r"/media/catalog/product/cache/[0-9a-f]{32}/")
+def img_alts(src, extra=()):
+    """Backup photos tried in turn when one fails to load: a Magento shop's original file (its resized "cache" copy is
+    sometimes gone), then the same model's photo from other shops."""
+    out = []
+    if src and _MAGCACHE.search(src): out.append(_MAGCACHE.sub("/media/catalog/product/", src))
+    out += [x for x in extra if x and x != src]
+    return list(dict.fromkeys(out))[:3]
+def ph(src, cls, alt="", alts=()):
+    """A product photo that is NOT loaded by default: img.js loads it only when the visitor turns photos on (from the shop's own server, no referrer).
+    In lists an article without a photo gets an empty frame of the same size, so the rows stay aligned."""
+    if not src: return '<span class="th thx" hidden></span>' if cls == "th" else ""
+    da = f' data-alt="{e(" ".join(alts))}"' if alts else ""
+    return f'<img class="{cls}" data-src="{e(src)}"{da} alt="{e(alt)}" loading="lazy" referrerpolicy="no-referrer" hidden>'
 def nf(n): return f"{int(round(n)):,}".replace(",", ".")
 def fold(s): return unicodedata.normalize("NFD", str(s or "").lower().replace("đ", "d")).encode("ascii", "ignore").decode()
 def slug(s, n=70): return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", fold(s))).strip("-")[:n].strip("-") or "x"
@@ -157,9 +168,9 @@ h1{font-size:26px;line-height:1.25;margin:8px 0 12px}h2{font-size:18px;margin:28
 .btn{display:inline-block;padding:9px 16px;border-radius:99px;border:1px solid var(--b);background:var(--s);text-decoration:none;font-weight:700;margin:6px 8px 0 0}.btn.pri{background:var(--p);color:var(--s);border-color:var(--p)}
 .ch{width:100%;height:auto}.ch path{fill:none;stroke:var(--p);stroke-width:2.4}.ch line{stroke:var(--b)}.ch text{font-size:11px;fill:var(--m)}
 .l{list-style:none;padding:0;margin:0;counter-reset:n}.l li{background:var(--s);border:1px solid var(--b);border-radius:12px;padding:10px 14px;margin:8px 0;display:flex;gap:12px;justify-content:space-between;align-items:baseline}
-.l li>div:first-child{min-width:0;overflow-wrap:anywhere}.l .n{font-weight:600}.l .m{font-size:13px;color:var(--m)}.l .p{font-weight:800;white-space:nowrap;text-align:right}.l .p .m{display:block}ol.l li{counter-increment:n}ol.l li::before{content:counter(n);flex:none;align-self:center;font-weight:800;color:var(--p);min-width:1.4em}.cl{columns:2 220px;font-size:15px}.cl a{display:block;padding:2px 0}
+.l li>div:first-child{min-width:0;overflow-wrap:anywhere}li>div:not(.p){flex:1;min-width:0;overflow-wrap:anywhere}.l .n{font-weight:600}.l .m{font-size:13px;color:var(--m)}.l .p{font-weight:800;white-space:nowrap;text-align:right}.l .p .m{display:block}ol.l li{counter-increment:n}ol.l li::before{content:counter(n);flex:none;align-self:center;font-weight:800;color:var(--p);min-width:1.4em}.cl{columns:2 220px;font-size:15px}.cl a{display:block;padding:2px 0}
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--b);padding:6px 4px;text-align:left}footer{border-top:1px solid var(--b);color:var(--m);font-size:13px;padding:18px 0 40px}.lg{margin-top:10px;line-height:1.9}.lg a{margin-right:10px;white-space:nowrap}[dir=rtl] .was{margin-left:0;margin-right:10px}[dir=rtl] .l .p{text-align:left}[dir=rtl] .pr,[dir=rtl] .p{direction:ltr;unicode-bidi:isolate}
-img[data-src][hidden],#imgsw[hidden]{display:none!important}#imgsw{margin-left:8px;border:1px solid var(--b);background:var(--s);color:var(--t);border-radius:999px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#imgsw::before{content:"\\25A2  "}#imgsw.on{background:var(--p);color:#fff;border-color:var(--p)}#imgsw.on::before{content:"\\2713  "}.l li img.th{width:56px;height:56px;object-fit:contain;flex:none;align-self:center;border-radius:8px;background:#fff}.pimg{display:block;max-width:min(100%,320px);max-height:320px;object-fit:contain;margin:8px 0 12px;border-radius:12px;background:#fff}"""
+img[data-src][hidden],.thx[hidden],#imgsw[hidden]{display:none!important}li>span.thx{display:block;width:56px;min-width:56px;height:56px;flex:none;align-self:center}#imgsw{margin-left:8px;border:1px solid var(--b);background:var(--s);color:var(--t);border-radius:999px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#imgsw::before{content:"\\25A2  "}#imgsw.on{background:var(--p);color:#fff;border-color:var(--p)}#imgsw.on::before{content:"\\2713  "}.l li img.th{width:56px;height:56px;object-fit:contain;flex:none;align-self:center;border-radius:8px;background:#fff}.pimg{display:block;max-width:min(100%,320px);max-height:320px;object-fit:contain;margin:8px 0 12px;border-radius:12px;background:#fff}"""
 
 # anonymous page-view log for these static pages (same rules as the main site: no cookies, no IPs, no persistent id; DNT/GPC respected)
 IMGBTN = {"sr": "Slike", "cir": "Слике", "bs": "Slike", "hr": "Slike", "rom": "Slike", "mk": "Слики", "bg": "Снимки", "ru": "Фото", "uk": "Фото", "rue": "Фото",
@@ -167,7 +178,10 @@ IMGBTN = {"sr": "Slike", "cir": "Слике", "bs": "Slike", "hr": "Slike", "rom
 # photos are off by default; the switch is remembered on this device. Only when on are the images requested (from the shops, no referrer).
 IMGJS = r"""(()=>{ const K='babl_img'; let on=false; try{ on=localStorage.getItem(K)==='1'; }catch(e){}
 const imgs=()=>[...document.querySelectorAll('img[data-src]')];
-const apply=()=>{ imgs().forEach(i=>{ if(on){ if(!i.src) i.src=i.dataset.src; i.hidden=false; i.onerror=()=>{ i.hidden=true; }; } else i.hidden=true; });
+const fail=i=>{ const alt=(i.dataset.alt||'').split(' ').filter(Boolean); if(alt.length){ i.dataset.alt=alt.slice(1).join(' '); i.src=alt[0]; return; }
+  if(i.classList.contains('th')) i.style.visibility='hidden'; else i.hidden=true; };   // in lists keep the frame, so the rows stay aligned
+const apply=()=>{ imgs().forEach(i=>{ if(on){ i.onerror=()=>fail(i); if(!i.src) i.src=i.dataset.src; i.hidden=false; } else i.hidden=true; });
+  document.querySelectorAll('.thx').forEach(x=>{ x.hidden=!on; });
   const b=document.getElementById('imgsw'); if(b){ b.setAttribute('aria-pressed',on?'true':'false'); b.classList.toggle('on',on); } };
 const init=()=>{ const b=document.getElementById('imgsw'); if(!b) return; if(!imgs().length){ b.hidden=true; return; } b.hidden=false;
   b.onclick=()=>{ on=!on; try{ localStorage.setItem(K,on?'1':'0'); }catch(e){} apply(); }; apply(); };
@@ -219,7 +233,7 @@ def li(a, l, S, own=None):
     has = a.get("path") and (own is None or a["id"] in own)
     nm = f'<a href="/{pre(l)}{a["path"]}">{e(a["name"])}</a>' if has else f'<a href="{app(l, a["id"])}">{e(a["name"])}</a>'
     old = f' <s>{nf(a["old"])}</s>' if a["old"] > a["price"] else ""
-    return f'<li>{ph(a.get("img"), "th")}<div><div class="n">{nm}</div><div class="m">{e(a["store"])}{(" · " + e(a["cat"])) if a["cat"] else ""}{tag}</div></div><div class="p">{nf(a["price"])} {e(S["cur"])}<span class="m">{old}</span></div></li>'
+    return f'<li>{ph(a.get("img"), "th", alts=a.get("img_alts") or ())}<div><div class="n">{nm}</div><div class="m">{e(a["store"])}{(" · " + e(a["cat"])) if a["cat"] else ""}{tag}</div></div><div class="p">{nf(a["price"])} {e(S["cur"])}<span class="m">{old}</span></div></li>'
 
 def raised_before(a, today):
     """The price went up >= 8% in the last 30 days and the "sale" price is not really below the earlier low."""
@@ -284,10 +298,12 @@ def build(site, log=print):
     # no photo at this shop: borrow one from the same product at another shop (same group = same brand + model code, see pw_site.match_groups)
     gimg = {}
     for a in arts:
-        if a["mg"] and a["img"] and a["mg"] not in gimg: gimg[a["mg"]] = a["img"]
+        if a["mg"] and a["img"] and a["img"] not in gimg.setdefault(a["mg"], []): gimg[a["mg"]].append(a["img"])
     n_b = 0
     for a in arts:
-        if not a["img"] and a["mg"] and a["mg"] in gimg: a["img"] = gimg[a["mg"]]; n_b += 1
+        g_ = gimg.get(a["mg"], []) if a["mg"] else []
+        if not a["img"] and g_: a["img"] = g_[0]; n_b += 1
+        a["img_alts"] = img_alts(a["img"], g_)
     log(f"product photos: {sum(1 for a in arts if a['img'])} of {len(arts)} articles ({n_b} borrowed from the same model at another shop)")
     # which articles get their own page: confirmed reductions, other advertised discounts, then the biggest price drops
     pri = lambda a: (0 if a["g"] == "real" else 1 if a["g"] in VCLS else 2, -a["drop"], -a["price"])
@@ -363,7 +379,7 @@ def build(site, log=print):
             tbl = "".join(f"<tr><td>{e(dfmt(S, d))}</td><td>{nf(x)} {e(cur)}</td></tr>" for d, x in reversed(hist[-12:]))
             catl = f"/{p}k/{ck}.html" if ck in CAT[l] else (f"/k/{ck}.html" if ck in cats else "")
             SUM = ((cyr(x) if l == "cir" else x) if guides and l in INDEX_LANGS and (x := guides.summary(a, hist, today, l == "en")) else "")
-            body = (f"<h1>{e(a['name'])}</h1>{ph(a.get('img'), 'pimg', a['name'])}<div>{e(a['store'])}{(' · ' + e(a['cat'])) if a['cat'] else ''}</div>"
+            body = (f"<h1>{e(a['name'])}</h1>{ph(a.get('img'), 'pimg', a['name'], a.get('img_alts') or ())}<div>{e(a['store'])}{(' · ' + e(a['cat'])) if a['cat'] else ''}</div>"
                     f'<div style="margin:12px 0"><span class="pr">{nf(a["price"])} {e(cur)}</span>'
                     + (f'<span class="was">{nf(a["old"])} {e(cur)}</span> <b style="color:var(--bad)">−{round(a["claimed"] * 100)}%</b>' if a["claimed"] else "") + f"<br>{tag}</div>"
                     + (f'<p class="sum">{e(SUM)}</p>' if SUM else "")
