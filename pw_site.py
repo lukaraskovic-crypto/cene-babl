@@ -128,13 +128,27 @@ def build(run_dir, date):
             "report": (run_dir / "report.txt").read_text(encoding="utf-8") if (run_dir / "report.txt").exists() else "",
             "cols": ["store", "cat", "name", "price", "old", "low30", "verdict", "market_verdict", "market_low", "url", "xs_price", "xs_store", "hist", "since", "seen", "listings", "specs", "mg"]}
     SITE.mkdir(parents=True, exist_ok=True)
-    for old_ in SITE.glob("data*.js"): old_.unlink()
+    for old_ in list(SITE.glob("data*.js")) + list(SITE.glob("img-*.js")): old_.unlink()
     import sitedata   # repeated texts → numbers, shop URLs → prefix number + rest (decoded by the page)
     data["enc"], rows_ = sitedata.encode(data["cols"], rows); CH = 15000
     parts = [rows_[k:k + CH] for k in range(0, len(rows_), CH)] or [[]]
+    # product photos for the "Slike" switch: one img-N.js per data-N.js (same row order), loaded by the page only when photos are on.
+    # No photo at this shop → the same model's photo from another shop. Stored as "<prefix number>:<rest>" like the shop URLs.
+    try: IM = json.loads((HERE / "state" / "images.json").read_text(encoding="utf-8"))
+    except Exception: IM = {}
+    gim = {}
+    for n_, a in enumerate(allit):
+        im = IM.get(a.get("u", ""))
+        if im and groups[n_] and groups[n_] not in gim: gim[groups[n_]] = im
+    ims = [IM.get(a.get("u", "")) or gim.get(groups[n_], "") for n_, a in enumerate(allit)]
+    _, enc_im = sitedata.encode(["url"], [[u] for u in ims])
+    data["img"] = {"pfx": _["url"], "n": len(parts) if any(ims) else 0, "ch": CH}
     (SITE / "data.js").write_text("window.DATA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";window.DATA.rows=[];", encoding="utf-8")
     for k, part in enumerate(parts):
         (SITE / f"data-{k}.js").write_text("window.DATA.rows.push(..." + json.dumps(part, ensure_ascii=False, separators=(",", ":")) + ");", encoding="utf-8")
+        if data["img"]["n"]:
+            (SITE / f"img-{k}.js").write_text(f"(window.IMGS=window.IMGS||[])[{k}]=" + json.dumps([x[0] for x in enc_im[k * CH:(k + 1) * CH]], separators=(",", ":")) + ";", encoding="utf-8")
+    print(f"photos for the main page: {sum(1 for x in ims if x)} of {len(ims)} articles")
     # categories found by the full-catalogue crawl + what is currently excluded (for the owner's admin tab)
     try: excl = json.loads((HERE / "categories.json").read_text(encoding="utf-8")).get("exclude", {})
     except Exception: excl = {}
