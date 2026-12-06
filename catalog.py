@@ -405,8 +405,10 @@ def full_shoppster(br, log, max_pages=200, exclude=(), known=None, conc=4):
           for(const x of r.products){ const reg=x.price&&x.price.value, sale=x.salePrice&&x.salePrice.value;
             const p_=Math.round(sale&&(!reg||sale<reg)?sale:(reg||sale)||0)||null; let o=(sale&&reg&&reg>sale)?Math.round(reg):null;
             const u=location.origin+'/p/'+x.code; if(!p_||items[u]) continue;
-            const img=(x.images||[]).find(i=>i&&i.url); items[u]={n:String(x.name||x.realName||'').trim().replace(/\s+/g,' '), u, p:p_, o, cat:(x.lastCategory&&x.lastCategory.name)||'', cp:c,
-              im:img?new URL(img.url,location.origin).href:''}; }
+            let im=''; try{ const f=(o,d)=>{ if(!o||typeof o!=='object'||d>4) return ''; if(typeof o.url==='string'&&o.url) return o.url;   // images: a list or {PRIMARY:{product:{url}}}
+                for(const k of ['product','zoom','thumbnail',...Object.keys(o)]){ const v=f(o[k],d+1); if(v) return v; } return ''; };
+              const iu=f(x.images,0); if(iu) im=new URL(iu,location.origin).href; }catch(e){ im=''; }   // a photo must never cost the price
+            items[u]={n:String(x.name||x.realName||'').trim().replace(/\s+/g,' '), u, p:p_, o, cat:(x.lastCategory&&x.lastCategory.name)||'', cp:c, im}; }
           await sleep(250); } },300);
       // 30-day low: product page data ("recordedMinPrice"), only for discounted articles
       const disc=Object.values(items).filter(x=>x.o && x.o>x.p);
