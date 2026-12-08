@@ -22,6 +22,11 @@ STICKY_MAX = 15000    # extra product pages kept only because Google already has
 MON = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "nov", "dec"]
 e = lambda s: html.escape(str(s if s is not None else ""), quote=True)
 
+# model pages (one page per product with every shop's price): title, description lead, heading of the shops table
+MT = {"sr": "{name} – cena od {low} din u {n} {shops} | babl cene", "en": "{name} – price from {low} RSD at {n} shops | babl cene"}
+MD = {"sr": "Uporedi cene: {name} od {low} din u {n} {shops}, uz istoriju cene i proveru popusta.",
+      "en": "Compare prices: {name} from {low} RSD at {n} Serbian shops, with price history and a discount check."}
+OFF_H = {"sr": "Cene u prodavnicama", "en": "Prices at the shops", "cir": "Цене у продавницама"}
 IMG = {}
 _MAGCACHE = re.compile(r"/media/catalog/product/cache/[0-9a-f]{32}/")
 def img_alts(src, extra=()):
@@ -88,6 +93,10 @@ def cyr(s):
     """Serbian Latin → Cyrillic for running text; tags, {placeholders}, entities, URLs and brand/model words stay as they are."""
     parts = re.split(r"(<[^>]*>|\{\w+\}|&[a-z#0-9]+;|https?://\S+|babl cene|e-mail|B-roba)", str(s))
     return "".join(p if i % 2 else re.sub(r"[A-Za-z0-9ČĆŽŠĐčćžšđ]+(?:\.[A-Za-z]+)*", lambda m: _cw(m.group(0)), p) for i, p in enumerate(parts))
+MT["cir"] = cyr(MT["sr"]); MD["cir"] = cyr(MD["sr"])
+def shops_word(n, l):     # Serbian plural: 2, 3, 4, 22 … prodavnice; 5, 11, 12 … prodavnica
+    w = "prodavnice" if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else "prodavnica"
+    return cyr(w) if l == "cir" else w
 def _deep(o, f): return f(o) if isinstance(o, str) else [_deep(x, f) for x in o] if isinstance(o, list) else {k: _deep(v, f) for k, v in o.items()} if isinstance(o, dict) else o
 def _merge(base, o):
     if not isinstance(base, dict) or not isinstance(o, dict): return base if o is None else o
@@ -309,6 +318,7 @@ def build(site, log=print):
     pri = lambda a: (0 if a["g"] == "real" else 1 if a["g"] in VCLS else 2, -a["drop"], -a["price"])
     pick = sorted([a for a in arts if a["price"] >= 3000 and (a["g"] in VCLS or a["drop"] >= 0.05)], key=pri)[:MAX_PAGES]
     for a in pick: a["path"] = f"p/{slug(a['name'])}-{a['id']}.html"
+    old = {}
     try:   # keep the product pages Google already knows (live sitemap) while the article still exists: their URLs stay, instead of turning into 404s the next day
         import urllib.request
         get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "babl-build"}), timeout=40).read().decode("utf-8", "replace")
@@ -323,6 +333,45 @@ def build(site, log=print):
         pick = pick + keep
         log(f"sticky product pages: {len(keep)} kept from the live sitemap ({len(old)} listed there)")
     except Exception as ex: log(f"sticky pages skipped: {ex!r}")
+    # ONE page per product, not per shop listing (Dec 2026: Google indexed 26 of ~460 crawled pages – the same TV at 10 shops
+    # was 10 near-identical pages). Listings of the same model (pw_site.match_groups → mg) share one page that lists every
+    # shop's price; its address comes from the model code, so it stays the same when shops, names or discounts change.
+    groups = {}
+    for a in arts:
+        if a["mg"]: groups.setdefault(a["mg"], []).append(a)
+    for a in arts: a["offers"] = sorted(groups.get(a["mg"]) or [a], key=lambda b: b["price"])
+    try: import pw_site as _pw
+    except Exception: _pw = None
+    def model_id(members):
+        if not _pw: return ""
+        cnt = {}
+        for b in members:
+            for c in (_pw._codes(b["name"]) or _pw._shorts(b["name"])): cnt[c] = cnt.get(c, 0) + 1
+        if not cnt: return ""
+        c = max(cnt, key=lambda k: (cnt[k], len(k), k))
+        return "m" + hid("model", "", c)
+    lead_of, redirect = {}, {}
+    pick2, seen_g = [], set()
+    for a in pick:
+        g = a["mg"]
+        if not g or len({b["store"] for b in a["offers"]}) < 2: pick2.append(a); continue
+        if g in seen_g:                                    # another shop's listing of a model that already has its page
+            lead = lead_of[g]; a["path"] = lead["path"]
+            if a["id"] in old: redirect[old[a["id"]]] = lead["path"]
+            continue
+        seen_g.add(g); lead_of[g] = a
+        mid = model_id(a["offers"])
+        if mid:
+            prev = a["path"] if a["id"] in old else ""
+            a["path"] = old.get(mid) or f"p/{slug(a['name'])}-{mid}.html"
+            if prev and prev != a["path"]: redirect[prev] = a["path"]
+        pick2.append(a)
+    for a in arts:                                         # listings without a page of their own link to their model's page
+        if not a.get("path") and a["mg"] in lead_of: a["path"] = lead_of[a["mg"]]["path"]
+    for b in arts:                                         # old per-listing pages Google knows → forward to the model page
+        if b["id"] in old and b["mg"] in lead_of and old[b["id"]] != lead_of[b["mg"]]["path"]: redirect.setdefault(old[b["id"]], lead_of[b["mg"]]["path"])
+    log(f"product pages: {len(pick)} listings → {len(pick2)} pages ({len(lead_of)} models with several shops, {len(redirect)} old addresses forwarded)")
+    pick = pick2
     bycat = {}
     for a in arts:
         if a["cat"]: bycat.setdefault(slug(a["cat"], 60), []).append(a)
@@ -331,10 +380,12 @@ def build(site, log=print):
     bystore = {}
     for a in arts: bystore.setdefault(a["store"], []).append(a)
     # what each language gets
-    ART = {l: (pick if l == "sr" else pick[:N_ART]) for l in langs}
-    OWN = {l: {a["id"] for a in ART[l]} for l in langs}
+    # machine-translated languages (noindex) get no product or category pages: Google crawled thousands of them (/bs/p/…, /bg/k/…)
+    # without indexing any – crawl spent on pages that can never rank. Visitors still switch language in the app itself.
+    ART = {l: (pick if l == "sr" else pick[:N_ART] if l in INDEX_LANGS else []) for l in langs}
+    OWN = {l: {b["id"] for a in ART[l] for b in a["offers"]} for l in langs}
     big = sorted(cats, key=lambda k: -len(cats[k]))
-    CAT = {l: (list(cats) if l == "sr" else big[:N_CAT]) for l in langs}
+    CAT = {l: (list(cats) if l == "sr" else big[:N_CAT] if l in INDEX_LANGS else []) for l in langs}
     alt_art = lambda aid: [l for l in langs if aid in OWN[l]]
     alt_cat = lambda k: [l for l in langs if k in CAT[l]]
 
@@ -386,17 +437,26 @@ def build(site, log=print):
                     + (f'<div class="box"><b>{e(S["art_why"])}</b><br>{e(w)}</div>' if w else "")
                     + '<div class="box"><dl>' + "".join(f"<div><dt>{e(k)}</dt><dd>{v}</dd></div>" for k, v in fig) + "</dl></div>"
                     + f'<p><a class="btn pri" href="{app(l, a["id"])}">{e(S["art_track"])}</a>' + (f'<a class="btn" href="{e(a["url"])}" rel="nofollow noopener" target="_blank">{e(S["art_shop"])}</a>' if a["url"] else "") + "</p>"
+                    + (f"<h2>{e(OFF_H.get(l, OFF_H['en']))}</h2><table class='offers'>" + "".join(
+                        f"<tr><td>{e(b['store'])}</td><td><b>{nf(b['price'])} {e(cur)}</b>" + (f" <s>{nf(b['old'])}</s>" if b['old'] > b['price'] else "")
+                        + (f' <span class="tag {VCLS[b["g"]]}">{e(S["verdict"][b["g"]])}</span>' if b["g"] in VCLS else "") + "</td><td>"
+                        + (f'<a href="{e(b["url"])}" rel="nofollow noopener" target="_blank">{e(S["art_shop"])}</a>' if b["url"] else "") + "</td></tr>"
+                        for b in a["offers"]) + "</table>" if len(a["offers"]) > 1 else "")
                     + (f"<h2>{e(S['art_hist'])}</h2>{svg(hist, S)}<table>{tbl}</table>" if len(hist) > 1 else "")
                     + (f"<h2>{e(S['art_spec'])}</h2><table>{spec}</table>" if spec else "")
                     + (f'<h2>{e(F(S["art_similar"], cat=a["cat"]))}</h2><ul class="l">' + "".join(L_(b) for b in same) + "</ul>"
                        + (f'<p><a href="{catl}">{e(F(S["art_allcat"], cat=a["cat"]))}</a></p>' if catl else "") if same else "")
                     + f'<p class="bc">{e(F(S["art_updated"], d=upd))}</p>')
-            title = F(S["art_title"], name=a["name"][:70], price=nf(a["price"]), store=a["store"])
+            ofs = a["offers"]; n_sh = len({b["store"] for b in ofs}); lo_p = ofs[0]["price"]; hi_p = ofs[-1]["price"]
+            title = (F(MT[l], name=a["name"][:70], low=nf(lo_p), n=n_sh, shops=shops_word(n_sh, l)) if n_sh > 1 and l in MT else F(S["art_title"], name=a["name"][:70], price=nf(a["price"]), store=a["store"]))
             desc = (F(S["art_desc"], name=a["name"][:90], price=nf(a["price"]), store=a["store"]) + " " + (S["verdict"][a["g"]] + ". " if a["g"] in VCLS else "")
                     + (F(S["art_desc_low"], low=nf(a["low30"])) + " " if a["low30"] else "") + S["art_desc_end"])[:300]
+            offer = ({"@type": "AggregateOffer", "lowPrice": lo_p, "highPrice": hi_p, "offerCount": len(ofs), "priceCurrency": "RSD"} if n_sh > 1 else
+                     {"@type": "Offer", "price": a["price"], "priceCurrency": "RSD", "availability": "https://schema.org/InStock",
+                      "url": a["url"] or BASE + "/" + p + a["path"], "seller": {"@type": "Organization", "name": a["store"]}})
+            if n_sh > 1 and l in MD: desc = (F(MD[l], name=a["name"][:90], low=nf(lo_p), n=n_sh, shops=shops_word(n_sh, l)) + " " + desc)[:300]
             ld = {"@context": "https://schema.org", "@type": "Product", "name": a["name"], "category": a["cat"] or None, "url": BASE + "/" + p + a["path"],
-                  "offers": {"@type": "Offer", "price": a["price"], "priceCurrency": "RSD", "availability": "https://schema.org/InStock",
-                             "url": a["url"] or BASE + "/" + p + a["path"], "seller": {"@type": "Organization", "name": a["store"]}}}
+                  "image": a.get("img") or None, "offers": offer}
             ld = {k: v for k, v in ld.items() if v is not None}
             crumbs = ([(a["cat"], catl)] if catl else []) + [(a["name"][:60], "")]
             W(l, a["path"], page(l, S, title, desc, a["path"], body, crumbs, ld, "product", alt_art(a["id"])))
@@ -423,6 +483,13 @@ def build(site, log=print):
             p_ = f"prodavnica/{slug(s_)}.html"
             W(l, p_, page(l, S, F(S["store_title"], store=s_), F(S["store_desc"], store=s_, r=len(real), n=nf(len(v))), p_, body, [(s_, "")], alts=langs))
 
+        if l == "sr":
+            for frm, to in redirect.items():
+                f = site / frm
+                if f.exists(): continue
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(f'<!doctype html><html lang="sr"><head><meta charset="utf-8"><title>babl cene</title><link rel="canonical" href="{BASE}/{to}">'
+                             f'<meta http-equiv="refresh" content="0;url=/{to}"></head><body><a href="/{to}">{BASE}/{to}</a></body></html>', encoding="utf-8")
         if guides and l == "sr": guides.pages(W, page, S, arts, cats, catname, bystore, L_, upd, log)
         if guides and l == "sr": guides.home_block(site, arts, top, real_all, cats, catname, bystore, L_, upd, log)
         if l == "sr":
