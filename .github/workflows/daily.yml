@@ -40,7 +40,7 @@ jobs:
       fail-fast: false
       matrix:
         store: [gigatron, winwin, bigbang, ananas, pcpractic, eurotehna, tehnomedia, inelektronik, jakov, istyle, shoppster, emmezeta, uspon, laptopcentar, gstore,
-                small1, small2, small3, small4, pametno]   # small1…4 = 5 small shops each (catalog.GEN_GROUPS)   # Tehnomanija, DOTmarket, Bazzar, Dr Techno, CT Shop: Cloudflare blocks GitHub's servers – removed
+                small1, small2, small3, small4, small5, small6, pametno]   # small1…6 = 5 small shops each (catalog.GEN_GROUPS)   # Tehnomanija, DOTmarket, Bazzar, Dr Techno, CT Shop: Cloudflare blocks GitHub's servers – removed
     steps:
       - uses: actions/checkout@v7
       - name: Decide
