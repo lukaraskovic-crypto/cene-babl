@@ -686,6 +686,7 @@ def _full_generic(br, store, home, log, max_pages, exclude, known, conc, cats, m
     br.page.evaluate(GEN_JS)
     res = _run(br, r"""async ([maxPages,ex,known,conc,given,maxCats])=>{
       const fails=[]; let cats=given&&given.length?given:await gCats();
+      if(!cats.length && !(given&&given.length)){ await sleep(10000); try{ cats=await gCats(); }catch(e){} }   // the home page sometimes comes back without its menu (Mattiva, 8 Dec 2026): one more try
       cats=leavesOf(cats.map(p=>p.replace(/\/$/,''))).filter(p=>notExcluded(p,ex)).slice(0,maxCats);
       if(!cats.length) fails.push('no tech categories found on the home page');
       const items={}; const cnt={};

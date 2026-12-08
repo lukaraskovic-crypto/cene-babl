@@ -763,7 +763,10 @@ def health_check(counts, light_counts, fails, refresh=False):
         drop = CFG.get("health_max_drop", 0.4)
         for k, st in active.items():
             n = counts.get(st, 0)
-            if n == 0: out.append(f"{st}: 0 articles crawled")
+            if n == 0:
+                if k in _cat.GEN_KEYS:   # one small shop empty for a run (menu not served, site down) – a note, not a failed run; big shops still fail
+                    WARNINGS.append(f"{st}: 0 articles crawled this run (small shop – retried next run)"); log("WARNING:", WARNINGS[-1])
+                else: out.append(f"{st}: 0 articles crawled")
             elif prev.get(st) and n < prev[st] * (1 - drop):
                 msg = f"{st}: {n:,} articles, {prev[st]:,} last time (−{(1 - n / prev[st]) * 100:.0f}%)"
                 if k in _cat.GEN_KEYS:   # small shops' catalogues swing a lot between runs – a note in the report, not a failed run
