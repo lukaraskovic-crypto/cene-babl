@@ -600,6 +600,7 @@ GEN_LIST = {
 }
 WOO_API = {"Superfon", "Shoppingspot"}
 MP_SHOPS = {"Kliklak", "Stamteh", "eHome"}   # cdnmp.net platform: slow, one request at a time (_full_mp)
+MP_MINUTES = 38      # their own time limit: they sit in the last group with three quick WooCommerce/generic shops (< 150 min job)
 GEN_KEYS = {k: name for name, (k, _) in GEN_LIST.items()}
 # the small shops are crawled 6 per GitHub job (fewer jobs = less queueing behind GitHub's ~20 parallel jobs and fewer browser installs)
 GEN_GROUP_SIZE = 6
@@ -608,7 +609,7 @@ GEN_MINUTES = 20     # time limit per small shop in a full run (a group of 6 the
 
 def full_generic(br, store, home, log, max_pages=40, exclude=(), known=None, conc=3, cats=None, max_cats=120):
     global FULL_MINUTES
-    keep = FULL_MINUTES; FULL_MINUTES = min(FULL_MINUTES, GEN_MINUTES)
+    keep = FULL_MINUTES; FULL_MINUTES = min(FULL_MINUTES, MP_MINUTES if store.split(" @ ")[0] in MP_SHOPS else GEN_MINUTES)
     try: return _full_generic(br, store, home, log, max_pages, exclude, known, conc, cats, max_cats)
     finally: FULL_MINUTES = keep
 
@@ -619,9 +620,12 @@ def _full_mp(br, store, log, max_pages, exclude, known):
     and a strict rate limit (429 "Too many requests"), so ONE request at a time with pauses, and a long wait on 429."""
     br.page.evaluate(GEN_JS)
     res = _run(br, r"""async ([maxPages,ex,known])=>{
-      const fails=[]; const items={}; const cnt={}; const sleep=ms=>new Promise(r=>setTimeout(r,ms)); let n429=0;
-      const get=async u=>{ for(let k=0;k<4;k++){ try{ const r=await fetch(u); if(r.status===429){ n429++; await sleep(30000*(k+1)); continue; }
-          if(!r.ok) return null; return await r.text(); }catch(e){ await sleep(5000); } } return null; };
+      const fails=[]; const items={}; const cnt={}; const sleep=ms=>new Promise(r=>setTimeout(r,ms)); let n429=0, gap=3000;
+      // adaptive pace: 3 s between requests; every 429 doubles the gap (max 12 s) and waits a minute; 20 clean pages shorten it again
+      let clean=0;
+      const get=async u=>{ for(let k=0;k<4;k++){ await sleep(gap); try{ const r=await fetch(u);
+          if(r.status===429){ n429++; clean=0; gap=Math.min(12000,gap*2); await sleep(60000); continue; }
+          if(!r.ok) return null; if(++clean>=20 && gap>3000){ gap=Math.max(3000,gap*0.75); clean=0; } return await r.text(); }catch(e){ await sleep(5000); } } return null; };
       // categories: the menu links already on the home page (no extra request)
       let cats=[...new Set([...document.querySelectorAll('a[href]')].map(a=>{ try{ const u=new URL(a.getAttribute('href'),location.origin); return u.origin===location.origin?u.pathname.replace(/\/$/,''):''; }catch(e){ return ''; } }))]
         .filter(p=>p && p.length>2 && !/\/(kupi|p)\//.test(p) && !/\/p\d+$/.test(p) && gTECH.test(p) && !gSKIP.test(p) && p.split('/').length<=3).filter(p=>notExcluded(p,ex));
@@ -638,11 +642,11 @@ def _full_mp(br, store, log, max_pages, exclude, known):
         return {out,last}; };
       for(const c of cats){ if(window.__deadline && Date.now()>window.__deadline) break; let last=1;
         for(let p=1;p<=Math.min(maxPages,last);p++){ if(window.__deadline && Date.now()>window.__deadline) break;
-          const t=await get(c+(p>1?'/p'+p:'')); await sleep(1200); if(!t){ fails.push(c+' p'+p); break; }
+          const t=await get(c+(p>1?'/p'+p:'')); if(!t){ fails.push(c+' p'+p); break; }
           const r=parse(t); if(p===1) last=r.last; if(!r.out.length) break; cnt[c]=(cnt[c]||0)+r.out.length;
           let added=0; r.out.forEach(x=>{ if(x.u&&x.p&&x.n&&!items[x.u]){ x.cat=c.split('/').pop().replace(/-\d+$/,''); x.cp=c; items[x.u]=x; added++; } });
           if(!added) break; } }
-      if(n429) fails.push('rate limited '+n429+'x');
+      if(n429) fails.push('rate limited '+n429+'x (gap now '+Math.round(gap/1000)+' s)');
       const disc=Object.values(items).filter(x=>x.o && x.o>x.p);
       await lowsWithCache(disc, known, /Najni[žz]a (?:web )?cena u (?:prethodnih|poslednjih) 30 dana\s*:?\s*([\d.]+)/i);
       return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats:cats}; }""", [max_pages, list(exclude), known or {}])
