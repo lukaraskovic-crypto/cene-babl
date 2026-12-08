@@ -8,13 +8,9 @@ from bf_watch import Browser, log
 
 key = sys.argv[1]; light = "--light" in sys.argv
 # shops eponuda.com lists for tech that we don't crawl yet (Dec 2026); a few possible addresses each, the first that works wins
-CAND = {   # eponuda shops the first pass missed, with the web addresses eponuda's shop pages give (8 Dec 2026)
-    "Lirs": ["https://www.lirsshop.rs"], "Imikom": ["https://www.imikom.com"], "Elektroterm": ["https://www.elektroterm.rs"],
-    "Infograf": ["https://www.info-graf.rs"], "VIP Virtikom": ["https://www.virtikom.com"], "Dijaspora Shop": ["https://www.dijaspora.shop"],
-    "Shoppingspot": ["https://shoppingspot.rs"], "Voltio": ["https://voltio.rs"], "Euroline": ["https://www.euroline.co.rs"],
-    "Kliklak": ["https://www.kliklak.rs"], "Stamteh": ["https://www.stamteh.rs"], "eHome": ["https://www.ehome.rs"],
-    "Superfon": ["https://www.superfon.rs"], "Laptop.rs": ["https://www.laptop.rs"], "Shopnet": ["https://www.shopnet.rs"],
-    "Skycomit": ["https://www.skycomit.rs"], "Metalac Market": ["https://www.metalac.com"]}
+CAND = {   # eponuda shops: third pass – WooCommerce API (Superfon, Shoppingspot) and the cdnmp platform (Kliklak, Stamteh, eHome)
+    "Infograf": ["https://www.info-graf.rs"], "Superfon": ["https://www.superfon.rs"], "Shoppingspot": ["https://shoppingspot.rs"],
+    "Kliklak": ["https://www.kliklak.rs"], "Stamteh": ["https://www.stamteh.rs"], "eHome": ["https://www.ehome.rs"]}
 if key == "candidates":
     catalog.GEN_LIST = {}
     for name, homes in CAND.items():

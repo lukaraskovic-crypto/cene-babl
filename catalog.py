@@ -576,7 +576,7 @@ true;"""
 
 # shops found on kupiti.rs that GitHub's servers can read (Dec 2026); eklik.rs, ekupi.rs (bot protection) and ant.rs (403) are not
 # name -> (key, home). Checked from GitHub's servers on 5 Dec 2026 (2 pages per category). Not included, because their category pages
-# are built by JavaScript or give no clean name/price: Kliklak, Overnight, Elbraco, PinShop, Studio SM, Neodata, Mi Srbija, Stamteh.
+# are built by JavaScript or give no clean name/price: Overnight, Elbraco, PinShop, Studio SM, Neodata, Mi Srbija (Kliklak and Stamteh: see MP_SHOPS).
 GEN_LIST = {
     "Shopi": ("shopi", "https://shopi.rs"), "Next Computers": ("nextcomputers", "https://nextcomputers.rs"),
     "VD Soft": ("vdsoft", "https://vdsoft.rs"), "ISCom": ("iscom", "https://www.iscom.rs"), "Soping": ("soping", "https://soping.rs"),
@@ -592,11 +592,19 @@ GEN_LIST = {
     "IT Shop": ("itshop", "https://www.itshop.rs"), "Cool Shop": ("coolshop", "https://www.coolshop.rs"),
     "Mattiva": ("mattiva", "https://www.mattiva.rs"), "Exceed": ("exceed", "https://www.exceed.rs"), "DS Market": ("dsmarket", "https://www.dsmarket.rs"),
     "Uforce": ("uforce", "https://www.uforce.rs"), "Desk": ("desk", "https://www.desk.rs"),
+    # second pass (real addresses from eponuda's shop pages): Infograf reads like the others; Superfon and Shoppingspot build their
+    # category pages with JavaScript, so they are read through WooCommerce's public product API (WOO_API)
+    "Infograf": ("infograf", "https://www.info-graf.rs"), "Superfon": ("superfon", "https://www.superfon.rs"),
+    "Shoppingspot": ("shoppingspot", "https://shoppingspot.rs"),
+    "Kliklak": ("kliklak", "https://www.kliklak.rs"), "Stamteh": ("stamteh", "https://www.stamteh.rs"), "eHome": ("ehome", "https://www.ehome.rs"),
 }
+WOO_API = {"Superfon", "Shoppingspot"}
+MP_SHOPS = {"Kliklak", "Stamteh", "eHome"}   # cdnmp.net platform: slow, one request at a time (_full_mp)
 GEN_KEYS = {k: name for name, (k, _) in GEN_LIST.items()}
-# the small shops are crawled 5 per GitHub job (fewer jobs = less queueing behind GitHub's ~20 parallel jobs and fewer browser installs)
-GEN_GROUPS = {f"small{i // 5 + 1}": [k for k, _ in list(GEN_LIST.values())[i:i + 5]] for i in range(0, len(GEN_LIST), 5)}
-GEN_MINUTES = 20     # time limit per small shop in a full run (a group of 5 then fits the job's 120 minutes)
+# the small shops are crawled 6 per GitHub job (fewer jobs = less queueing behind GitHub's ~20 parallel jobs and fewer browser installs)
+GEN_GROUP_SIZE = 6
+GEN_GROUPS = {f"small{i // GEN_GROUP_SIZE + 1}": [k for k, _ in list(GEN_LIST.values())[i:i + GEN_GROUP_SIZE]] for i in range(0, len(GEN_LIST), GEN_GROUP_SIZE)}
+GEN_MINUTES = 20     # time limit per small shop in a full run (a group of 6 then fits the job's 150 minutes)
 
 def full_generic(br, store, home, log, max_pages=40, exclude=(), known=None, conc=3, cats=None, max_cats=120):
     global FULL_MINUTES
@@ -604,9 +612,73 @@ def full_generic(br, store, home, log, max_pages=40, exclude=(), known=None, con
     try: return _full_generic(br, store, home, log, max_pages, exclude, known, conc, cats, max_cats)
     finally: FULL_MINUTES = keep
 
+WOO_TECH = r"telefon|mobil|smart|sat|slusalic|zvucnik|audio|tv|televiz|laptop|racunar|tablet|monitor|gaming|konzol|kamer|foto|punjac|kabl|bela-tehnika|aparat|usisiv|klima|frizider|ves|sporet|tehnik|oprema"
+
+def _full_mp(br, store, log, max_pages, exclude, known):
+    """Shops on the cdnmp.net platform (Kliklak, Stamteh, eHome): server-rendered .product--grid cards, pages /<category>/pN,
+    and a strict rate limit (429 "Too many requests"), so ONE request at a time with pauses, and a long wait on 429."""
+    br.page.evaluate(GEN_JS)
+    res = _run(br, r"""async ([maxPages,ex,known])=>{
+      const fails=[]; const items={}; const cnt={}; const sleep=ms=>new Promise(r=>setTimeout(r,ms)); let n429=0;
+      const get=async u=>{ for(let k=0;k<4;k++){ try{ const r=await fetch(u); if(r.status===429){ n429++; await sleep(30000*(k+1)); continue; }
+          if(!r.ok) return null; return await r.text(); }catch(e){ await sleep(5000); } } return null; };
+      // categories: the menu links already on the home page (no extra request)
+      let cats=[...new Set([...document.querySelectorAll('a[href]')].map(a=>{ try{ const u=new URL(a.getAttribute('href'),location.origin); return u.origin===location.origin?u.pathname.replace(/\/$/,''):''; }catch(e){ return ''; } }))]
+        .filter(p=>p && p.length>2 && !/\/(kupi|p)\//.test(p) && !/\/p\d+$/.test(p) && gTECH.test(p) && !gSKIP.test(p) && p.split('/').length<=3).filter(p=>notExcluded(p,ex));
+      if(!cats.length) fails.push('no tech categories in the menu');
+      const num=s=>{ const m=String(s||'').replace(/\s/g,'').match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?/); return m?Math.round(+m[1].replace(/\./g,'')):null; };
+      const parse=t=>{ const d=new DOMParser().parseFromString(t,'text/html'); const out=[];
+        d.querySelectorAll('.product--grid').forEach(c=>{ const a=c.querySelector('a.grid-image__link[href], a[href*="/kupi/"], .product__name a[href], a[href]'); if(!a) return;
+          const ne=c.querySelector('.product__name'); const n=((ne&&ne.textContent)||a.getAttribute('title')||'').trim().replace(/\s+/g,' ');
+          const pe=c.querySelector('.product__info--price-gross, .product__info--price-gross-row, [class*=price]'); const p=pe?num((pe.textContent.match(/[\d.,\s]+\s*(RSD|din)/i)||[''])[0]):null;
+          const oe=c.querySelector('del, s, [class*=old], [class*=regular-price], [class*=price--before]'); let o=oe?num(oe.textContent):null; if(o&&p&&o<=p) o=null;
+          const img=c.querySelector('img'); const im=img?(img.getAttribute('data-src')||img.getAttribute('src')||''):'';
+          out.push({n, u:new URL(a.getAttribute('href'),location.origin).href.split('?')[0], p, o, im:/^https?:/.test(im)?im:''}); });
+        const last=Math.max(1,...[...d.querySelectorAll('.pagination a[href]')].map(x=>+(x.getAttribute('href').match(/\/p(\d+)\/?$/)||[0,1])[1]));
+        return {out,last}; };
+      for(const c of cats){ if(window.__deadline && Date.now()>window.__deadline) break; let last=1;
+        for(let p=1;p<=Math.min(maxPages,last);p++){ if(window.__deadline && Date.now()>window.__deadline) break;
+          const t=await get(c+(p>1?'/p'+p:'')); await sleep(1200); if(!t){ fails.push(c+' p'+p); break; }
+          const r=parse(t); if(p===1) last=r.last; if(!r.out.length) break; cnt[c]=(cnt[c]||0)+r.out.length;
+          let added=0; r.out.forEach(x=>{ if(x.u&&x.p&&x.n&&!items[x.u]){ x.cat=c.split('/').pop().replace(/-\d+$/,''); x.cp=c; items[x.u]=x; added++; } });
+          if(!added) break; } }
+      if(n429) fails.push('rate limited '+n429+'x');
+      const disc=Object.values(items).filter(x=>x.o && x.o>x.p);
+      await lowsWithCache(disc, known, /Najni[žz]a (?:web )?cena u (?:prethodnih|poslednjih) 30 dana\s*:?\s*([\d.]+)/i);
+      return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats:cats}; }""", [max_pages, list(exclude), known or {}])
+    log(f"{store} full (cdnmp platform): {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
+    return [dict(store=store, **x) for x in res["items"]], [f"{store} {f}" for f in res["fails"]], _catinfo(res)
+
+def _full_woo(br, store, log, max_pages, exclude, known):
+    """WooCommerce shops whose category pages are built by JavaScript: the public Store API (/wp-json/wc/store/v1/products)
+    gives name, link, price, regular price, photo and categories, 100 articles per call."""
+    res = _run(br, r"""async ([maxPages,ex,known,tech])=>{
+      const fails=[]; const items={}; const cnt={}; const T=new RegExp(tech,'i'); let pages=0;
+      for(let p=1;p<=maxPages*5;p++){ if(window.__deadline && Date.now()>window.__deadline) break;
+        let arr; try{ const r=await fetch('/wp-json/wc/store/v1/products?per_page=100&page='+p); if(!r.ok){ if(p===1) fails.push('store api status '+r.status); break; } arr=await r.json(); }catch(e){ fails.push('store api p'+p+' '+e.message); break; }
+        if(!Array.isArray(arr)||!arr.length) break; pages++;
+        for(const x of arr){ const pr=x.prices||{}; const k=10**(pr.currency_minor_unit||0);
+          const p_=Math.round((+pr.price||0)/k), reg=Math.round((+pr.regular_price||0)/k);
+          if(!p_ || x.is_in_stock===false || x.is_purchasable===false) continue;
+          const cs=(x.categories||[]).map(c=>c.slug); const c0=cs[cs.length-1]||'ostalo';
+          if(cs.length && !cs.some(c=>T.test(c))) continue;                       // a tech article, by its categories
+          if(cs.some(c=>!notExcluded('/'+c,ex))) continue;
+          const n=new DOMParser().parseFromString(x.name||'','text/html').body.textContent.trim().replace(/\s+/g,' ');
+          const u=(x.permalink||'').split('?')[0]; if(!u||!n) continue;
+          items[u]={n,u,p:p_,o:reg>p_?reg:null,cat:c0,cp:'/'+c0,im:(x.images&&x.images[0]&&x.images[0].src)||''}; cnt['/'+c0]=(cnt['/'+c0]||0)+1; }
+        if(arr.length<100) break; await sleep(400); }
+      const disc=Object.values(items).filter(x=>x.o && x.o>x.p);
+      await lowsWithCache(disc, known, /Najni[žz]a (?:web )?cena u (?:prethodnih|poslednjih) 30 dana\s*:?\s*([\d.]+)/i);
+      return {items:Object.values(items), fails, cats:Object.keys(cnt).length, cnt, allCats:Object.keys(cnt)}; }""", [max_pages, list(exclude), known or {}, WOO_TECH])
+    res["items"] = [x for x in res["items"] if not re.match(r"(?i)\s*(ime proizvoda|test proizvod)", x.get("n") or "")]
+    log(f"{store} full (WooCommerce API): {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
+    return [dict(store=store, **x) for x in res["items"]], [f"{store} {f}" for f in res["fails"]], _catinfo(res)
+
 def _full_generic(br, store, home, log, max_pages, exclude, known, conc, cats, max_cats):
     max_pages = PAGES or max_pages
     br.go(home)
+    if store.split(" @ ")[0] in WOO_API: return _full_woo(br, store, log, max_pages, exclude, known)
+    if store.split(" @ ")[0] in MP_SHOPS: br.page.wait_for_timeout(1500); return _full_mp(br, store, log, max_pages, exclude, known)
     br.page.evaluate(GEN_JS)
     res = _run(br, r"""async ([maxPages,ex,known,conc,given,maxCats])=>{
       const fails=[]; let cats=given&&given.length?given:await gCats();
