@@ -28,19 +28,51 @@ def _history(db_path, days=120):
     return h.series(days), h.meta()
 
 # ---------------------------------------------------------------- the same product in different shops
-CODE_JUNK = re.compile(r"^(\d+(GB|TB|MB|MAH|W|WH|L|BTU|KG|HZ|MHZ|GHZ|MM|CM|V|PA|K|MP|INCH|RPM|DB)|\d+GB\d+(GB|TB)?|\d+(GB|TB)?\d+(GB|TB)|\d+X\d+|(I[3579]|U[579]|R[3579]|C[357])\d+[A-Z]*|\d+|DDR\d.*|USB\d.*|WIFI\d*|PCIE\d*|RTX\d+|GTX\d+|RX\d+)$")
+CODE_JUNK = re.compile(r"^(\d+(GB|TB|MB|MAH|W|WH|L|BTU|KG|HZ|MHZ|GHZ|MM|CM|V|PA|K|MP|INCH|RPM|DB)|\d+GB\d+(GB|TB)?|\d+(GB|TB)?\d+(GB|TB)|\d+X\d+|(I[3579]|U[579]|R[3579]|C[357])\d+[A-Z]*|\d+|DDR\d.*|USB\d.*|WIFI\d*|PCIE\d*|RTX\d+.*|GTX\d+.*|RX\d+.*"
+    # spec words that look like model codes (Dec 2026 check on the live data: "600X600DPI" chained every HP laser printer together)
+    r"|WIN\d+.*|W1[01][A-Z]*|(AC|AX|BE|N)\d{3,4}|LGA\d+|CLASS\d+|GEN\d.*|HDR\d+|DVB.*|\d+(X\d+)+[A-Z]*|I[3579]N\d+|INSTA360"
+    r"|RJ\d+|GU\d+|\dIN1|IP\d\d[A-Z]?|CL\d\d|S1\d{3}|[XBHZA]\d{3}[A-Z]{0,2}|RS\d{3}|\dRX\d+|PD\d+W|8P8C|LR\d+|RG\d+|GT\d{3,4}|\d+U\d)$")
 GENERIC = set("""LAPTOP NB NOTEBOOK SBS FRIZIDER FRIŽIDER KOMBINOVANI MASINA MAŠINA ZA PRANJE SUSENJE SUŠENJE SUDOVA VESA VEŠA TELEVIZOR TV SMART LED QLED OLED
 MOBILNI TELEFON TABLET MONITOR GAMING GEJMING BEZICNI BEŽIČNI BEZICNE BEŽIČNE ZICNI ŽIČNI USISIVAC USISIVAČ ROBOT STAPNI ŠTAPNI APARAT KAFU ESPRESSO MIKSER UGRADNA UGRADNI
 RERNA PLOCA PLOČA SPORET ŠPORET KLIMA UREDJAJ UREĐAJ INVERTER BOJLER SLUSALICE SLUŠALICE ZVUCNIK ZVUČNIK B-ROBA BROBA KUCISTE KUĆIŠTE STAMPAC ŠTAMPAČ RACUNAR RAČUNAR
 DESKTOP PC ALL-IN-ONE AIO SET PAMETNI SAT NOVO NOVI NOVA REFURBISHED OUTLET MIKROTALASNA FRITEZA BLENDER PEGLA PARNA GREJALICA RADIJATOR PRECISCIVAC PREČIŠĆIVAČ
 VAZDUHA ODVLAZIVAC ODVLAŽIVAČ KAMERA AKCIONA DRON KONZOLA IGRA SSD HDD MIS MIŠ TASTATURA PROJEKTOR SOUNDBAR ZAMRZIVAC ZAMRZIVAČ VINSKA VITRINA NAPA SUDOMASINA SUDOMAŠINA
-KAFE APARATI DUAL INCH""".split())
+KAFE APARATI DUAL INCH MFP MF LASERSKI MULTIFUNKCIJSKI MULTIFUNKCIONALNI PRINTER BLUETOOTH TWS AUTO RADIO TONER LASER KERTRIDZ KERTRIDŽ
+INK CARTRIDGE""".split())
 def _brand(n):
     for t in re.findall(r"[A-Za-zČĆŽŠĐčćžšđ0-9-]+", n)[:4]:
         u = t.upper()
         if u in GENERIC or re.search(r"\d", u) or len(u) < 2: continue
         return u
     return ""
+def _brands(names):
+    """Brand words, learned from the data: the first non-generic word of at least 3 articles in at least 2 shops."""
+    cnt, shops = {}, {}
+    for n, st in names:
+        b = _brand(n)
+        if b: cnt[b] = cnt.get(b, 0) + 1; shops.setdefault(b, set()).add(st)
+    return {b for b in cnt if cnt[b] >= 3 and len(shops[b]) >= 2 and b not in GENERIC}
+def _brand2(n, BR):
+    """The article's brand: the first known brand word among its first six words ("MFP HP LaserJet …" → HP); a brand glued to
+    the series name counts too ("HPLaserJet" → HP). "" when none is found (then brands never block a match)."""
+    for t in re.findall(r"[A-Za-zČĆŽŠĐčćžšđ0-9-]+", n)[:6]:
+        u = t.upper()
+        if u in GENERIC: continue
+        if u in BR: return u
+        for L in range(2, 7):
+            if len(u) - L < 5: break
+            if u[:L] in BR: return u[:L]
+    return ""
+def _shorts(n):    # short model codes (4–5 characters, a letter and 2+ digits): M141A, CH690, V218 …
+    out = set()
+    for t in re.findall(r"[A-Za-z0-9][A-Za-z0-9\-]*", n):
+        c = re.sub(r"[^A-Za-z0-9]", "", t).upper()
+        if 4 <= len(c) <= 5 and re.search(r"[A-Z]", c) and len(re.findall(r"\d", c)) >= 2 and not CODE_JUNK.match(c) \
+                and not re.match(r"^\d+[A-Z]{1,4}$", c): out.add(c)
+    return out
+PLATFORM = re.compile(r"\b(PS4|PS5|XBOX ONE|XBOX SERIES|XBOX|NINTENDO SWITCH 2|SWITCH 2|NINTENDO SWITCH|SWITCH|NSW)\b", re.I)
+def _platform(n):
+    m = PLATFORM.search(n); return m.group(1).upper() if m else ""
 def _codes(n):     # model codes: letters + digits, at least 6 characters; "/" separates (i7/16/512GB/5060 is four specs, not a code)
     out = set()
     for t in re.findall(r"[A-Za-z0-9][A-Za-z0-9\-.+]*", n):
@@ -52,7 +84,9 @@ def _codes(n):     # model codes: letters + digits, at least 6 characters; "/" s
 def match_groups(allit):
     """Group listings that are the same product: same model code (or one code = the other plus a short region/colour suffix,
     QE55Q80DATXXH ~ QE55Q80DAT), and no conflicting brand. Returns (group id per item, 0 = no match; cheapest offer at another shop)."""
-    codes = [_codes(a["name"]) for a in allit]; brands = [_brand(a["name"]) for a in allit]
+    codes = [_codes(a["name"]) for a in allit]
+    BR = _brands([(a["name"], a["store"]) for a in allit])
+    brands = [_brand2(a["name"], BR) for a in allit]
     full, pref = {}, {}
     for i, cs in enumerate(codes):
         for c in cs:
@@ -73,6 +107,32 @@ def match_groups(allit):
                 if brands[i] and brands[j] and brands[i] != brands[j]: continue
                 a, b = find(i), find(j)
                 if a != b: par[a] = b
+    # short codes (M141a, CH690 …): only together with the same brand, a similar price (within 1.5×) and no other code that
+    # disagrees; only articles with exactly ONE short code (toner lists "M111a/M141a" are compatibility lists, not models), only codes
+    # that at most 4 brands use (B760, H610M … are chipsets), never across game platforms (PS4 vs PS5 edition of a game)
+    shorts = [_shorts(a["name"]) for a in allit]
+    sbr = {}
+    for i, sc in enumerate(shorts):
+        if len(sc) == 1:
+            for c in sc: sbr.setdefault(c, set()).add(brands[i])
+    bucket = {}
+    for i, sc in enumerate(shorts):
+        if not brands[i] or len(sc) != 1 or any(len(sbr[c]) > 4 for c in sc): continue
+        for c in sc: bucket.setdefault((brands[i], c), []).append(i)
+    plat = {}
+    for a in bucket.values():
+        if len(a) < 2 or len(a) > 25: continue
+        for x in range(len(a)):
+            for y in range(x + 1, len(a)):
+                i, j = a[x], a[y]
+                pi, pj = allit[i]["p"] or 0, allit[j]["p"] or 0
+                if max(pi, pj) > 1.5 * max(1, min(pi, pj)): continue
+                if codes[i] and codes[j] and not (codes[i] & codes[j]): continue
+                if i not in plat: plat[i] = _platform(allit[i]["name"])
+                if j not in plat: plat[j] = _platform(allit[j]["name"])
+                if plat[i] != plat[j]: continue
+                ri, rj = find(i), find(j)
+                if ri != rj: par[ri] = rj
     roots = [find(i) for i in range(len(allit))]
     size = {}
     for r in roots: size[r] = size.get(r, 0) + 1
