@@ -611,7 +611,7 @@ def main():
     ap.add_argument("--no-pametno", action="store_true")
     ap.add_argument("--dry-run", action="store_true", help="don't write the online database")
     ap.add_argument("--show", action="store_true", help="show the browser window")
-    ap.add_argument("--only", help="crawl one store, a comma list of stores, or a group of small shops (small1…small4 – see catalog.GEN_GROUPS) (gigatron|winwin|bigbang|ananas|pcpractic|eurotehna|tehnomedia|inelektronik|jakov|istyle|shoppster|emmezeta|uspon|laptopcentar|gstore) or 'pametno', then stop")
+    ap.add_argument("--only", help="crawl one store, a comma list of stores, or a group of small shops (small1…small6 – see catalog.GEN_GROUPS) (gigatron|winwin|bigbang|ananas|pcpractic|eurotehna|tehnomedia|inelektronik|jakov|istyle|shoppster|emmezeta|uspon|laptopcentar|gstore) or 'pametno', then stop")
     ap.add_argument("--light", action="store_true", help="light intraday crawl: first pages of every category, no product pages")
     ap.add_argument("--combine", nargs="+", help="folders with the parallel jobs' results to merge and analyse")
     ap.add_argument("--refresh", action="store_true", help="intraday update: merge light crawls into the morning catalogue; website + history")

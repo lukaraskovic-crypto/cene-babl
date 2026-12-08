@@ -587,6 +587,11 @@ GEN_LIST = {
     "Tehnopolis": ("tehnopolis", "https://www.tehnopolis.rs"), "Magnotron": ("magnotron", "https://www.magnotron.rs"),
     "BG Computers": ("bgcomputers", "https://www.bgcomputers.rs"), "Monitor": ("monitor", "https://www.monitor.rs"),
     "VIP House": ("viphouse", "https://www.viphouse.rs"), "Tempo Tehnika": ("tempotehnika", "https://www.tempo-tehnika.rs"),
+    # shops eponuda.com lists that we lacked; checked from GitHub's servers on 8 Dec 2026 (test_crawl candidates, run #6)
+    "eKupi": ("ekupi", "https://www.ekupi.rs"), "ShopToGo": ("shoptogo", "https://www.shoptogo.rs"), "Nitom": ("nitom", "https://www.nitom.rs"),
+    "IT Shop": ("itshop", "https://www.itshop.rs"), "Cool Shop": ("coolshop", "https://www.coolshop.rs"),
+    "Mattiva": ("mattiva", "https://www.mattiva.rs"), "Exceed": ("exceed", "https://www.exceed.rs"), "DS Market": ("dsmarket", "https://www.dsmarket.rs"),
+    "Uforce": ("uforce", "https://www.uforce.rs"), "Desk": ("desk", "https://www.desk.rs"),
 }
 GEN_KEYS = {k: name for name, (k, _) in GEN_LIST.items()}
 # the small shops are crawled 5 per GitHub job (fewer jobs = less queueing behind GitHub's ~20 parallel jobs and fewer browser installs)
@@ -618,6 +623,7 @@ def _full_generic(br, store, home, log, max_pages, exclude, known, conc, cats, m
       const disc=Object.values(items).filter(x=>x.o && x.o>x.p);
       await lowsWithCache(disc, known, /Najni[žz]a (?:web )?cena u (?:prethodnih|poslednjih) 30 dana\s*:?\s*([\d.]+)/i);
       return {items:Object.values(items), fails:fails.slice(0,20), cats:cats.length, cnt, allCats:cats}; }""", [max_pages, list(exclude), known or {}, conc, cats or [], max_cats])
+    res["items"] = [x for x in res["items"] if not re.match(r"(?i)\s*(ime proizvoda|test proizvod)", x.get("n") or "")]   # shop template placeholders
     log(f"{store} full: {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
     return [dict(store=store, **x) for x in res["items"]], [f"{store} {f}" for f in res["fails"]], _catinfo(res)
 
