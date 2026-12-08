@@ -7,6 +7,22 @@ import bf_watch, catalog
 from bf_watch import Browser, log
 
 key = sys.argv[1]; light = "--light" in sys.argv
+# shops eponuda.com lists for tech that we don't crawl yet (Dec 2026); a few possible addresses each, the first that works wins
+CAND = {"Kliklak": ["https://www.kliklak.rs"], "Lirs": ["https://www.lirs.rs"], "Stamteh": ["https://www.stamteh.rs"], "eKupi": ["https://www.ekupi.rs"],
+        "ShopToGo": ["https://www.shoptogo.rs", "https://shoptogo.rs"], "eHome": ["https://www.ehome.rs", "https://ehome.rs"],
+        "Metalac Market": ["https://www.metalacmarket.rs", "https://metalac-market.rs", "https://www.metalac.com"], "Nitom": ["https://www.nitom.rs"],
+        "Imikom": ["https://www.imikom.rs", "https://imikom.com"], "Elektroterm": ["https://www.elektroterm.rs", "https://elektroterm.co.rs"],
+        "Shopnet": ["https://www.shopnet.rs"], "IT Shop": ["https://www.itshop.rs", "https://itshop.co.rs"], "Cool Shop": ["https://www.coolshop.rs"],
+        "Mattiva": ["https://www.mattiva.rs"], "Superfon": ["https://www.superfon.rs"], "Exceed": ["https://www.exceed.rs"], "Laptop.rs": ["https://www.laptop.rs"],
+        "DS Market": ["https://www.dsmarket.rs", "https://dsmarket.co.rs"], "Infograf": ["https://www.infograf.rs"], "VIP Virtikom": ["https://www.vipvirtikom.rs", "https://www.virtikom.rs"],
+        "Uforce": ["https://www.uforce.rs"], "Skycomit": ["https://www.skycomit.rs"], "Desk": ["https://www.desk.rs"], "Dijaspora Shop": ["https://www.dijaspora.shop", "https://dijasporashop.rs"],
+        "Shoppingspot": ["https://www.shoppingspot.rs"], "Voltio": ["https://www.voltio.rs"], "Euroline": ["https://www.euroline.rs"], "Interelektronik": ["https://www.interelektronik.rs"],
+        "Practic Shop": ["https://www.practicshop.rs", "https://practic.rs"]}
+if key == "candidates":
+    catalog.GEN_LIST = {}
+    for name, homes in CAND.items():
+        for h in homes: catalog.GEN_LIST[f"{name} @ {h.split('//')[1]}"] = (name.lower().replace(" ", "").replace(".", ""), h)
+    key = "generic"
 if key == "generic":      # every shop of catalog.GEN_LIST, 2 pages per category, one table
     catalog.LIGHT = True; catalog.PAGES = 2; catalog.FULL_MINUTES = 4; catalog.LOW_MIN = 3000
     rows = []
