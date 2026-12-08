@@ -9,11 +9,11 @@ jobs:
   test:
     name: test ${{ matrix.store }}
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 170
     strategy:
       fail-fast: false
       matrix:
-        store: [generic]
+        store: [candidates]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
