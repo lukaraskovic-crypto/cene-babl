@@ -39,19 +39,28 @@ SOURCES = [
     dict(id="hr", zone="reg", cc="HR", site="jeftinije.hr", kind="cnj", base="https://www.jeftinije.hr", search="/Trazenje/Proizvodi?q=", cur="EUR", ship=15),
     dict(id="si", zone="reg", cc="SI", site="ceneje.si", kind="cnj", base="https://www.ceneje.si", search="/Iskanje/Izdelki?q=", cur="EUR", ship=15),
     dict(id="ba", zone="reg", cc="BA", site="idealno.ba", kind="cnj", base="https://www.idealno.ba", search="/Trazenje/Proizvodi?q=", cur="BAM", ship=15),
-    dict(id="me", zone="reg", cc="ME", site="tehnomax.me", kind="ld", base="https://www.tehnomax.me",
-         search="/index.php?mod=catalog&op=thm_search&search_type=&submited=1&keywords=", cur="EUR", ship=15),
+    # tehnomax.me (Montenegro) was tested and works, but its robots.txt disallows exactly its search address – left out.
     dict(id="mk", zone="reg", cc="MK", site="anhoch.com", kind="render", base="https://www.anhoch.com", search="/products?query=", cur="MKD", ship=15),
-    dict(id="hu", zone="glob", cc="HU", site="arukereso.hu", kind="hrk", base="https://www.arukereso.hu", search="/CategorySearch.php?st=", cur="HUF", ship=20),
-    dict(id="ro", zone="glob", cc="RO", site="compari.ro", kind="hrk", base="https://www.compari.ro", search="/CategorySearch.php?st=", cur="RON", ship=20),
-    dict(id="bg", zone="glob", cc="BG", site="pazaruvaj.com", kind="hrk", base="https://www.pazaruvaj.com", search="/CategorySearch.php?st=", cur="EUR", ship=20),
+    dict(id="bgt", zone="reg", cc="BG", site="technomarket.bg", kind="shop", base="https://www.technomarket.bg", search="/search?query={q}", cur="EUR", ship=15),
+    dict(id="gr", zone="reg", cc="GR", site="skroutz.gr", kind="shop", base="https://www.skroutz.gr", search="/search?keyphrase={q}", cur="EUR", ship=20),
+    # Heureka platform: these answer automated requests with a bot check today, so the job notices and skips them (kept in case that changes)
+    dict(id="hu", zone="reg", cc="HU", site="arukereso.hu", kind="hrk", base="https://www.arukereso.hu", search="/CategorySearch.php?st=", cur="HUF", ship=20),
+    dict(id="ro", zone="reg", cc="RO", site="compari.ro", kind="hrk", base="https://www.compari.ro", search="/CategorySearch.php?st=", cur="RON", ship=20),
+    dict(id="bg", zone="reg", cc="BG", site="pazaruvaj.com", kind="hrk", base="https://www.pazaruvaj.com", search="/CategorySearch.php?st=", cur="EUR", ship=20),
+    # elsewhere in Europe
+    dict(id="de", zone="glob", cc="DE", site="alternate.de", kind="shop", base="https://www.alternate.de", search="/listing.xhtml?q={q}", cur="EUR", ship=25),
+    dict(id="at", zone="glob", cc="AT", site="e-tec.at", kind="shop", base="https://www.e-tec.at", search="/q/?q={q}", cur="EUR", ship=25),
 ]
+# Tested Dec 2026 and left out: geizhals.de/.at (403 to automated requests), heureka.cz/.sk, euronics.it, mindfactory.de (bot checks),
+# neptun.mk/.al/ks, public.gr, flanco.ro, megekko.nl, notebooksbilliger.de (results drawn by their own scripts), proshop.de (no
+# machine-readable price); robots.txt disallows search on alza, pricespy, ceneo, galaxus, caseking, conrad, coolblue, currys, links.hr,
+# ekupi.hr, gjirafa50, altex, plaisio, e-shop.gr, czc, morele, mediaexpert, euro.com.pl, kotsovolos, technopolis.bg, mediamarkt.hu.
 EBAY_MARKETS = [("EBAY_DE", "ebay.de"), ("EBAY_IT", "ebay.it"), ("EBAY_US", "ebay.com")]
 SRC = {s["id"]: s for s in SOURCES}
 SRC.update({m.lower(): dict(id=m.lower(), zone="web", cc="", site=d, kind="ebay", ship=25) for m, d in EBAY_MARKETS})
-COUNTRY = {"sr": {"HR": "Hrvatska", "SI": "Slovenija", "BA": "Bosna i Hercegovina", "ME": "Crna Gora", "MK": "Severna Makedonija",
+COUNTRY = {"sr": {"HR": "Hrvatska", "SI": "Slovenija", "BA": "Bosna i Hercegovina", "ME": "Crna Gora", "MK": "Severna Makedonija", "GR": "Grčka", "AT": "Austrija",
                   "HU": "Mađarska", "RO": "Rumunija", "BG": "Bugarska", "DE": "Nemačka", "IT": "Italija", "US": "SAD", "GB": "V. Britanija", "CN": "Kina"},
-           "en": {"HR": "Croatia", "SI": "Slovenia", "BA": "Bosnia and Herzegovina", "ME": "Montenegro", "MK": "North Macedonia",
+           "en": {"HR": "Croatia", "SI": "Slovenia", "BA": "Bosnia and Herzegovina", "ME": "Montenegro", "MK": "North Macedonia", "GR": "Greece", "AT": "Austria",
                   "HU": "Hungary", "RO": "Romania", "BG": "Bulgaria", "DE": "Germany", "IT": "Italy", "US": "USA", "GB": "UK", "CN": "China"}}
 # EUR per unit of foreign currency is fetched from the ECB (frankfurter.app) in the job; these are only fallbacks
 FX_FALLBACK = {"EUR": 1.0, "BAM": 1.95583, "BGN": 1.95583, "HUF": 395.0, "RON": 5.05, "MKD": 61.5, "USD": 1.10, "GBP": 0.85, "CZK": 25.0, "PLN": 4.25}
@@ -105,7 +114,7 @@ const num=v=>{ if(v==null) return null; const s=String(v).replace(/\s/g,''); con
 # Ceneje platform (jeftinije.hr, ceneje.si, idealno.ba): search → product page; the product's JSON-LD lists every shop's offer
 JS_CNJ = JS_MATCH + r"""
 async ([q, code, search]) => {
- const s=await get(search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR'};
+ const s=await get(search.includes('{q}')?search.replace('{q}',encodeURIComponent(q)):search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR'};
  const d=parse(s.t); const cands=[...d.querySelectorAll('a[href*="/Proizvod/"],a[href*="/Izdelek/"]')].map(a=>{ return {u:a.href.split('#')[0],t:(a.textContent||'')+' '+(a.getAttribute('title')||'')}; });
  const hits=pick(cands,code);
  if(!hits.length) return {e:'NONE'};
@@ -120,7 +129,7 @@ async ([q, code, search]) => {
 # A shop with a JSON-LD ItemList search page and a JSON-LD Product page (tehnomax.me)
 JS_LD = JS_MATCH + r"""
 async ([q, code, search]) => {
- const s=await get(search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR'};
+ const s=await get(search.includes('{q}')?search.replace('{q}',encodeURIComponent(q)):search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR'};
  const d=parse(s.t); const il=lds(d).find(o=>o['@type']==='ItemList'); const urls=il?(il.itemListElement||[]).map(x=>x.url||(x.item||{}).url).filter(Boolean):[];
  const hits=urls.filter(u=>has(decodeURIComponent(u.split('/').pop()).replace(/[-_.]/g,' '),code)).slice(0,2);
  if(!hits.length) return {e:'NONE'};
@@ -151,7 +160,7 @@ async ([code]) => {
 # Heureka platform (arukereso.hu, compari.ro, pazaruvaj.com): search (often straight to the product) → schema.org Offer microdata
 JS_HRK = JS_MATCH + r"""
 async ([q, code, search]) => {
- const s=await get(search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR'};
+ const s=await get(search.includes('{q}')?search.replace('{q}',encodeURIComponent(q)):search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR'};
  const read=(d,u)=>{ const offs=[...d.querySelectorAll('[itemprop="offers"]')].map(o=>{ const pe=o.querySelector('[itemprop="price"]'); const ce=o.querySelector('[itemprop="priceCurrency"]');
      const shop=((o.querySelector('[itemprop="seller"] [itemprop="name"]')||{}).content||(o.querySelector('img[alt]')||{}).alt||'').trim();
      return {p:num(pe&&(pe.getAttribute('content')||pe.textContent)), c:ce&&(ce.getAttribute('content')||ce.textContent), s:shop}; }).filter(o=>o.p);
@@ -164,7 +173,33 @@ async ([q, code, search]) => {
  for(const h of hits){ await sleep(4000+Math.random()*3000); const p=await get(h.u); if(p.blocked) return {e:'BLOCK'}; if(!p.t) continue; r=read(parse(p.t),h.u); if(r) return r; }
  return {e:'NONE'}; }
 """
-JS = {"cnj": JS_CNJ, "ld": JS_LD, "hrk": JS_HRK}
+
+# Generic shop: a search page served as HTML ("{q}" in the template) → product links whose text or address carries the code
+# (or a JSON-LD ItemList) → the product page's JSON-LD Product (price, currency, sku), else product:price meta / itemprop=price.
+# A search that jumps straight to the product page is read directly.
+JS_SHOP = JS_MATCH + r"""
+async ([q, code, search]) => {
+ const prodOf=(d,u)=>{ const pr=lds(d).find(o=>/Product/.test([].concat(o['@type']||[]).join(' ')))||{};
+   const h1=((d.querySelector('h1')||{}).textContent||'').replace(/\s+/g,' ').trim(); const name=pr.name||h1;
+   if(!has(name+' '+(pr.sku||'')+' '+(pr.mpn||'')+' '+(pr.model||''),code)) return null;
+   let of=pr.offers||{}; if(Array.isArray(of)) of=of.slice().sort((a,b)=>(num(a.price)||9e15)-(num(b.price)||9e15))[0]||{};
+   if(/OutOfStock|Discontinued|SoldOut/i.test(of.availability||'')) return null;
+   let pp=num(of.price||of.lowPrice||(of.priceSpecification||{}).price), cur=of.priceCurrency||(of.priceSpecification||{}).priceCurrency;
+   if(!pp){ const m=n=>(d.querySelector(`meta[property="${n}"]`)||{}).content; pp=num(m('product:price:amount')); cur=cur||m('product:price:currency'); }
+   if(!pp){ const ip=d.querySelector('[itemprop=price]'); pp=num(ip&&(ip.getAttribute('content')||ip.textContent)); cur=cur||((d.querySelector('[itemprop=priceCurrency]')||{}).content); }
+   return pp?{t:String(name).slice(0,160), u, p:pp, c:cur||'', shop:'', n:+of.offerCount||1}:null; };
+ const s=await get(search.replace('{q}',encodeURIComponent(q))); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR'};
+ const d=parse(s.t); const direct=prodOf(d,s.url); if(direct) return direct;
+ const il=lds(d).find(o=>o['@type']==='ItemList'); const fil=il?(il.itemListElement||[]).map(x=>({u:x.url||(x.item||{}).url||'',t:(x.name||(x.item||{}).name||'')})):[];
+ const seg=u=>{ try{ return decodeURIComponent(new URL(u,location.href).pathname.split('/').filter(Boolean).pop()||'').replace(/[-_.]/g,' '); }catch(e){ return ''; } };
+ const cands=fil.concat([...d.querySelectorAll('a[href]')].map(a=>({u:a.href.split('#')[0],t:(a.textContent||'')+' '+(a.getAttribute('title')||'')})))
+   .filter(c=>{ try{ return new URL(c.u,location.href).origin===location.origin; }catch(e){ return false; } }).map(c=>({u:c.u,t:c.t+' '+seg(c.u)}));
+ const hits=pick(cands,code); if(!hits.length) return {e:'NONE'};
+ for(const h of hits){ await sleep(4000+Math.random()*3000); const p=await get(h.u); if(p.blocked) return {e:'BLOCK'}; if(!p.t) continue; const r=prodOf(parse(p.t),h.u); if(r) return r; }
+ return {e:'NONE'}; }
+"""
+
+JS = {"cnj": JS_CNJ, "ld": JS_LD, "hrk": JS_HRK, "shop": JS_SHOP}
 
 
 # ------------------------------------------------------------------ terms: which codes to look up (written by the site build)
@@ -415,11 +450,11 @@ def site_build(site, allit, groups, log_=print):
 
 
 # ------------------------------------------------------------------ the block on the product pages (seo.py)
-TXT = {"sr": dict(h="Cena u regionu i svetu", reg="Region", glob="Drugde u Evropi", web="Online", best="Najjeftinije van Srbije",
+TXT = {"sr": dict(h="Cena u regionu i svetu", reg="Region", glob="Ostatak Evrope", web="Online", best="Najjeftinije van Srbije",
                   land="sa dostavom, carinom i PDV-om oko", ruke="Ruke u vis! Ovaj proizvod je napolju bar {p} jeftiniji i sa carinom.",
                   note="Procena uvoza: cena + dostava + 10 % carine (preko 50 €) + 20 % PDV + troškovi pošte. Strani PDV nije odbijen, pa je procena opreznija.",
                   shop="prodavnica"),
-       "en": dict(h="Price in the region and abroad", reg="Region", glob="Elsewhere in Europe", web="Online", best="Cheapest outside Serbia",
+       "en": dict(h="Price in the region and abroad", reg="Region", glob="Rest of Europe", web="Online", best="Cheapest outside Serbia",
                   land="delivered with duty and VAT about", ruke="Hands up! Even with customs this product is at least {p} cheaper abroad.",
                   note="Import estimate: price + delivery + 10% customs duty (over €50) + 20% VAT + post office fees. Foreign VAT is not deducted, so the estimate is cautious.",
                   shop="shop")}

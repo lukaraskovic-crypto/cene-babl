@@ -48,3 +48,17 @@ def test_site_build(tmp_path, monkeypatch):
     assert terms[0]["k"] == "QE55Q60DATXXH" and all(t["k"] != "" for t in terms)
     html = ab.section_html(tmp_path / "site", ["SAMSUNG QE55Q60DATXXH QLED"], "sr")
     assert "Hrvatska" in html and "jeftinije.hr" in html
+
+def test_browser_readers_compile():
+    """Every in-page reader is valid JavaScript (a syntax error would silently return nothing from that site)."""
+    if not shutil.which("node"): return
+    for k, js in list(ab.JS.items()) + [("render", ab.JS_RENDER)]:
+        head, tail = js.strip().rsplit("async (", 1)
+        r = subprocess.run(["node", "-e", "(()=>{" + head + "return async (" + tail + "})();"], capture_output=True, text=True)
+        assert r.returncode == 0, f"{k}: {r.stderr[:300]}"
+
+def test_sources_are_complete():
+    for s in ab.SOURCES:
+        assert s["zone"] in ("reg", "glob", "web") and s["kind"] in ab.JS or s["kind"] == "render", s["id"]
+        assert s["cc"] in ab.COUNTRY["sr"] and s["cc"] in ab.COUNTRY["en"], s["id"]
+        assert "tehnomax" not in s["site"]          # its robots.txt disallows the search we would use
