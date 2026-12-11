@@ -47,10 +47,19 @@ SOURCES = [
     dict(id="hu", zone="reg", cc="HU", site="arukereso.hu", kind="hrk", base="https://www.arukereso.hu", search="/CategorySearch.php?st=", cur="HUF", ship=20),
     dict(id="ro", zone="reg", cc="RO", site="compari.ro", kind="hrk", base="https://www.compari.ro", search="/CategorySearch.php?st=", cur="RON", ship=20),
     dict(id="bg", zone="reg", cc="BG", site="pazaruvaj.com", kind="hrk", base="https://www.pazaruvaj.com", search="/CategorySearch.php?st=", cur="EUR", ship=20),
+    # Albania: shpresa.al lists prices in lek but rarely the manufacturer code, so it matches only products whose names carry it
+    dict(id="al", zone="reg", cc="AL", site="shpresa.al", kind="shop", base="https://shpresa.al", search="/?s={q}&post_type=product", cur="ALL", ship=15),
     # elsewhere in Europe
     dict(id="de", zone="glob", cc="DE", site="alternate.de", kind="shop", base="https://www.alternate.de", search="/listing.xhtml?q={q}", cur="EUR", ship=25),
+    dict(id="dmm", zone="glob", cc="DE", site="mediamarkt.de", kind="shop", base="https://www.mediamarkt.de", search="/de/search.html?query={q}", cur="EUR", ship=25),
     dict(id="at", zone="glob", cc="AT", site="e-tec.at", kind="shop", base="https://www.e-tec.at", search="/q/?q={q}", cur="EUR", ship=25),
+    dict(id="ath", zone="glob", cc="AT", site="hartlauer.at", kind="shop", base="https://www.hartlauer.at", search="/search/?q={q}", cur="EUR", ship=25),
+    dict(id="ch", zone="glob", cc="CH", site="brack.ch", kind="shop", base="https://www.brack.ch", search="/search?query={q}", cur="CHF", ship=30),
 ]
+# Also left out (Dec 2026): toppreise.ch (bot check page), pccomponentes.com (Cloudflare check), coolmod.com (refuses in-page requests),
+# fnac.com (403 / maintenance), pcstore.al (empty search); robots.txt disallows search on mediamarkt.es/.at/.ch, saturn.de, digitec,
+# interdiscount, fust, darty, boulanger, ldlc, cdiscount, materiel.net, rueducommerce, electrodepot, but, conforama, grosbill, cybertek,
+# son-video, ledenicheur, el corte ingles, fnac.es, pcbox, globe.al, foleja.
 # Tested Dec 2026 and left out: geizhals.de/.at (403 to automated requests), heureka.cz/.sk, euronics.it, mindfactory.de (bot checks),
 # neptun.mk/.al/ks, public.gr, flanco.ro, megekko.nl, notebooksbilliger.de (results drawn by their own scripts), proshop.de (no
 # machine-readable price); robots.txt disallows search on alza, pricespy, ceneo, galaxus, caseking, conrad, coolblue, currys, links.hr,
@@ -58,12 +67,12 @@ SOURCES = [
 EBAY_MARKETS = [("EBAY_DE", "ebay.de"), ("EBAY_IT", "ebay.it"), ("EBAY_US", "ebay.com")]
 SRC = {s["id"]: s for s in SOURCES}
 SRC.update({m.lower(): dict(id=m.lower(), zone="web", cc="", site=d, kind="ebay", ship=25) for m, d in EBAY_MARKETS})
-COUNTRY = {"sr": {"HR": "Hrvatska", "SI": "Slovenija", "BA": "Bosna i Hercegovina", "ME": "Crna Gora", "MK": "Severna Makedonija", "GR": "Grčka", "AT": "Austrija",
+COUNTRY = {"sr": {"HR": "Hrvatska", "SI": "Slovenija", "BA": "Bosna i Hercegovina", "ME": "Crna Gora", "MK": "Severna Makedonija", "GR": "Grčka", "AT": "Austrija", "AL": "Albanija", "CH": "Švajcarska",
                   "HU": "Mađarska", "RO": "Rumunija", "BG": "Bugarska", "DE": "Nemačka", "IT": "Italija", "US": "SAD", "GB": "V. Britanija", "CN": "Kina"},
-           "en": {"HR": "Croatia", "SI": "Slovenia", "BA": "Bosnia and Herzegovina", "ME": "Montenegro", "MK": "North Macedonia", "GR": "Greece", "AT": "Austria",
+           "en": {"HR": "Croatia", "SI": "Slovenia", "BA": "Bosnia and Herzegovina", "ME": "Montenegro", "MK": "North Macedonia", "GR": "Greece", "AT": "Austria", "AL": "Albania", "CH": "Switzerland",
                   "HU": "Hungary", "RO": "Romania", "BG": "Bulgaria", "DE": "Germany", "IT": "Italy", "US": "USA", "GB": "UK", "CN": "China"}}
 # EUR per unit of foreign currency is fetched from the ECB (frankfurter.app) in the job; these are only fallbacks
-FX_FALLBACK = {"EUR": 1.0, "BAM": 1.95583, "BGN": 1.95583, "HUF": 395.0, "RON": 5.05, "MKD": 61.5, "USD": 1.10, "GBP": 0.85, "CZK": 25.0, "PLN": 4.25}
+FX_FALLBACK = {"EUR": 1.0, "BAM": 1.95583, "BGN": 1.95583, "HUF": 395.0, "RON": 5.05, "MKD": 61.5, "USD": 1.10, "GBP": 0.85, "CHF": 0.94, "ALL": 98.0, "CZK": 25.0, "PLN": 4.25}
 
 
 def log(*a): print(time.strftime("%H:%M:%S"), *a, flush=True)
@@ -106,7 +115,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const challenge=t=>/Just a moment|Performing security verification|cf-chl|Attention Required/i.test(t||'');
 async function get(u){ const r=await fetch(u,{credentials:'omit'}); const t=await r.text(); if(r.status===403||r.status===429||r.status===503||challenge(t.slice(0,3000))) return {blocked:r.status||1}; if(!r.ok) return {err:r.status}; return {t, url:r.url}; }
 const parse=t=>new DOMParser().parseFromString(t,'text/html');
-const lds=d=>[...d.querySelectorAll('script[type="application/ld+json"]')].map(s=>{ try{ return JSON.parse(s.textContent); }catch(e){ return null; } }).flatMap(o=>Array.isArray(o)?o:(o&&o['@graph'])?o['@graph']:[o]).filter(Boolean);
+const lds=d=>[...d.querySelectorAll('script[type="application/ld+json"]')].map(s=>{ try{ return JSON.parse(s.textContent); }catch(e){ return null; } }).flatMap(o=>Array.isArray(o)?o:(o&&o['@graph'])?o['@graph']:[o]).filter(Boolean).flatMap(o=>[o,o.object,o.mainEntity].filter(x=>x&&typeof x==='object'));   // MediaMarkt: Product inside a BuyAction
 const pick=(cs,code)=>{ const m=new Map(); for(const c of cs){ if(!c.u) continue; m.set(c.u,((m.get(c.u)||'')+' '+(c.t||'')).trim()); } return [...m].map(([u,t])=>({u,t})).filter(c=>has(c.t,code)).slice(0,2); };
 const num=v=>{ if(v==null) return null; const s=String(v).replace(/\s/g,''); const x=parseFloat(/,\d{1,2}$/.test(s)?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'')); return isFinite(x)&&x>0?x:null; };
 """
@@ -182,7 +191,9 @@ async ([q, code, search]) => {
  const prodOf=(d,u)=>{ const pr=lds(d).find(o=>/Product/.test([].concat(o['@type']||[]).join(' ')))||{};
    const h1=((d.querySelector('h1')||{}).textContent||'').replace(/\s+/g,' ').trim(); const name=pr.name||h1;
    if(!has(name+' '+(pr.sku||'')+' '+(pr.mpn||'')+' '+(pr.model||''),code)) return null;
-   let of=pr.offers||{}; if(Array.isArray(of)) of=of.slice().sort((a,b)=>(num(a.price)||9e15)-(num(b.price)||9e15))[0]||{};
+   let of=pr.offers;
+   if(!of&&Array.isArray(pr.hasVariant)){ const vs=pr.hasVariant.filter(v=>v&&v.offers); const v=vs.find(v=>has((v.name||'')+' '+(v.sku||'')+' '+(v.mpn||''),code))||(vs.length===1?vs[0]:null); of=v&&v.offers; }   // ProductGroup (Brack)
+   of=of||{}; if(Array.isArray(of)) of=of.slice().sort((a,b)=>(num(a.price)||9e15)-(num(b.price)||9e15))[0]||{};
    if(/OutOfStock|Discontinued|SoldOut/i.test(of.availability||'')) return null;
    let pp=num(of.price||of.lowPrice||(of.priceSpecification||{}).price), cur=of.priceCurrency||(of.priceSpecification||{}).priceCurrency;
    if(!pp){ const m=n=>(d.querySelector(`meta[property="${n}"]`)||{}).content; pp=num(m('product:price:amount')); cur=cur||m('product:price:currency'); }
@@ -194,7 +205,11 @@ async ([q, code, search]) => {
  const seg=u=>{ try{ return decodeURIComponent(new URL(u,location.href).pathname.split('/').filter(Boolean).pop()||'').replace(/[-_.]/g,' '); }catch(e){ return ''; } };
  const cands=fil.concat([...d.querySelectorAll('a[href]')].map(a=>({u:a.href.split('#')[0],t:(a.textContent||'')+' '+(a.getAttribute('title')||'')})))
    .filter(c=>{ try{ return new URL(c.u,location.href).origin===location.origin; }catch(e){ return false; } }).map(c=>({u:c.u,t:c.t+' '+seg(c.u)}));
- const hits=pick(cands,code); if(!hits.length) return {e:'NONE'};
+ let hits=pick(cands,code);
+ if(!hits.length){   // results embedded as page data (Next.js etc.): product addresses anywhere in the source whose last part carries the code
+   const raw=[...new Set([...s.t.matchAll(/["'](\/[A-Za-z0-9\-_.~%\/]{6,200})["']/g)].map(m=>m[1]))].filter(p=>!/\.(js|css|png|jpe?g|webp|svg|ico|woff2?)$/i.test(p));
+   hits=pick(raw.map(p=>({u:new URL(p,location.href).href,t:seg(p)})),code); }
+ if(!hits.length) return {e:'NONE'};
  for(const h of hits){ await sleep(4000+Math.random()*3000); const p=await get(h.u); if(p.blocked) return {e:'BLOCK'}; if(!p.t) continue; const r=prodOf(parse(p.t),h.u); if(r) return r; }
  return {e:'NONE'}; }
 """
@@ -269,6 +284,7 @@ def fx_rates():
             r.update({k: float(v) for k, v in json.loads(f.read())["rates"].items()})
     except Exception as e: log("fx: ECB rates unavailable, using fallbacks –", e)
     r["BAM"] = r["BGN"] = 1.95583
+    r.setdefault("ALL", float(CFG.get("fx_all", 98.0)))     # the ECB has no Albanian lek rate
     return r
 def to_eur(p, cur, fx):
     cur = (cur or "EUR").upper().replace("€", "EUR").replace("KM", "BAM").replace("FT", "HUF").replace("LEI", "RON")
