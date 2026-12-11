@@ -40,7 +40,7 @@ jobs:
       fail-fast: false
       matrix:
         store: [gigatron, winwin, bigbang, ananas, pcpractic, eurotehna, tehnomedia, inelektronik, jakov, istyle, shoppster, emmezeta, uspon, laptopcentar, gstore,
-                small1, small2, small3, small4, small5, small6, pametno]   # small1…6 = 5 small shops each (catalog.GEN_GROUPS)   # Tehnomanija, DOTmarket, Bazzar, Dr Techno, CT Shop: Cloudflare blocks GitHub's servers – removed
+                small1, small2, small3, small4, small5, small6, pametno, abroad]   # abroad = the same products in the region and online (abroad.py)   # small1…6 = 5 small shops each (catalog.GEN_GROUPS)   # Tehnomanija, DOTmarket, Bazzar, Dr Techno, CT Shop: Cloudflare blocks GitHub's servers – removed
     steps:
       - uses: actions/checkout@v7
       - name: Decide
@@ -51,6 +51,7 @@ jobs:
           if [ "${{ matrix.store }}" = "pametno" ]; then
             if [ "$MODE" != "full" ] || [ "${{ inputs.no_pametno }}" = "true" ]; then RUN=no; fi
           fi
+          if [ "${{ matrix.store }}" = "abroad" ] && [ "$MODE" != "full" ]; then RUN=no; fi
           echo "run=$RUN" >> $GITHUB_OUTPUT; echo "mode=$MODE run=$RUN"
       - uses: actions/setup-python@v7
         if: steps.go.outputs.run == 'yes'
@@ -69,6 +70,7 @@ jobs:
         run: mkdir -p state && cp -n seed/state/* state/ 2>/dev/null || true
       - name: Crawl
         if: steps.go.outputs.run == 'yes'
+        env: { EBAY_CLIENT_ID: "${{ secrets.EBAY_CLIENT_ID }}", EBAY_CLIENT_SECRET: "${{ secrets.EBAY_CLIENT_SECRET }}" }   # used by the abroad job only, when set
         run: |
           set -o pipefail   # keep the crawl's own exit code through tee
           LIGHT=""; if [ "$MODE" = "refresh" ]; then LIGHT="--light"; fi
