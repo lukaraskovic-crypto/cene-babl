@@ -139,7 +139,7 @@ const num=v=>{ if(v==null) return null; const s=String(v).replace(/\s/g,''); con
 # Ceneje platform (jeftinije.hr, ceneje.si, idealno.ba): search → product page; the product's JSON-LD lists every shop's offer
 JS_CNJ = JS_MATCH + r"""
 async ([q, code, search]) => {
- const s=await get(search.includes('{q}')?search.replace('{q}',encodeURIComponent(q)):search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR'};
+ const s=await get(search.includes('{q}')?search.replace('{q}',encodeURIComponent(q)):search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR',s:s.err};
  const d=parse(s.t); const cands=[...d.querySelectorAll('a[href*="/Proizvod/"],a[href*="/Izdelek/"]')].map(a=>{ return {u:a.href.split('#')[0],t:(a.textContent||'')+' '+(a.getAttribute('title')||'')}; });
  const hits=pick(cands,code);
  if(!hits.length) return {e:'NONE'};
@@ -154,7 +154,7 @@ async ([q, code, search]) => {
 # A shop with a JSON-LD ItemList search page and a JSON-LD Product page (tehnomax.me)
 JS_LD = JS_MATCH + r"""
 async ([q, code, search]) => {
- const s=await get(search.includes('{q}')?search.replace('{q}',encodeURIComponent(q)):search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR'};
+ const s=await get(search.includes('{q}')?search.replace('{q}',encodeURIComponent(q)):search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR',s:s.err};
  const d=parse(s.t); const il=lds(d).find(o=>o['@type']==='ItemList'); const urls=il?(il.itemListElement||[]).map(x=>x.url||(x.item||{}).url).filter(Boolean):[];
  const hits=urls.filter(u=>has(decodeURIComponent(u.split('/').pop()).replace(/[-_.]/g,' '),code)).slice(0,2);
  if(!hits.length) return {e:'NONE'};
@@ -185,7 +185,7 @@ async ([code]) => {
 # Heureka platform (arukereso.hu, compari.ro, pazaruvaj.com): search (often straight to the product) → schema.org Offer microdata
 JS_HRK = JS_MATCH + r"""
 async ([q, code, search]) => {
- const s=await get(search.includes('{q}')?search.replace('{q}',encodeURIComponent(q)):search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR'};
+ const s=await get(search.includes('{q}')?search.replace('{q}',encodeURIComponent(q)):search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR',s:s.err};
  const read=(d,u)=>{ const offs=[...d.querySelectorAll('[itemprop="offers"]')].map(o=>{ const pe=o.querySelector('[itemprop="price"]'); const ce=o.querySelector('[itemprop="priceCurrency"]');
      const shop=((o.querySelector('[itemprop="seller"] [itemprop="name"]')||{}).content||(o.querySelector('img[alt]')||{}).alt||'').trim();
      return {p:num(pe&&(pe.getAttribute('content')||pe.textContent)), c:ce&&(ce.getAttribute('content')||ce.textContent), s:shop}; }).filter(o=>o.p);
@@ -217,7 +217,7 @@ async ([q, code, search]) => {
    if(!pp){ const m=n=>(d.querySelector(`meta[property="${n}"]`)||{}).content; pp=num(m('product:price:amount')); cur=cur||m('product:price:currency'); }
    if(!pp){ const ip=d.querySelector('[itemprop=price]'); pp=num(ip&&(ip.getAttribute('content')||ip.textContent)); cur=cur||((d.querySelector('[itemprop=priceCurrency]')||{}).content); }
    return pp?{t:String(name).slice(0,160), u, p:pp, c:cur||'', shop:'', n:+of.offerCount||1}:null; };
- const s=await get(search.replace('{q}',encodeURIComponent(q))); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR'};
+ const s=await get(search.replace('{q}',encodeURIComponent(q))); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR',s:s.err};
  const d=parse(s.t); const direct=prodOf(d,s.url); if(direct) return direct;
  const il=lds(d).find(o=>o['@type']==='ItemList'); const fil=il?(il.itemListElement||[]).map(x=>({u:x.url||(x.item||{}).url||'',t:(x.name||(x.item||{}).name||'')})):[];
  const seg=u=>{ try{ return decodeURIComponent(new URL(u,location.href).pathname.split('/').filter(Boolean).pop()||'').replace(/[-_.]/g,' '); }catch(e){ return ''; } };
@@ -348,7 +348,7 @@ async def _source(ctx, s, terms, cache, new, limit, stats):
         await asyncio.sleep(3)
         if re.search(r"Just a moment|security verification|Attention Required", await page.title() or "", re.I):
             stats[s["id"]]["state"] = "bot check – skipped"; return
-        blocks = 0
+        blocks = errs = 0
         for t in todo:
             if time.time() > limit: stats[s["id"]]["state"] = "time limit"; break
             k, q = t["k"], t.get("q") or t["k"]
@@ -370,7 +370,12 @@ async def _source(ctx, s, terms, cache, new, limit, stats):
                 blocks += 1
                 if blocks >= 3: stats[s["id"]]["state"] = "blocked – stopped for today"; break
             else: blocks = 0
-            if r.get("e") != "BLOCK": new.setdefault(k, {})[s["id"]] = r
+            if r.get("e") == "ERR":                       # a shop that answers every search with an error (e.g. 404/401 to servers) is refusing us
+                errs += 1
+                if errs <= 3: log(s["id"], q, "search answered with HTTP", r.get("s"))
+                if errs >= 15: stats[s["id"]]["state"] = f"every search fails (HTTP {r.get('s')}) – stopped for today"; break
+            else: errs = 0
+            if r.get("e") not in ("BLOCK", "ERR"): new.setdefault(k, {})[s["id"]] = r
             stats[s["id"]]["found" if "p" in r else "none" if r.get("e") == "NONE" else "err"] += 1
             await asyncio.sleep(4 + random.random() * 3)
     finally:
