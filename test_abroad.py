@@ -62,3 +62,9 @@ def test_sources_are_complete():
         assert s["zone"] in ("reg", "glob", "web") and s["kind"] in ab.JS or s["kind"] == "render", s["id"]
         assert s["cc"] in ab.COUNTRY["sr"] and s["cc"] in ab.COUNTRY["en"], s["id"]
         assert "tehnomax" not in s["site"]          # its robots.txt disallows the search we would use
+
+def test_accessories_are_not_the_product():
+    assert ab.is_accessory("Philips Rührbesen 642001001056 Messer für HR3781/20 Handmixer", "HR378120")    # otto.de, Dec 2026
+    assert ab.is_accessory("Wall mount for Samsung QE55Q60DATXXH", "QE55Q60DATXXH")
+    assert not ab.is_accessory("PHILIPS HR3781/20 Handmixer Schwarz (500 Watt, 1 l)", "HR378120")
+    assert not ab.is_accessory("LG 27GX790A-B Monitor for gaming 27 inch", "27GX790AB")

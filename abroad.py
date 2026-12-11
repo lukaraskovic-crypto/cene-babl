@@ -47,6 +47,9 @@ SOURCES = [
     dict(id="hu", zone="reg", cc="HU", site="arukereso.hu", kind="hrk", base="https://www.arukereso.hu", search="/CategorySearch.php?st=", cur="HUF", ship=20),
     dict(id="ro", zone="reg", cc="RO", site="compari.ro", kind="hrk", base="https://www.compari.ro", search="/CategorySearch.php?st=", cur="RON", ship=20),
     dict(id="bg", zone="reg", cc="BG", site="pazaruvaj.com", kind="hrk", base="https://www.pazaruvaj.com", search="/CategorySearch.php?st=", cur="EUR", ship=20),
+    dict(id="bgj", zone="reg", cc="BG", site="jarcomputers.com", kind="shop", base="https://www.jarcomputers.com", search="/search?q={q}", cur="EUR", ship=15),
+    dict(id="sim", zone="reg", cc="SI", site="mimovrste.com", kind="shop", base="https://www.mimovrste.com", search="/iskanje?s={q}", cur="EUR", ship=15),
+    dict(id="me", zone="reg", cc="ME", site="tehnoplus.me", kind="shop", base="https://tehnoplus.me", search="/pretraga?q={q}", cur="EUR", ship=15),
     # Albania: shpresa.al lists prices in lek but rarely the manufacturer code, so it matches only products whose names carry it
     dict(id="al", zone="reg", cc="AL", site="shpresa.al", kind="shop", base="https://shpresa.al", search="/?s={q}&post_type=product", cur="ALL", ship=15),
     # elsewhere in Europe
@@ -54,8 +57,13 @@ SOURCES = [
     dict(id="dmm", zone="glob", cc="DE", site="mediamarkt.de", kind="shop", base="https://www.mediamarkt.de", search="/de/search.html?query={q}", cur="EUR", ship=25),
     dict(id="at", zone="glob", cc="AT", site="e-tec.at", kind="shop", base="https://www.e-tec.at", search="/q/?q={q}", cur="EUR", ship=25),
     dict(id="ath", zone="glob", cc="AT", site="hartlauer.at", kind="shop", base="https://www.hartlauer.at", search="/search/?q={q}", cur="EUR", ship=25),
+    dict(id="dot", zone="glob", cc="DE", site="otto.de", kind="shop", base="https://www.otto.de", search="/suche/{q}/", cur="EUR", ship=25),
+    dict(id="nl", zone="glob", cc="NL", site="alternate.nl", kind="shop", base="https://www.alternate.nl", search="/listing.xhtml?q={q}", cur="EUR", ship=25),
+    dict(id="be", zone="glob", cc="BE", site="alternate.be", kind="shop", base="https://www.alternate.be", search="/listing.xhtml?q={q}", cur="EUR", ship=25),
     dict(id="ch", zone="glob", cc="CH", site="brack.ch", kind="shop", base="https://www.brack.ch", search="/search?query={q}", cur="CHF", ship=30),
 ]
+# Third round (Dec 2026), left out: zora.bg (403), ardes.bg, informatique.nl (Cloudflare checks), gotech.al, tehnomarket.com.mk (pages drawn
+# by scripts), technoshop.ba, argos.co.uk, scan.co.uk, universal.at (no readable matches), plus many whose robots.txt disallows search.
 # Also left out (Dec 2026): toppreise.ch (bot check page), pccomponentes.com (Cloudflare check), coolmod.com (refuses in-page requests),
 # fnac.com (403 / maintenance), pcstore.al (empty search); robots.txt disallows search on mediamarkt.es/.at/.ch, saturn.de, digitec,
 # interdiscount, fust, darty, boulanger, ldlc, cdiscount, materiel.net, rueducommerce, electrodepot, but, conforama, grosbill, cybertek,
@@ -67,12 +75,12 @@ SOURCES = [
 EBAY_MARKETS = [("EBAY_DE", "ebay.de"), ("EBAY_IT", "ebay.it"), ("EBAY_US", "ebay.com")]
 SRC = {s["id"]: s for s in SOURCES}
 SRC.update({m.lower(): dict(id=m.lower(), zone="web", cc="", site=d, kind="ebay", ship=25) for m, d in EBAY_MARKETS})
-COUNTRY = {"sr": {"HR": "Hrvatska", "SI": "Slovenija", "BA": "Bosna i Hercegovina", "ME": "Crna Gora", "MK": "Severna Makedonija", "GR": "Grčka", "AT": "Austrija", "AL": "Albanija", "CH": "Švajcarska",
+COUNTRY = {"sr": {"HR": "Hrvatska", "SI": "Slovenija", "BA": "Bosna i Hercegovina", "ME": "Crna Gora", "MK": "Severna Makedonija", "GR": "Grčka", "AT": "Austrija", "AL": "Albanija", "CH": "Švajcarska", "NL": "Holandija", "BE": "Belgija",
                   "HU": "Mađarska", "RO": "Rumunija", "BG": "Bugarska", "DE": "Nemačka", "IT": "Italija", "US": "SAD", "GB": "V. Britanija", "CN": "Kina"},
-           "en": {"HR": "Croatia", "SI": "Slovenia", "BA": "Bosnia and Herzegovina", "ME": "Montenegro", "MK": "North Macedonia", "GR": "Greece", "AT": "Austria", "AL": "Albania", "CH": "Switzerland",
+           "en": {"HR": "Croatia", "SI": "Slovenia", "BA": "Bosnia and Herzegovina", "ME": "Montenegro", "MK": "North Macedonia", "GR": "Greece", "AT": "Austria", "AL": "Albania", "CH": "Switzerland", "NL": "Netherlands", "BE": "Belgium",
                   "HU": "Hungary", "RO": "Romania", "BG": "Bulgaria", "DE": "Germany", "IT": "Italy", "US": "USA", "GB": "UK", "CN": "China"}}
 # EUR per unit of foreign currency is fetched from the ECB (frankfurter.app) in the job; these are only fallbacks
-FX_FALLBACK = {"EUR": 1.0, "BAM": 1.95583, "BGN": 1.95583, "HUF": 395.0, "RON": 5.05, "MKD": 61.5, "USD": 1.10, "GBP": 0.85, "CHF": 0.94, "ALL": 98.0, "CZK": 25.0, "PLN": 4.25}
+FX_FALLBACK = {"EUR": 1.0, "BAM": 1.95583, "BGN": 1.95583, "HUF": 395.0, "RON": 5.05, "MKD": 61.5, "USD": 1.10, "GBP": 0.85, "CHF": 0.94, "ALL": 98.0, "SEK": 11.2, "NOK": 11.7, "DKK": 7.46, "CZK": 25.0, "PLN": 4.25}
 
 
 def log(*a): print(time.strftime("%H:%M:%S"), *a, flush=True)
@@ -87,6 +95,12 @@ def age_days(d):
 
 
 # ------------------------------------------------------------------ matching (the same rule runs in the browser: JS_MATCH)
+FOR = re.compile(r"\b(f[üu]r|for|pour|per|para|voor|compatible|kompatibel|passend|odgovara|kompatibilan)\b", re.I)
+ACC = re.compile(r"zubeh[öo]r|ersatz|r[üu]hrbesen|halterung|wandhalter|h[üu]lle|schutzfolie|panzerglas|fernbedienung|accessor|spare part|replacement|cover\b|case\b|sleeve|\bbag\b|\bmount\b|bracket|charger|ladeger|akku\b|battery|toner|cartridge|patrone|filter\b|futrol|maska\b|torbica|nosa[čc]|dr[žz]a[čc]|za[šs]titn|folij|punja[čc]|daljinsk|rezervn|\bpart\b|\bteil\b", re.I)
+def is_accessory(title, code):
+    if ACC.search(title or ""): return True
+    m = FOR.search(title or "")
+    return bool(m and m.start() > 0 and title_has(title[m.start():], code) and not title_has(title[:m.start()], code))
 def nz(s): return re.sub(r"[^a-z0-9]", "", (s or "").lower())
 def code_ok(k, c):
     """k: a normalised token from a foreign title, c: our normalised model code. Same model = equal, or the same code with a
@@ -117,6 +131,8 @@ async function get(u){ const r=await fetch(u,{credentials:'omit'}); const t=awai
 const parse=t=>new DOMParser().parseFromString(t,'text/html');
 const lds=d=>[...d.querySelectorAll('script[type="application/ld+json"]')].map(s=>{ try{ return JSON.parse(s.textContent); }catch(e){ return null; } }).flatMap(o=>Array.isArray(o)?o:(o&&o['@graph'])?o['@graph']:[o]).filter(Boolean).flatMap(o=>[o,o.object,o.mainEntity].filter(x=>x&&typeof x==='object'));   // MediaMarkt: Product inside a BuyAction
 const pick=(cs,code)=>{ const m=new Map(); for(const c of cs){ if(!c.u) continue; m.set(c.u,((m.get(c.u)||'')+' '+(c.t||'')).trim()); } return [...m].map(([u,t])=>({u,t})).filter(c=>has(c.t,code)).slice(0,2); };
+const FOR=/\b(f[üu]r|for|pour|per|para|voor|compatible|kompatibel|passend|odgovara|kompatibilan)\b/i;
+const ACC=/zubeh[öo]r|ersatz|r[üu]hrbesen|halterung|wandhalter|h[üu]lle|schutzfolie|panzerglas|fernbedienung|accessor|spare part|replacement|cover\b|case\b|sleeve|\bbag\b|\bmount\b|bracket|charger|ladeger|akku\b|battery|toner|cartridge|patrone|filter\b|futrol|maska\b|torbica|nosa[čc]|dr[žz]a[čc]|za[šs]titn|folij|punja[čc]|daljinsk|rezervn|\bpart\b|\bteil\b/i;
 const num=v=>{ if(v==null) return null; const s=String(v).replace(/\s/g,''); const x=parseFloat(/,\d{1,2}$/.test(s)?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'')); return isFinite(x)&&x>0?x:null; };
 """
 
@@ -191,6 +207,8 @@ async ([q, code, search]) => {
  const prodOf=(d,u)=>{ const pr=lds(d).find(o=>/Product/.test([].concat(o['@type']||[]).join(' ')))||{};
    const h1=((d.querySelector('h1')||{}).textContent||'').replace(/\s+/g,' ').trim(); const name=pr.name||h1;
    if(!has(name+' '+(pr.sku||'')+' '+(pr.mpn||'')+' '+(pr.model||''),code)) return null;
+   if(ACC.test(name)) return null;   // a part or accessory made for this model, not the model itself
+   { const fi=name.search(FOR); if(fi>0&&has(name.slice(fi),code)&&!has(name.slice(0,fi),code)) return null; }   // "blade for HR3781/20"
    let of=pr.offers;
    if(!of&&Array.isArray(pr.hasVariant)){ const vs=pr.hasVariant.filter(v=>v&&v.offers); const v=vs.find(v=>has((v.name||'')+' '+(v.sku||'')+' '+(v.mpn||''),code))||(vs.length===1?vs[0]:null); of=v&&v.offers; }   // ProductGroup (Brack)
    of=of||{}; if(Array.isArray(of)) of=of.slice().sort((a,b)=>(num(a.price)||9e15)-(num(b.price)||9e15))[0]||{};
@@ -266,6 +284,24 @@ def products(allit, groups, pw=None):
         out[c] = dict(k=c, q=q, b=pw._brand2(allit[cheapest]["name"], BR), n=allit[cheapest]["name"], p=lo, nshops=len({allit[i]["store"] for i in idx}),
                       rows=(e["rows"] if e else []) + idx)
     return out
+
+def terms_from_live_site():
+    """First run: the product list from the published website (data.js + data-N.js), grouped like the site build groups them."""
+    import sitedata
+    base = (os.environ.get("SITE_URL") or "https://cene.babl.cc").rstrip("/")
+    get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "babl-build"}), timeout=60).read().decode("utf-8")
+    data = json.loads(re.match(r"window\.DATA=(\{.*\});window\.DATA\.rows=\[\];$", get(base + "/data.js").strip(), re.S).group(1))
+    rows, k = [], 0
+    while True:
+        try: t = get(f"{base}/data-{k}.js")
+        except Exception: break
+        rows += json.loads(re.match(r"window\.DATA\.rows\.push\(\.\.\.(\[.*\])\);$", t.strip(), re.S).group(1)); k += 1
+    rows = sitedata.decode(data, rows); C = {c: i for i, c in enumerate(data["cols"])}
+    allit = [dict(store=r[C["store"]], name=r[C["name"]], p=r[C["price"]]) for r in rows]
+    groups = [r[C["mg"]] if "mg" in C else 0 for r in rows]
+    terms = write_terms(products(allit, groups))
+    log(f"abroad: built the product list from the live site ({len(rows)} listings → {len(terms)} products)")
+    return terms
 
 def write_terms(prods):
     """Tomorrow's abroad job works on this list: expensive products and products several shops sell first."""
@@ -385,6 +421,9 @@ def job(out_dir, minutes=None):
     minutes = minutes or int(CFG.get("abroad_minutes", 90))
     limit = time.time() + minutes * 60
     log(f"abroad job: {len(terms)} products, {len(SOURCES)} sites + eBay, limit {minutes} min")
+    if not terms:
+        try: terms = terms_from_live_site()
+        except Exception as e: log("abroad: could not build the list from the live site –", e)
     if not terms: log("abroad: no term list yet (written by tonight's website build)"); return {}
     new, stats = {}, {}
     fx = fx_rates(); (out_dir / "abroad_fx.json").write_text(json.dumps(fx), encoding="utf-8")
@@ -441,6 +480,7 @@ def site_build(site, allit, groups, log_=print):
             if not eur: continue
             rsd = eur * EUR_RSD
             if not (0.35 * p["p"] <= rsd <= 2.5 * p["p"]): continue     # accessory, bundle or a different product after all
+            if is_accessory(r.get("t", ""), c): continue                   # "blade for HR3781/20", "case for Galaxy S25" …
             ship = (to_eur(r["sh"], r.get("shc") or r.get("c"), fx) if r.get("sh") is not None else None)
             land = landed_eur(eur, ship if ship is not None else s["ship"])
             rows.append(dict(z=s["zone"], cc=r.get("cc") or s["cc"], s=s["site"], shop=r.get("shop", ""), t=r.get("t", "")[:120], u=r.get("u", ""),
