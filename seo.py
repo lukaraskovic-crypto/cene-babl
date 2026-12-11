@@ -343,6 +343,12 @@ def build(site, log=print):
     groups = {}
     for a in arts:
         if a["mg"]: groups.setdefault(a["mg"], []).append(a)
+    try:     # "Cena u regionu i svetu" block (abroad.py; written to site/abroad/ by the same build)
+        import importlib.util as _iu
+        _sp = _iu.spec_from_file_location("abroad", HERE / "abroad.py"); _ab = _iu.module_from_spec(_sp); _sp.loader.exec_module(_ab)
+        ABR = lambda a, l: _ab.section_html(site, [b["name"] for b in a["offers"]], l, e, nf) if l in ("sr", "en") else ""
+    except Exception as ex:
+        log("abroad block unavailable:", ex); ABR = lambda a, l: ""
     for a in arts: a["offers"] = sorted(groups.get(a["mg"]) or [a], key=lambda b: b["price"])
     try: import pw_site as _pw
     except Exception: _pw = None
@@ -446,6 +452,7 @@ def build(site, log=print):
                         + (f' <span class="tag {VCLS[b["g"]]}">{e(S["verdict"][b["g"]])}</span>' if b["g"] in VCLS else "") + "</td><td>"
                         + (f'<a href="{e(b["url"])}" rel="nofollow noopener" target="_blank">{e(S["art_shop"])}</a>' if b["url"] else "") + "</td></tr>"
                         for b in a["offers"]) + "</table>" if len(a["offers"]) > 1 else "")
+                    + ABR(a, l)
                     + (f"<h2>{e(S['art_hist'])}</h2>{svg(hist, S)}<table>{tbl}</table>" if len(hist) > 1 else "")
                     + (f"<h2>{e(S['art_spec'])}</h2><table>{spec}</table>" if spec else "")
                     + (f'<h2>{e(F(S["art_similar"], cat=a["cat"]))}</h2><ul class="l">' + "".join(L_(b) for b in same) + "</ul>"

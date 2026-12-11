@@ -1,0 +1,50 @@
+"""abroad.py: model-code matching, delivered estimate, website output."""
+import json, importlib.util, subprocess, shutil
+from pathlib import Path
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("abroad", HERE / "abroad.py"); ab = importlib.util.module_from_spec(spec); spec.loader.exec_module(ab)
+
+def test_variants_do_not_match():
+    assert ab.title_has("PHILIPS ručni mikser HR3781/20", "HR3781/20")
+    assert not ab.title_has("Philips Mikser, 2u1, 500W, Serija 5000 - HR3781/10", "HR378120")   # idealno.ba returned this for /20
+    assert ab.title_has("Samsung QE55Q60DAUXXH 55\" QLED", "QE55Q60DATXXH")                    # region suffix of the same TV
+    assert not ab.title_has("Samsung QE65Q60DAUXXH", "QE55Q60DATXXH")                           # other size
+    assert ab.title_has("LG OLED 65 C4 OLED65C44LA", "OLED65C44LA")
+    assert not ab.title_has("Futrola za Galaxy S25", "SMS931BZKDEUC")
+    assert ab.title_has("Samsung Galaxy S25 SM-S931BZKDEUB", "SMS931BZKDEUC")
+
+def test_js_and_python_rules_agree():
+    if not shutil.which("node"): return
+    cases = [("PHILIPS ručni mikser HR3781/20", "HR3781/20"), ("Philips HR3781/10", "HR378120"), ("Samsung QE55Q60DAUXXH", "QE55Q60DATXXH"),
+             ("Samsung QE65Q60DAUXXH", "QE55Q60DATXXH"), ("Galaxy S25 SM-S931BZKDEUB", "SMS931BZKDEUC"), ("BOSCH WGB24410BY perilica", "WGB24410BY"),
+             ("Bosch WGB244A0BY", "WGB24410BY")]
+    js = ab.JS_MATCH + "\nconsole.log(JSON.stringify(" + json.dumps(cases) + ".map(([t,c])=>has(t,c))));"
+    out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert out == [ab.title_has(t, c) for t, c in cases]
+
+def test_landed_cost():
+    assert ab.landed_eur(30, 15) == round((45) * 1.2 + 3, 2)            # 45 EUR: no duty, only VAT
+    assert ab.landed_eur(500, 20) == round(520 * 1.1 * 1.2 + 3, 2)     # duty then VAT on the duty-inclusive base
+    fx = dict(ab.FX_FALLBACK)
+    assert ab.to_eur(195.583, "KM", fx) == 100.0 and ab.to_eur(100, "€", fx) == 100.0
+
+def test_site_build(tmp_path, monkeypatch):
+    monkeypatch.setattr(ab, "STATE", tmp_path / "state")
+    (tmp_path / "state").mkdir()
+    allit = [dict(store="Gigatron", name="Televizor Samsung QE55Q60DATXXH", p=120000), dict(store="WinWin", name="SAMSUNG QE55Q60DATXXH QLED", p=115000),
+             dict(store="Ananas", name="Mikser Philips HR3781/20", p=6377), dict(store="Ananas", name="Kabl HDMI", p=900)]
+    groups = [1, 1, 0, 0]
+    cache = {"QE55Q60DATXXH": {"hr": dict(t="Samsung QE55Q60DAUXXH", u="https://x/1", p=520, c="EUR", shop="Links", n=5, d=ab.TODAY),
+                                "si": dict(t="Samsung QE55Q60DATXXH", u="https://x/2", p=99, c="EUR", d=ab.TODAY)},       # 99 EUR = a stand, not the TV
+             "HR378120": {"ba": dict(t="Philips HR3781/20", u="https://x/3", p=199.9, c="BAM", d=ab.TODAY)}}
+    (tmp_path / "state" / "abroad_cache.json").write_text(json.dumps(cache))
+    rc = ab.site_build(tmp_path / "site", allit, groups, log_=lambda *a: None)
+    assert rc[:2] == ["QE55Q60DATXXH"] * 2 and rc[2] == "HR378120" and rc[3] == 0
+    d = json.loads((tmp_path / "site" / "abroad" / f"{ab.shard('QE55Q60DATXXH')}.json").read_text())["QE55Q60DATXXH"]
+    assert [r["s"] for r in d["rows"]] == ["jeftinije.hr"]                     # the implausibly cheap one is dropped
+    assert d["sr"] == 115000 and d["rows"][0]["l"] > d["rows"][0]["r"]
+    land = d["rows"][0]["l"]; assert d["ruke"] == (land <= 0.8 * 115000)
+    terms = json.loads((tmp_path / "state" / "abroad_terms.json").read_text())
+    assert terms[0]["k"] == "QE55Q60DATXXH" and all(t["k"] != "" for t in terms)
+    html = ab.section_html(tmp_path / "site", ["SAMSUNG QE55Q60DATXXH QLED"], "sr")
+    assert "Hrvatska" in html and "jeftinije.hr" in html

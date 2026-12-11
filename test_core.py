@@ -52,7 +52,7 @@ def test_matrix_names_are_known():
     wf = yaml.safe_load((ROOT / ".github/workflows/daily.yml").read_text(encoding="utf-8"))
     stores = wf["jobs"]["crawl"]["strategy"]["matrix"]["store"]
     for s in stores:
-        if s == "pametno": continue
+        if s in ("pametno", "abroad"): continue    # jobs that crawl no shop of their own
         for k in bf_watch.only_list(s):
             assert k in bf_watch.STORE_KEYS, f"matrix entry {s!r}: {k!r} is not in STORE_KEYS"
     crawled = {k for s in stores for k in bf_watch.only_list(s)}

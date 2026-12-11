@@ -182,11 +182,17 @@ def build(run_dir, date):
             h[-60:], short(since), short(seen), a.get("nl") or 0, {k: v for k, v in (pspecs.get(a.get("u", "")) or {}).items() if not k.startswith("_")} or 0,
             groups[n_],
         ])
+    try:     # the same products abroad (abroad.py): per row the model code whose foreign prices exist, 0 when none
+        _sp = importlib.util.spec_from_file_location("abroad", HERE / "abroad.py"); _ab = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(_ab)
+        abc = _ab.site_build(SITE, allit, groups)
+    except Exception as e:
+        print("abroad prices failed:", e); abc = [0] * len(allit)
+    for r_, c_ in zip(rows, abc): r_.append(c_)
     now = dt.datetime.now(ZoneInfo("Europe/Belgrade"))
     data = {"date": date, "updated": now.strftime("%Y-%m-%d %H:%M"), "repo": REPO,
             "summary": extra.get("summary", []), "problems": extra.get("problems", []), "watch": extra.get("watch", []), "drops": extra.get("drops", []),
             "report": (run_dir / "report.txt").read_text(encoding="utf-8") if (run_dir / "report.txt").exists() else "",
-            "cols": ["store", "cat", "name", "price", "old", "low30", "verdict", "market_verdict", "market_low", "url", "xs_price", "xs_store", "hist", "since", "seen", "listings", "specs", "mg"]}
+            "cols": ["store", "cat", "name", "price", "old", "low30", "verdict", "market_verdict", "market_low", "url", "xs_price", "xs_store", "hist", "since", "seen", "listings", "specs", "mg", "ab"]}
     SITE.mkdir(parents=True, exist_ok=True)
     for old_ in list(SITE.glob("data*.js")) + list(SITE.glob("img-*.js")): old_.unlink()
     import sitedata   # repeated texts → numbers, shop URLs → prefix number + rest (decoded by the page)

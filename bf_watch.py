@@ -611,7 +611,7 @@ def main():
     ap.add_argument("--no-pametno", action="store_true")
     ap.add_argument("--dry-run", action="store_true", help="don't write the online database")
     ap.add_argument("--show", action="store_true", help="show the browser window")
-    ap.add_argument("--only", help="crawl one store, a comma list of stores, or a group of small shops (small1…small6 – see catalog.GEN_GROUPS) (gigatron|winwin|bigbang|ananas|pcpractic|eurotehna|tehnomedia|inelektronik|jakov|istyle|shoppster|emmezeta|uspon|laptopcentar|gstore) or 'pametno', then stop")
+    ap.add_argument("--only", help="crawl one store, a comma list of stores, or a group of small shops (small1…small6 – see catalog.GEN_GROUPS) (gigatron|winwin|bigbang|ananas|pcpractic|eurotehna|tehnomedia|inelektronik|jakov|istyle|shoppster|emmezeta|uspon|laptopcentar|gstore) or 'pametno' or 'abroad', then stop")
     ap.add_argument("--light", action="store_true", help="light intraday crawl: first pages of every category, no product pages")
     ap.add_argument("--combine", nargs="+", help="folders with the parallel jobs' results to merge and analyse")
     ap.add_argument("--refresh", action="store_true", help="intraday update: merge light crawls into the morning catalogue; website + history")
@@ -623,6 +623,10 @@ def main():
     t_start = time.time()
     if a.only == "pametno":
         return pametno_job(a)
+    if a.only == "abroad":     # prices of the same products in the region and online (abroad.py)
+        import importlib.util as _iu
+        _sp = _iu.spec_from_file_location("abroad", HERE / "abroad.py"); _ab = _iu.module_from_spec(_sp); _sp.loader.exec_module(_ab)
+        _ab.job(OUT); return
     light_counts = None
     if a.combine:
         raw, pm_fresh, light_counts = combine_parts(a.combine, fails, refresh=a.refresh)
@@ -909,6 +913,14 @@ def combine_parts(dirs, fails, refresh=False):
             specs.update(json.loads(f_.read_text(encoding="utf-8")))
         for f_ in d.rglob("pametno_new.json"):
             pm_fresh.update(json.loads(f_.read_text(encoding="utf-8")))
+        for f_ in d.rglob("abroad_new.json"):       # the abroad job's lookups → state/abroad_cache.json (used by the site build)
+            try:
+                import importlib.util as _iu
+                _sp = _iu.spec_from_file_location("abroad", HERE / "abroad.py"); _ab = _iu.module_from_spec(_sp); _sp.loader.exec_module(_ab)
+                _fx = f_.parent / "abroad_fx.json"
+                n_ = _ab.merge([json.loads(f_.read_text(encoding="utf-8"))], json.loads(_fx.read_text(encoding="utf-8")) if _fx.exists() else None)
+                log(f"abroad: {n_} fresh lookups merged")
+            except Exception as e: WARNINGS.append(f"abroad results not merged: {e}")
         for f_ in d.rglob("fails.json"):
             fails += json.loads(f_.read_text(encoding="utf-8"))
         for f_ in d.rglob("run.log"):

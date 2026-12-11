@@ -208,7 +208,7 @@ const C=Object.fromEntries(D.cols.map((c,i)=>[c,i]));
 const DOT={'Gigatron':'#C2410C','WinWin':'#2563EB','Big Bang':'#B7791F','Ananas':'#BE185D','PC Practic':'#475569','Eurotehna':'#65A30D','Tehnomedia':'#DB2777','Inelektronik':'#0F766E','Jakov':'#7C2D12','iSTYLE':'#334155','Shoppster':'#E11D48','Emmezeta':'#C026D3','Uspon':'#0369A1','Laptop Centar':'#B91C1C','G Store':'#0E7490'};
 const MON={sr:['jan','feb','mar','apr','maj','jun','jul','avg','sep','okt','nov','dec'],en:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']};
 const L={
-sr:{tabs:{search:'Pretraga',deals:'Akcije',drops:'Pojeftinilo',fav:'Sačuvano',watch:'Pratim',stores:'Prodavnice',report:'Izveštaj',admin:'Kategorije'},
+sr:{tabs:{search:'Pretraga',deals:'Akcije',drops:'Pojeftinilo',ruke:'Ruke u vis',fav:'Sačuvano',watch:'Pratim',stores:'Prodavnice',report:'Izveštaj',admin:'Kategorije'},
  fv:{add:'Sačuvaj',on:'Sačuvano',share:'Podeli',copied:'Link kopiran',h:'Sačuvani artikli',s:'Artikli koje ste sačuvali ostaju u ovom pregledaču. Ovde vidite kako se cena promenila otkad ste ih sačuvali.',empty:'Još ništa niste sačuvali. Otvorite artikal i pritisnite „Sačuvaj“ – pratićemo mu cenu za vas.',then:p=>`sačuvano po ${p} din`,gone:'trenutno nije u ponudi',rm:'Ukloni',same:'bez promene',img:'Slika za Instagram / Viber',imgDone:'Slika je sačuvana – podelite je u priči ili poruci',imgNow:'cena danas',imgLow:'30-dnevni minimum',imgMin:'najniža zabeležena',imgHist:'Kretanje cene',imgNote:'Poređenje objavljenih cena. Proverite cenu kod prodavca.',minH:'Najniža zabeležena',atMin:'Najniža cena do sada'},
  fresh:(d,h)=>`osveženo ${d} u ${h}`, nl:n=>`${n} ponuda`, prob:n=>`${n} problem(a) u poslednjem preuzimanju`,
  lede:(n,s,real,fake)=>`Pratimo <em>${n}</em> artikala u ${s} ${s%10>=2&&s%10<=4&&(s<12||s>14)?'prodavnice':'prodavnica'}. Danas je <a href="#" data-go="deals">${real} sniženja potvrđeno</a>, a kod <span class="bad">${fake}</span> istaknuta cena nije niža od najniže cene iz poslednjih 30 dana.`,
@@ -268,7 +268,7 @@ sr:{tabs:{search:'Pretraga',deals:'Akcije',drops:'Pojeftinilo',fav:'Sačuvano',w
  adm:{title:'Kategorije za detaljnu pretragu',intro:'Štikliraj šta ulazi u punu pretragu. Dugme ispod kopira novu listu i otvara GitHub – tamo nalepi (Cmd/Ctrl+A, pa Cmd/Ctrl+V) i klikni „Commit changes". Samo vlasnik repozitorijuma može da sačuva izmenu. Važi od sledećeg pokretanja.',
   filter:'Pronađi kategoriju',all:'Uključi sve',none:'Isključi sve',save:'Kopiraj i otvori GitHub',copied:'Kopirano. Nalepi u GitHub editor i klikni „Commit changes".',excluded:n=>`${n} isključeno`,
   noData:'Lista se pojavljuje posle prvog punog pokretanja.',json:'Novi sadržaj categories.json',notCrawled:'nije pretraživano'}},
-en:{tabs:{search:'Search',deals:'Deals',drops:'Price drops',fav:'Saved',watch:'Watching',stores:'Stores',report:'Report',admin:'Categories'},
+en:{tabs:{search:'Search',deals:'Deals',drops:'Price drops',ruke:'Cheaper abroad',fav:'Saved',watch:'Watching',stores:'Stores',report:'Report',admin:'Categories'},
  fv:{add:'Save',on:'Saved',share:'Share',copied:'Link copied',h:'Saved articles',s:'Articles you save stay in this browser. Here you can see how the price has moved since you saved them.',empty:'Nothing saved yet. Open an article and press “Save” – we will track its price for you.',then:p=>`saved at ${p} RSD`,gone:'not on offer right now',rm:'Remove',same:'no change',img:'Image for Instagram / Viber',imgDone:'Image saved – share it in a story or a message',imgNow:'price today',imgLow:'30-day low',imgMin:'lowest recorded',imgHist:'Price history',imgNote:'A comparison of published prices. Check the price with the store.',minH:'Lowest recorded',atMin:'Lowest price so far'},
  fresh:(d,h)=>`updated ${d} at ${h}`, nl:n=>`${n} offers`, prob:n=>`${n} problem(s) in the last crawl`,
  lede:(n,s,real,fake)=>`We track <em>${n}</em> products across ${s} stores. Today <a href="#" data-go="deals">${real} reductions are confirmed</a>, and for <span class="bad">${fake}</span> the advertised price is not below the store's lowest price of the last 30 days.`,
@@ -347,6 +347,28 @@ let lang='sr'; try{ lang=localStorage.getItem('lang')||''; }catch(e){}
 { const q=new URLSearchParams(location.search).get('lang')||new URLSearchParams(location.hash.slice(1)).get('l'); if(q&&LANGS[q]) lang=q;
   if(!lang) lang='sr';   // Serbian for every first visit; other languages only by choice or ?lang= link
   if(!LANGS[lang]) lang='sr'; }
+// ---- the same product abroad (abroad.py → abroad/<0-31>.json, abroad/ruke.json)
+L.sr.ab={h:'Cena u regionu i svetu',reg:'Region',glob:'Drugde u Evropi',web:'Online',land:'sa dostavom, carinom i PDV-om oko',sr:'U Srbiji od',
+ ruke:p=>`Ruke u vis! Napolju je bar ${p} jeftinije, i kad se uračunaju dostava, carina i PDV.`,shops:n=>n>1?` · ${n} prodavnica`:'',
+ note:'Procena uvoza: cena + dostava + 10% carine (preko 50 €) + 20% PDV + troškovi pošte. Strani PDV nije odbijen (izvozni račun ili tax-free povraćaj snižavaju cenu), pa je procena opreznija.',
+ none:'Ovaj proizvod još nismo našli van Srbije.',load:'Tražimo cene van Srbije…',open:'Otvori',
+ tabS:'Proizvodi koji su u regionu ili online bar 20% jeftiniji od najniže cene u Srbiji – i kad se uračunaju dostava, carina i PDV.',empty:'Za sada nema takvih proizvoda. Cene van Srbije proveravamo redom, svake noći.',
+ best:'Napolju sa carinom',save:'jeftinije',C:{HR:'Hrvatska',SI:'Slovenija',BA:'BiH',ME:'Crna Gora',MK:'S. Makedonija',HU:'Mađarska',RO:'Rumunija',BG:'Bugarska',DE:'Nemačka',IT:'Italija',US:'SAD',GB:'V. Britanija',CN:'Kina'}};
+L.en.ab={h:'Price in the region and abroad',reg:'Region',glob:'Elsewhere in Europe',web:'Online',land:'delivered with duty and VAT about',sr:'In Serbia from',
+ ruke:p=>`Hands up! Even with delivery, customs and VAT it is at least ${p} cheaper abroad.`,shops:n=>n>1?` · ${n} shops`:'',
+ note:'Import estimate: price + delivery + 10% customs (over €50) + 20% VAT + post office fees. Foreign VAT is not deducted (an export invoice or a tax-free refund lowers it), so the estimate is cautious.',
+ none:'We have not found this product outside Serbia yet.',load:'Looking up prices outside Serbia…',open:'Open',
+ tabS:'Products that are at least 20% cheaper in the region or online than the lowest price in Serbia – even after delivery, customs and VAT.',empty:'Nothing like that yet. We check prices abroad a batch at a time, every night.',
+ best:'Abroad, delivered',save:'cheaper',C:{HR:'Croatia',SI:'Slovenia',BA:'Bosnia',ME:'Montenegro',MK:'N. Macedonia',HU:'Hungary',RO:'Romania',BG:'Bulgaria',DE:'Germany',IT:'Italy',US:'USA',GB:'UK',CN:'China'}};
+const ABR={c:{},sh:c=>[...c].reduce((s,ch)=>s+ch.charCodeAt(0),0)%32,
+ async get(code){ const k=this.sh(code); if(!this.c[k]) this.c[k]=fetch('abroad/'+k+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({})); return (await this.c[k])[code]; },
+ row(r){ const A=t('ab'); return `<a href="${esc(r.u)}" target="_blank" rel="noopener nofollow"><span><span class="nm">${esc(A.C[r.cc]||r.cc||'')} · ${esc(r.shop||r.s)}</span><div class="meta">${esc(r.s)}${A.shops(r.n||1)} · ${esc(r.p.toLocaleString('sr-RS'))} ${esc(r.c)} ≈ ${nf(r.r)} ${t('x.cur')}</div></span><span class="pr num" title="${esc(A.land)}">${money(r.l)}</span></a>`; },
+ async fill(code,el){ const A=t('ab'); const v=await this.get(code); if(!el.isConnected) return;
+  if(!v||!v.rows||!v.rows.length){ el.innerHTML=`<h3>${A.h}</h3><p class="meta">${A.none}</p>`; return; }
+  const best=v.rows[0], save=1-best.l/v.sr;
+  el.innerHTML=`<h3>${A.h}</h3>${v.ruke?`<div class="adv good" style="margin-bottom:8px">${esc(A.ruke(pct(save)))}</div>`:''}<p class="meta" style="margin:0 0 8px">${A.sr} ${money(v.sr)} · ${A.best}: ${money(best.l)}</p>`
+   +['reg','glob','web'].map(z=>{ const rs=v.rows.filter(r=>r.z===z); return rs.length?`<p class="meta" style="margin:10px 0 4px"><b>${A[z]}</b></p><div class="cmp">${rs.map(r=>this.row(r)).join('')}</div>`:''; }).join('')
+   +`<p class="meta" style="margin-top:8px">${esc(A.note)}</p>`; } };
 const t=k=>{ const v=k.split('.').reduce((o,p)=>o&&o[p],L[lang]||L.sr); return v==null?(k.split('.').reduce((o,p)=>o&&o[p],L.en)??k):v; };
 const loc=()=>(LANGS[lang]||LANGS.sr)[1];
 const lp=()=>lang==='sr'?'/':'/'+lang+'/';
@@ -546,7 +568,9 @@ function openItem(k){ const x=X[k], r=x.r; const ks=keyset(r[2]); const hp=(r[C.
   <div class="acts">${r[C.url]?`<a class="btn pri" href="${esc(r[C.url])}" target="_blank" rel="noopener">${t('open')}</a>`:''}
    <button class="btn ${FAV.has(hid(r))?'on':''}" id="favb" onclick="favItem(${k})">${IC.star}<span>${FAV.has(hid(r))?t('fv.on'):t('fv.add')}</span></button><button class="btn" onclick="shareItem(${k})">${IC.share}${t('fv.share')}</button><button class="btn" onclick="shareImg(${k})">${IC.img}${t('fv.img')}</button><button class="btn" onclick="feedback(${k})">${IC.warn}${t('fb.btn')}</button>${ACC.can(r[0])?`<button class="btn" onclick="ACC.stock(${k})">${IC.pin}${ACC.t('where')}</button>`:''}</div>
   <div class="sec"><h3>${t('hist')}</h3>${chart(r[C.hist])}</div>
-  ${same.length?`<div class="sec"><h3>${t('same')}</h3>${(c=>c?`<p class="meta" style="margin:0 0 8px">${esc(t('rv.code')(c))}</p>`:'')(mcode(r[2],same.map(y=>y.r[2])))}<div class="cmp">${same.map(y=>`<a onclick="openItem(${y.i})"><span><span class="nm">${esc(y.r[2])}</span><div class="meta">${st(y.r[0])}</div></span><span class="pr num">${money(y.r[3])}</span></a>`).join('')}</div><p class="meta" style="margin-top:8px"><a href="#" onclick="event.preventDefault();feedback(${k},t('rv.wrongMsg'))">${esc(t('rv.wrong'))}</a></p></div>`:''}`;
+  ${same.length?`<div class="sec"><h3>${t('same')}</h3>${(c=>c?`<p class="meta" style="margin:0 0 8px">${esc(t('rv.code')(c))}</p>`:'')(mcode(r[2],same.map(y=>y.r[2])))}<div class="cmp">${same.map(y=>`<a onclick="openItem(${y.i})"><span><span class="nm">${esc(y.r[2])}</span><div class="meta">${st(y.r[0])}</div></span><span class="pr num">${money(y.r[3])}</span></a>`).join('')}</div><p class="meta" style="margin-top:8px"><a href="#" onclick="event.preventDefault();feedback(${k},t('rv.wrongMsg'))">${esc(t('rv.wrong'))}</a></p></div>`:''}
+  ${C.ab!=null&&r[C.ab]?`<div class="sec" id="absec"><h3>${t('ab.h')}</h3><p class="meta">${t('ab.load')}</p></div>`:''}`;
+  if(C.ab!=null&&r[C.ab]){ const el=document.getElementById('absec'); ABR.fill(r[C.ab],el); }
   ov.style.display='flex'; sheet.scrollTop=0; document.body.style.overflow='hidden'; }
 function closeS(){ if(ov.style.display!=='flex') return; ov.style.display='none'; document.body.style.overflow=''; sheet.removeAttribute('aria-labelledby'); try{ speechSynthesis.cancel(); }catch(e){} setHash.a=''; setHash(); if(closeS.ret&&document.body.contains(closeS.ret)) closeS.ret.focus(); closeS.ret=null; }
 document.addEventListener('focusin',e=>{ if(ov.style.display==='flex'&&!sheet.contains(e.target)&&!ov.contains(e.target)){ sheet.focus(); } });
@@ -773,6 +797,14 @@ function drops(){ const rs=sortRows(dropList().filter(d=>!PF.store||d[0]===PF.st
      <td class="r"><div class="pr num">${money(d[3])}</div><div class="was num">${nf(d[4])}</div></td><td class="r"><span class="save num">−${nf(d[4]-d[3])}</span> <span class="tag good">−${pct(d[5])}</span></td><td class="r hm num">${f(d[8])}</td></tr>`).join('')}</tbody></table></div>`}`;
   pst.onchange=()=>{ PF.store=pst.value; drops(); }; mbar.style.display='none'; }
 function psrt(k){ setSort(PF,k,['store','name','price'].includes(k)?1:-1); drops(); }
+// "Ruke u vis": products clearly cheaper outside Serbia even with delivery, customs and VAT (abroad/ruke.json)
+async function ruke(){ const A=t('ab'); mbar.style.display='none'; main.innerHTML=`<h2>${t('tabs.ruke')}</h2><p class="sub">${esc(A.tabS)}</p><div class="list empty">${A.load}</div>`;
+  let d; try{ d=await (await fetch('abroad/ruke.json',{cache:'no-cache'})).json(); }catch(e){ d={items:[]}; } if(cur!=='ruke') return;
+  const at=code=>{ let b=-1; X.forEach((x,i)=>{ if(x.r[C.ab]===code&&(b<0||x.r[3]<X[b].r[3])) b=i; }); return b; };
+  const its=(d.items||[]).map(it=>({...it,k:at(it.k)})).filter(it=>it.k>=0);
+  main.innerHTML=`<h2>${t('tabs.ruke')}</h2><p class="sub">${esc(A.tabS)}</p>`+(!its.length?`<div class="list empty">${A.empty}</div>`:
+   `<div class="cmp">${its.map(it=>`<a onclick="openItem(${it.k})"><span><span class="nm">${esc(it.n)}</span><div class="meta">${A.sr} ${money(it.sr)} · ${esc(A.C[it.cc]||it.cc||'')} · ${esc(it.s)}</div></span><span class="r"><span class="pr num">${money(it.l)}</span><span class="tag good">−${pct(it.save)}</span></span></a>`).join('')}</div><p class="meta" style="margin-top:10px">${esc(A.note)}</p>`); }
+
 function watch(){ const g={}; D.watch.forEach(w=>(g[w[0].slice(0,2)]=g[w[0].slice(0,2)]||[]).push(w));
   const order=['G4','G3','G1','G2'].filter(k=>g[k]);
   main.innerHTML=order.map(k=>`<section class="grp"><h2>${esc(t('G')[k])}</h2><p class="sub">${esc(t('G')[k+'s'])}</p>
@@ -850,7 +882,7 @@ function fav(){ const m=FAV.all(); const ids=Object.keys(m).sort((a,b)=>(m[b].d|
       <div class="bot">${ch}${x?vtag(x.r[6]):''}<span class="sp"></span><button class="btn" style="padding:5px 12px;font-size:13px" onclick="event.stopPropagation();FAV.del('${id}');tabs();fav()">${t('fv.rm')}</button></div>
       ${x?`<div class="tgbox" onclick="event.stopPropagation()"><label class="meta" for="tg_${id}">${esc(t('rv.tg'))}</label><input id="tg_${id}" type="number" inputmode="numeric" min="1" placeholder="${esc(t('rv.tgPh'))}" value="${s.tg||''}" onchange="setTarget('${id}',this.value)"><span class="meta">${t('x.cur')}</span>${s.tg&&!ACC.alertsOn()?`<span class="meta">${esc(t('rv.tgNeed'))}</span>`:''}</div>`:''}</div>`; }).join('')}</div>`);
   mbar.style.display='none'; }
-const TABS=['search','deals','drops','fav','watch','stores','report','live']; const FN={search,deals,drops,fav,watch,stores,report,admin,live};
+const TABS=['search','deals','drops','ruke','fav','watch','stores','report','live']; const FN={search,deals,drops,ruke,fav,watch,stores,report,admin,live};
 let cur='search';
 const PRIV=['watch','report','live'];   // the owner's watch list and the internal English report: only at /#admin
 const ADM=(()=>{ try{ if(location.hash==='#admin') localStorage.setItem('adm','1'); return localStorage.getItem('adm')==='1'; }catch(e){ return location.hash==='#admin'; } })();
