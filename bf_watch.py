@@ -773,7 +773,13 @@ def health_check(counts, light_counts, fails, refresh=False):
                     WARNINGS.append(msg); log("WARNING:", msg)
                 else: out.append(msg)
         ssave("counts.json", {st: (counts.get(st) or prev.get(st) or 0) for st in active.values()})
-    out += [f for f in fails if re.search(r"crashed|no data from its job|failed", f)]
+    small = {k for k in _cat.GEN_KEYS} | {n for n in _cat.GEN_KEYS.values()}
+    for f in fails:
+        if not re.search(r"crashed|no data from its job|failed", f): continue
+        who = (re.match(r"(?:full_)?([\w .-]+?)(?::| crashed| failed)", f) or [None, ""])[1].strip()
+        if who in small:   # a small shop down for one run (site offline, connection refused) – a note in the report, not a failed run
+            WARNINGS.append(f"{f} (small shop – retried next run)"); log("WARNING:", WARNINGS[-1])
+        else: out.append(f)
     for x in out: log("PROBLEM:", x)
     return out
 

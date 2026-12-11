@@ -876,10 +876,13 @@ let wasM=isM(); window.addEventListener('resize',()=>{ const m=isM(); if(m!==was
 // what is sent is "new / returning, nth visit, days since last visit". Coarse device facts only (phone/tablet/desktop, OS family,
 // browser family, in-app browser). Do Not Track / Global Privacy Control or the footer switch turn all of it off.
 const TRK=(()=>{ let off=false; try{ off=localStorage.getItem('notrack')==='1'||localStorage.getItem('adm')==='1'; }catch(e){}   // the owner's own visits (opened /#admin once) are not counted
-  const on=/babl\.cc$/.test(location.hostname)&&location.hash!=='#admin'&&!off&&navigator.doNotTrack!=='1'&&!navigator.globalPrivacyControl;
+  // search-engine and other bots that run JavaScript (Googlebot renders pages): one 'bot' row with the bot's name, never counted as visitors
+  const BOT=(()=>{ const u=navigator.userAgent||''; const m=u.match(/Googlebot|Google-InspectionTool|GoogleOther|AdsBot-Google|Storebot-Google|bingbot|YandexBot|Baiduspider|PetalBot|AhrefsBot|SemrushBot|MJ12bot|DotBot|DuckDuckBot|Applebot|facebookexternalhit|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|PerplexityBot|Bytespider|Amazonbot|HeadlessChrome|Lighthouse|Chrome-Lighthouse|\b[a-z]+bot\/\d|crawler|spider/i); return m?m[0]:(navigator.webdriver?'webdriver':''); })();
+  const on0=/babl\.cc$/.test(location.hostname)&&location.hash!=='#admin'&&!off&&navigator.doNotTrack!=='1'&&!navigator.globalPrivacyControl, on=on0&&!BOT;
   const U='https://hxtdrtsqigvuvhaszxna.supabase.co/rest/v1/rpc/log_events', K='sb_publishable_DPAXHrrEuhxB1ABfXQ7UrQ_azF6yuZ5';
   let sid=''; try{ sid=sessionStorage.getItem('sid')||''; }catch(e){}
   if(!sid){ sid=(Math.random().toString(36).slice(2)+Date.now().toString(36)).replace(/[^a-z0-9]/g,'').slice(0,24); try{ sessionStorage.setItem('sid',sid); }catch(e){} }
+  if(on0&&BOT){ try{ fetch(U,{method:'POST',keepalive:true,headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({rows:[{sid,ev:'bot',q:(location.pathname+location.hash).slice(0,120),item:BOT.slice(0,40),lang:document.documentElement.lang||''}]})}).catch(()=>{}); }catch(e){} }
   const q=[]; let n=0;
   const flush=()=>{ if(!on||!q.length) return; const rows=q.splice(0,30);
     try{ fetch(U,{method:'POST',keepalive:true,headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({rows})}).catch(()=>{}); }catch(e){} };
