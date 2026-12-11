@@ -17,6 +17,8 @@ import json, re, os, sys, html, unicodedata, datetime as dt
 from pathlib import Path
 
 BASE = (os.environ.get("SITE_URL") or "https://cene.babl.cc").rstrip("/")
+ROBOTS_BLOCK = ["AhrefsBot", "SemrushBot", "MJ12bot", "DotBot", "BLEXBot", "DataForSeoBot", "Barkrowler",
+                "SeekportBot", "serpstatbot", "Bytespider", "ImagesiftBot", "magpie-crawler", "omgili", "Timpibot"]
 MAX_PAGES = 5000
 STICKY_MAX = 15000    # extra product pages kept only because Google already has them (see "sticky" below); keeps the sitemap under 50,000 URLs
 MON = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "nov", "dec"]
@@ -558,7 +560,10 @@ def build(site, log=print):
         (site / name).write_text("\n".join(sm), encoding="utf-8")
     (site / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "\n".join(f"<sitemap><loc>{BASE}/{name}</loc><lastmod>{data['date']}</lastmod></sitemap>" for name, _ in parts) + "\n</sitemapindex>", encoding="utf-8")
-    (site / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n", encoding="utf-8")
+    # Scrapers and SEO-tool crawlers that only take bandwidth and inflate the visitor count. Search engines
+    # (Google, Bing, Yandex, DuckDuckGo, Apple) and AI search/answer bots stay allowed – they bring visitors.
+    blocked = "".join(f"User-agent: {b}\nDisallow: /\n\n" for b in ROBOTS_BLOCK)
+    (site / "robots.txt").write_text(f"{blocked}User-agent: *\nAllow: /\n\nSitemap: {BASE}/sitemap.xml\n", encoding="utf-8")
     log(f"seo pages: {n_pages} in {len(langs)} languages ({len(pick)} articles in Serbian, {N_ART} in the others), {len(cats)} categories, {len(bystore)} stores, sitemap {len(urls)} URLs")
     return len(urls)
 
