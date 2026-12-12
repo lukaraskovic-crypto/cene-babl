@@ -96,3 +96,9 @@ def test_same_product_rejects_lookalikes():      # all seen in the "Ruke u vis" 
     assert not ab.same_product("AMD Ryzen 7 9700X", "AMD", "Kingston XS2000 Portable SSD 500GB", "SSD500")
     assert not ab.same_product("Jabra Evolve3 65 Flex, Link390c", "Jabra", "Adapter Bluetooth Jabra Link 390c", "LINK390C")
     assert ab.same_product("Krups EA870810 Aparat za kafu", "Krups", "KRUPS EA870810", "EA870810")
+
+def test_variants_and_generic_codes():
+    assert not ab.same_product("DREAME MatriX10 Ultra Black", "DREAME", "Aspirateur robot DREAME Matrix10 Pro", "MATRIX10")
+    assert not ab.same_product("UPS Legrand KEOR DK TowerRack 2000VA", "UPS", "UPS Digitus Online Tower 2000VA/2000W", "2000VA2000W")
+    assert ab.same_product("Monitor iiyama G-Master GB2745QSU-B2", "iiyama", "Monitor iiyama G-Master GB2745QSU-B2 Black Hawk", "GB2745QSUB2")
+    assert ab.same_product("Samsung 55 QLED 4K Smart TV QE55Q7F", "Samsung", "SAMSUNG QE-55Q7F QLED SMART TV", "QE55Q7F")

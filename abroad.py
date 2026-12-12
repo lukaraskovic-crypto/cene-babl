@@ -105,8 +105,9 @@ def is_accessory(title, code):
     m = FOR.search(title or "")
     return bool(m and m.start() > 0 and title_has(title[m.start():], code) and not title_has(title[:m.start()], code))
 USED = re.compile(r"outlet|refurb|resigil|rabljen|polovn|b-roba|second[- ]hand|gebraucht|generalüberholt|reconditionn|używan|powystaw|ricondizionat|usato|\bdemo\b|ex-display|open box|bontatlan|felújított|втора употреба", re.I)
-GENERIC_CODE = re.compile(r"^\d+[A-Z]{3,}$|^(SSD|HDD|USB|DDR\d?|LED|LCD|RTX|GTX|CPU|RAM|WIFI|TYPE|PORT|HDMI|CL)\d{1,4}[A-Z]?$")
+GENERIC_CODE = re.compile(r"^\d+(VA|W|BTU|MAH|HZ|L|GB|TB)\w*$|^\d+[A-Z]{3,}$|^(SSD|HDD|USB|DDR\d?|LED|LCD|RTX|GTX|CPU|RAM|WIFI|TYPE|PORT|HDMI|CL)\d{1,4}[A-Z]?$")
 EXTRA_ACC = re.compile(r"adapter|adaptér|cutter|címkevágó|vágó|kabel|cable|câble|kábel|tinta|\bink\b|ersatzteil|nastavak|dongle", re.I)
+VARIANT = re.compile(r"\b(pro|ultra|plus|max|mini|lite)\b")
 CAP = re.compile(r"(\d+(?:[.,]\d+)?)\s?(tb|gb)\b", re.I)
 def _cap(t):
     v = [float(a.replace(",", ".")) * (1024 if u.lower() == "tb" else 1) for a, u in CAP.findall(t or "")]
@@ -120,6 +121,8 @@ def same_product(our_name, brand, title, code):
     if USED.search(title): return False
     b = nz(brand)
     if len(b) >= 2 and b not in nz(title) and b not in {"ostalo", "other"}: return False
+    va, vf = VARIANT.findall((our_name or "").lower()), VARIANT.findall(title.lower())
+    if set(va) != set(vf) and (va or vf): return False          # Matrix10 Ultra ≠ Matrix10 Pro, Galaxy S25 ≠ S25+ Ultra
     a, f = _cap(our_name), _cap(title)
     if a and f and a != f: return False
     return True
