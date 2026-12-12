@@ -38,12 +38,40 @@ SHARDS = 32
 # zone: reg = region (Serbia's neighbours), glob = other countries, web = online shops that ship to Serbia.
 # Only shops that answer GitHub's servers stay here (checked on the run of 11 Dec 2026).
 SOURCES = [
-    dict(id="bgt", zone="reg", cc="BG", site="technomarket.bg", kind="shop", base="https://www.technomarket.bg", search="/search?query={q}", cur="EUR", ship=15),
-    dict(id="bgj", zone="reg", cc="BG", site="jarcomputers.com", kind="shop", base="https://www.jarcomputers.com", search="/search?q={q}", cur="EUR", ship=15),
-    dict(id="me", zone="reg", cc="ME", site="tehnoplus.me", kind="shop", base="https://tehnoplus.me", search="/pretraga?q={q}", cur="EUR", ship=15),
+    # Serbia's neighbours – sitemap shops (probe of 12 Dec 2026: reachable from GitHub, sitemap allowed, product pages priced)
+    dict(id="hgs", zone="reg", cc="HR", site="hgspot.hr", kind="map", base="https://www.hgspot.hr", cur="EUR", ship=15),
+    dict(id="mik", zone="reg", cc="HR", site="mikronis.hr", kind="map", base="https://www.mikronis.hr", cur="EUR", ship=15),
+    dict(id="lnk", zone="reg", cc="HR", site="links.hr", kind="map", base="https://www.links.hr", cur="EUR", ship=15),
+    dict(id="aqu", zone="reg", cc="HU", site="aqua.hu", kind="map", base="https://www.aqua.hu", cur="HUF", ship=15),
+    dict(id="ipn", zone="reg", cc="HU", site="ipon.hu", kind="map", base="https://www.ipon.hu", cur="HUF", ship=15),
+    dict(id="pcx", zone="reg", cc="HU", site="pcx.hu", kind="map", base="https://www.pcx.hu", cur="HUF", ship=15),
+    dict(id="itg", zone="reg", cc="RO", site="itgalaxy.ro", kind="map", base="https://www.itgalaxy.ro", cur="RON", ship=15),
+    dict(id="bgj", zone="reg", cc="BG", site="jarcomputers.com", kind="map", base="https://www.jarcomputers.com", cur="EUR", ship=15),
+    dict(id="bgt", zone="reg", cc="BG", site="technomarket.bg", kind="map", base="https://www.technomarket.bg", cur="EUR", ship=15),
+    dict(id="stc", zone="reg", cc="MK", site="setec.mk", kind="map", base="https://www.setec.mk", cur="MKD", ship=15),
+    dict(id="me", zone="reg", cc="ME", site="tehnoplus.me", kind="map", base="https://tehnoplus.me", cur="EUR", ship=15),
+    dict(id="tsb", zone="reg", cc="BA", site="technoshop.ba", kind="map", base="https://www.technoshop.ba", cur="BAM", ship=15),
+    dict(id="gjr", zone="reg", cc="XK", site="gjirafa50.com", kind="map", base="https://www.gjirafa50.com", cur="EUR", ship=15),
+    # the biggest EU countries
+    dict(id="de", zone="glob", cc="DE", site="alternate.de", kind="map", base="https://www.alternate.de", cur="EUR", ship=25),
+    dict(id="csk", zone="glob", cc="DE", site="caseking.de", kind="map", base="https://www.caseking.de", cur="EUR", ship=25),
+    dict(id="fre", zone="glob", cc="FR", site="electrodepot.fr", kind="map", base="https://www.electrodepot.fr", cur="EUR", ship=25),
+    dict(id="ite", zone="glob", cc="IT", site="euronics.it", kind="map", base="https://www.euronics.it", cur="EUR", ship=25),
+    dict(id="esn", zone="glob", cc="ES", site="neobyte.es", kind="map", base="https://www.neobyte.es", cur="EUR", ship=25),
+    dict(id="pln", zone="glob", cc="PL", site="neonet.pl", kind="map", base="https://www.neonet.pl", cur="PLN", ship=25),
+    dict(id="plm", zone="glob", cc="PL", site="mediamarkt.pl", kind="map", base="https://www.mediamarkt.pl", cur="PLN", ship=25),
+    dict(id="plr", zone="glob", cc="PL", site="morele.net", kind="map", base="https://www.morele.net", cur="PLN", ship=25),
+    # search-page shops that work from GitHub
     dict(id="nl", zone="glob", cc="NL", site="alternate.nl", kind="shop", base="https://www.alternate.nl", search="/listing.xhtml?q={q}", cur="EUR", ship=25),
     dict(id="be", zone="glob", cc="BE", site="alternate.be", kind="shop", base="https://www.alternate.be", search="/listing.xhtml?q={q}", cur="EUR", ship=25),
 ]
+# Probe of 12 Dec 2026 (121 shops from GitHub's servers), left out: 403/511/429 or no connection – emag.hu/.ro/.bg, alza.hu, edigital.hu,
+# altex, cel, pcgarage, flanco, evomag, technopolis.bg, ardes, plesio, anhoch, ddstore.mk, cyberport, conrad, euronics.de, proshop,
+# computeruniverse, galaxus, idealo (all), fnac, darty, boulanger, pccomponentes, worten, el corte ingles, eprice, trovaprezzi, yeppon,
+# x-kom, komputronik, media expert; product pages 403: mediamarkt.de/.hu/.es, saturn, mediaworld, euro.com.pl, ebay.de;
+# sitemaps without our codes in the addresses: ldlc, rueducommerce, otto, topachat, cdiscount, materiel.net, ceneo, amazon.de,
+# aliexpress, temu; pages without a readable price: ekupi.hr/.ba/.me, elipso.hr, domod.ba, tehnomax.me, bestbyte.hu, expert.de,
+# unieuro.it, ozone.bg. Amazon, eBay and AliExpress have official APIs (accounts needed) – eBay's is wired below.
 # Removed after the run of 11 Dec 2026 – they refuse GitHub's servers (bot check, 403 or every request failing), never worked around:
 # jeftinije.hr, ceneje.si, idealno.ba, anhoch.com, skroutz.gr, arukereso.hu, compari.ro, pazaruvaj.com, mimovrste.com, mediamarkt.de,
 # e-tec.at, otto.de, brack.ch (connection refused), alternate.de (blocked after 87 searches); hartlauer.at and shpresa.al matched nothing.
@@ -51,9 +79,9 @@ EBAY_MARKETS = [("EBAY_DE", "ebay.de"), ("EBAY_IT", "ebay.it"), ("EBAY_US", "eba
 SRC = {s["id"]: s for s in SOURCES}
 SRC.update({m.lower(): dict(id=m.lower(), zone="web", cc="", site=d, kind="ebay", ship=25) for m, d in EBAY_MARKETS})
 COUNTRY = {"sr": {"HR": "Hrvatska", "SI": "Slovenija", "BA": "Bosna i Hercegovina", "ME": "Crna Gora", "MK": "Severna Makedonija", "GR": "Grčka", "AT": "Austrija", "AL": "Albanija", "CH": "Švajcarska", "NL": "Holandija", "BE": "Belgija",
-                  "HU": "Mađarska", "RO": "Rumunija", "BG": "Bugarska", "DE": "Nemačka", "IT": "Italija", "US": "SAD", "GB": "V. Britanija", "CN": "Kina"},
+                  "HU": "Mađarska", "RO": "Rumunija", "BG": "Bugarska", "DE": "Nemačka", "IT": "Italija", "US": "SAD", "GB": "V. Britanija", "CN": "Kina", "XK": "Kosovo", "FR": "Francuska", "ES": "Španija", "PL": "Poljska"},
            "en": {"HR": "Croatia", "SI": "Slovenia", "BA": "Bosnia and Herzegovina", "ME": "Montenegro", "MK": "North Macedonia", "GR": "Greece", "AT": "Austria", "AL": "Albania", "CH": "Switzerland", "NL": "Netherlands", "BE": "Belgium",
-                  "HU": "Hungary", "RO": "Romania", "BG": "Bulgaria", "DE": "Germany", "IT": "Italy", "US": "USA", "GB": "UK", "CN": "China"}}
+                  "HU": "Hungary", "RO": "Romania", "BG": "Bulgaria", "DE": "Germany", "IT": "Italy", "US": "USA", "GB": "UK", "CN": "China", "XK": "Kosovo", "FR": "France", "ES": "Spain", "PL": "Poland"}}
 # EUR per unit of foreign currency is fetched from the ECB (frankfurter.app) in the job; these are only fallbacks
 FX_FALLBACK = {"EUR": 1.0, "BAM": 1.95583, "BGN": 1.95583, "HUF": 395.0, "RON": 5.05, "MKD": 61.5, "USD": 1.10, "GBP": 0.85, "CHF": 0.94, "ALL": 98.0, "SEK": 11.2, "NOK": 11.7, "DKK": 7.46, "CZK": 25.0, "PLN": 4.25}
 
@@ -267,6 +295,7 @@ def _map_source(s, terms, cache, new, limit, stats, pause=(3, 6)):
             time.sleep(random.uniform(*pause))
             if r: r["u"] = u; break
         if blocks >= 3: st["state"] = "blocked – stopped for today"; break
+        if r and not r.get("c"): r["c"] = s.get("cur", "EUR")       # pages that omit the currency (aqua.hu, links.hr)
         new.setdefault(k, {})[s["id"]] = dict(r or {"e": "NONE"}, d=TODAY)
         st["found" if r else "none"] += 1
 
@@ -511,10 +540,11 @@ def job(out_dir, minutes=None):
                     (out_dir / "abroad_new.json").write_text(json.dumps(new, ensure_ascii=False), encoding="utf-8")
                     log("abroad progress:", json.dumps({k: (v["found"], v["none"], v["err"], v["todo"]) for k, v in stats.items()}))
             sv = asyncio.create_task(saver())
+            loop = asyncio.get_running_loop(); pool = ThreadPoolExecutor(len(SOURCES) + 2)   # every sitemap shop in its own thread (the default pool has ~6)
             try: await asyncio.gather(*[_source(ctx, s, terms, cache, new, limit, stats) for s in SOURCES if s["kind"] != "map"],
-                                      *[asyncio.to_thread(_map_source, s, terms, cache, new, limit, stats) for s in SOURCES if s["kind"] == "map"],
-                                      asyncio.to_thread(_ebay, terms, cache, new, limit, stats))
-            finally: sv.cancel(); await b.close()
+                                      *[loop.run_in_executor(pool, _map_source, s, terms, cache, new, limit, stats) for s in SOURCES if s["kind"] == "map"],
+                                      loop.run_in_executor(pool, _ebay, terms, cache, new, limit, stats))
+            finally: sv.cancel(); await b.close(); pool.shutdown(wait=False)
     asyncio.run(main())
     (out_dir / "abroad_new.json").write_text(json.dumps(new, ensure_ascii=False), encoding="utf-8")
     for k, v in stats.items(): log(f"abroad {k}: {v['found']} found, {v['none']} not sold there, {v['err']} errors, {v['todo']} due – {v['state']}")
