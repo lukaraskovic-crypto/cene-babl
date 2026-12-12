@@ -218,9 +218,29 @@ document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="http"]
 
 VCLS = {"real": "good", "raised": "bad", "fake": "bad", "nochange": "warn"}
 
+def fit_title(fmt, name, limit=70):
+    """Google shows about 60 characters. Shorten until the title fits: first the site name, then words from the end of the
+    product name, keeping its first word (the brand) and its model code (the longest word with a digit)."""
+    t = fmt(name)
+    if len(t) <= limit: return t
+    full = fmt; fmt = lambda nm: full(nm).replace(" | babl cene", "")
+    words = name.split()
+    while len(fmt(" ".join(words))) > limit:
+        code = max(range(len(words)), key=lambda i: (any(c.isdigit() for c in words[i]), len(words[i])))   # the model code stays
+        rest = [i for i in range(1, len(words)) if i != code]
+        if rest: words.pop(rest[-1])
+        else: break
+    return fmt(" ".join(words).rstrip(",;-–/"))
+def fit_desc(d, limit=158):
+    d = " ".join((d or "").split())
+    if len(d) <= limit: return d
+    cut = d[:limit - 1].rsplit(" ", 1)[0].rstrip(",;:-–")
+    return cut + "…"
+
 def page(l, S, title, desc, path, body, crumbs=(), ld=None, og_type="website", alts=(), image=None):
     """path is relative to the language root (e.g. "p/x.html"); alts = the languages that also have this page."""
     url = BASE + "/" + pre(l) + path
+    desc = fit_desc(desc)
     bc = (f'<div class="bc"><a href="{home(l)}">babl cene</a>' + "".join(f' › <a href="{e(h)}">{e(t)}</a>' if h else f" › {e(t)}" for t, h in crumbs) + "</div>") if crumbs else ""
     lds = [ld] if ld else []
     if crumbs:
@@ -235,8 +255,8 @@ def page(l, S, title, desc, path, body, crumbs=(), ld=None, og_type="website", a
     p = pre(l)
     return f"""<!doctype html><html lang="{HREFLANG.get(l, l)}" dir="{'rtl' if l in RTL else 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}">{hl}{'' if l in INDEX_LANGS else '<meta name="robots" content="noindex,follow">'}
-<meta property="og:type" content="{og_type}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}"><meta property="og:site_name" content="babl cene"><meta property="og:locale" content="{OGLOC.get(l, 'sr_RS')}">{f'<meta property="og:image" content="{e(image)}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">' if image else ""}
-<meta name="theme-color" content="#1F6B45"><link rel="alternate" type="application/rss+xml" title="babl cene" href="/rss.xml"><link rel="stylesheet" href="/seo.css">{ldh}<script defer src="/t.js"></script><script defer src="/img.js"></script></head><body>
+<meta property="og:type" content="{og_type}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}"><meta property="og:site_name" content="babl cene"><meta property="og:locale" content="{OGLOC.get(l, 'sr_RS')}">{f'<meta property="og:image" content="{e(image)}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">' if image else '<meta name="twitter:card" content="summary">'}<meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(desc)}">
+<meta name="theme-color" content="#1F6B45"><link rel="alternate" type="application/rss+xml" title="babl cene" href="/rss.xml"><link rel="stylesheet" href="/seo.css">{ldh}<script defer src="/t.js"></script><script defer src="/img.js"></script><script defer src="https://www.rampify.dev/tracker.js" data-site-id="a0cb7aa7-e5cc-4c3c-9c50-e163821917ab"></script></head><body>
 <header><div class="w"><a class="wm" href="{home(l)}" dir="ltr">babl <b>cene</b></a><nav><a href="/{p}top10.html">{e(S["nav_top10"])}</a><a href="/{p}popusti.html">{e(S["nav_real"])}</a><a href="/{p}crni-petak.html">{e(S["nav_bf"])}</a><button id="imgsw" type="button" hidden aria-pressed="false">{e(IMGBTN.get(l, IMGBTN["en"]))}</button></nav></div></header>
 <main class="w">{bc}{body}</main><footer class="w">{e(S["note"])}{(" " + e(S["auto"])) if S.get("auto") else ""} <a href="{home(l)}">{e(S["foot_search"])}</a> · <a href="/sitemap.xml">{e(S["foot_sitemap"])}</a>{_GL if l == "sr" else ""}{(' · <a href="/' + p + 'podaci.html">' + e(S["foot_press"]) + "</a>") if l in ("sr", "en") else ""}{sw}</footer></body></html>"""
 
@@ -459,7 +479,7 @@ def build(site, log=print):
                        + (f'<p><a href="{catl}">{e(F(S["art_allcat"], cat=a["cat"]))}</a></p>' if catl else "") if same else "")
                     + f'<p class="bc">{e(F(S["art_updated"], d=upd))}</p>')
             ofs = a["offers"]; n_sh = len({b["store"] for b in ofs}); lo_p = ofs[0]["price"]; hi_p = ofs[-1]["price"]
-            title = (F(MT[l], name=a["name"][:70], low=nf(lo_p), n=n_sh, shops=shops_word(n_sh, l)) if n_sh > 1 and l in MT else F(S["art_title"], name=a["name"][:70], price=nf(a["price"]), store=a["store"]))
+            title = fit_title(lambda nm: (F(MT[l], name=nm, low=nf(lo_p), n=n_sh, shops=shops_word(n_sh, l)) if n_sh > 1 and l in MT else F(S["art_title"], name=nm, price=nf(a["price"]), store=a["store"])), a["name"])
             desc = (F(S["art_desc"], name=a["name"][:90], price=nf(a["price"]), store=a["store"]) + " " + (S["verdict"][a["g"]] + ". " if a["g"] in VCLS else "")
                     + (F(S["art_desc_low"], low=nf(a["low30"])) + " " if a["low30"] else "") + S["art_desc_end"])[:300]
             offer = ({"@type": "AggregateOffer", "lowPrice": lo_p, "highPrice": hi_p, "offerCount": len(ofs), "priceCurrency": "RSD"} if n_sh > 1 else

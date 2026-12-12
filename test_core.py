@@ -72,3 +72,13 @@ if __name__ == "__main__":
             try: f(); print("ok  ", n)
             except Exception as e: fails += 1; print("FAIL", n, "–", repr(e)[:500])
     sys.exit(1 if fails else 0)
+
+def test_titles_fit_and_keep_the_model_code():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("seo_t", Path(__file__).with_name("seo.py")); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    f = lambda nm: f"{nm} – cena od 12.999 din u 3 prodavnice | babl cene"
+    for n, code in [("Dell laptop XPS 13 Plus 9320 13.4 Intel Core i7-1360P 16 GB 1TB SSD", "i7-1360P"), ("Samsung usisivač sa kesom VC07M25G0WC/GE", "VC07M25G0WC/GE")]:
+        t = m.fit_title(f, n)
+        assert len(t) <= 70 and code in t and t.startswith(n.split()[0])
+    assert m.fit_title(f, "LG OLED65C4") == "LG OLED65C4 – cena od 12.999 din u 3 prodavnice | babl cene"
+    assert len(m.fit_desc("reč " * 80)) <= 158

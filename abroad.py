@@ -12,7 +12,7 @@ Two ways to find a product in a shop:
                   and only the matching product pages are opened. This finds every article of ours the shop has, without searching.
 eBay is read through its official Browse API (only when EBAY_CLIENT_ID / EBAY_CLIENT_SECRET are set).
 
-Rules: only addresses each site's robots.txt allows, 3–7 s between requests per site. A site that answers with a bot check, 403 or
+Rules: only addresses each site's robots.txt allows, 2–7 s between requests per site. A site that answers with a bot check, 403 or
 429 is skipped or stopped for that run – never worked around. Sites that refuse GitHub's servers are removed from SOURCES.
 
     python bf_watch.py --only abroad      # the parallel job (reads state/abroad_terms.json, writes runs/<date>/abroad_new.json)
@@ -292,7 +292,7 @@ def _num(v):
     except Exception: return None
     return x if x > 0 else None
 
-def _map_source(s, terms, cache, new, limit, stats, pause=(3, 6)):
+def _map_source(s, terms, cache, new, limit, stats, pause=(2, 4)):
     """kind "map": sitemap → our codes in product addresses → open only those pages (robots.txt allowing), oldest results first."""
     st = stats[s["id"]] = dict(todo=0, found=0, none=0, err=0, state="ok")
     for wait in (0, 90, 240):          # a 429/403/timeout on robots.txt is often momentary (12 Dec: ipon, pcx, itgalaxy) – ask again later, then give up
@@ -547,7 +547,7 @@ def job(out_dir, minutes=None):
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     terms = sload("abroad_terms.json", []) or []
     cache = sload("abroad_cache.json", {}) or {}
-    minutes = minutes or int(CFG.get("abroad_minutes", 90))
+    minutes = minutes or int(CFG.get("abroad_minutes", 120))
     limit = time.time() + minutes * 60
     log(f"abroad job: {len(terms)} products, {len(SOURCES)} sites + eBay, limit {minutes} min")
     if not terms:
