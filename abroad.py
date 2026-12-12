@@ -599,13 +599,14 @@ async def _source(ctx, s, terms, cache, new, limit, stats):
 
 def _ebay(terms, cache, new, limit, stats):
     cid, sec = os.environ.get("EBAY_CLIENT_ID"), os.environ.get("EBAY_CLIENT_SECRET")
-    if not (cid and sec): log("eBay: no API keys (EBAY_CLIENT_ID / EBAY_CLIENT_SECRET) – skipped"); return
+    fail = lambda why: stats.__setitem__("ebay", dict(todo=0, found=0, none=0, err=0, state=why))   # shows in the summary lines at the end of the log
+    if not (cid and sec): log("eBay: no API keys (EBAY_CLIENT_ID / EBAY_CLIENT_SECRET) – skipped"); fail("no API keys – skipped"); return
     try:
         req = urllib.request.Request("https://api.ebay.com/identity/v1/oauth2/token", method="POST",
                                      data=urllib.parse.urlencode({"grant_type": "client_credentials", "scope": "https://api.ebay.com/oauth/api_scope"}).encode(),
                                      headers={"Content-Type": "application/x-www-form-urlencoded", "Authorization": "Basic " + base64.b64encode(f"{cid}:{sec}".encode()).decode()})
         tok = json.loads(urllib.request.urlopen(req, timeout=30).read())["access_token"]
-    except Exception as e: log("eBay: sign-in failed –", e); return
+    except Exception as e: log("eBay: sign-in failed –", e); fail(f"sign-in failed – {str(e)[:80]}"); return
     for mkt, dom in EBAY_MARKETS:
         sid = mkt.lower(); st = stats[sid] = dict(found=0, none=0, err=0, state="ok")
         todo = [t for t in terms if not t["k"].startswith("N:") and _due((cache.get(t["k"]) or {}).get(sid))]; st["todo"] = len(todo)
