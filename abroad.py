@@ -143,6 +143,90 @@ def title_has(title, code):
             if code_ok(k, c): return True
     return False
 
+# ------------------------------------------------------------------ products without a model code: brand + model words + translated type
+# About 45 % of listings over 5,000 din carry no code of 6+ characters ("HISENSE 50E7S", "Gorenje VCE 08 G6AEGO", "Beko TKM 8961 B").
+# They are matched by brand + every model word (a word with a digit), in the address AND the foreign title, and – when our
+# name says what the product is – by that product type in the shop's language (usisivač = Staubsauger = porszívó = odkurzacz …).
+TYPES = {   # Serbian stems → the same product in the languages of the shops abroad (stems, lower case, accents stripped)
+    "tv": (["televizor", "tv ", "smart tv", "oled", "qled"], ["tv", "televizor", "televisor", "televisione", "fernseher", "televizio", "telewizor", "televiseur", "телевизор", "televizori"]),
+    "frizider": (["frizider", "hladnjak", "kombinovani"], ["frizider", "hladnjak", "fridge", "refrigerator", "kuhlschrank", "kuhl-gefrier", "huto", "lodowk", "frigorifero", "frigorifico", "refrigerateur", "хладилник", "фрижидер"]),
+    "ves": (["masina za pranje vesa", "perilica rublja", "ves masina"], ["perilica rublja", "washing machine", "waschmaschine", "mosogep", "pralka", "lavatrice", "lavadora", "lave-linge", "перална", "машина за перење", "masina za pranje vesa"]),
+    "sudovi": (["sudomasina", "masina za pranje sudova", "perilica posuda"], ["perilica posuda", "dishwasher", "geschirrspul", "mosogatogep", "zmywark", "lavastoviglie", "lavavajillas", "lave-vaisselle", "съдомиялна", "машина за садови", "sudomasina", "masina za pranje sudova"]),
+    "usisivac": (["usisivac", "usisavac"], ["usisivac", "usisavac", "vacuum", "staubsauger", "saugroboter", "porszivo", "odkurzacz", "aspirapolvere", "aspirador", "aspirateur", "прахосмукачка", "правосмукалка", "fshes"]),
+    "laptop": (["laptop", "notebook", "prenosni racunar"], ["laptop", "notebook", "portatil", "portatile", "ordinateur portable", "лаптоп", "prijenosno racunalo", "prenosni racunar"]),
+    "monitor": (["monitor"], ["monitor", "moniteur", "монитор", "monitorius"]),
+    "telefon": (["mobilni", "telefon", "smartphone", "galaxy", "iphone"], ["smartphone", "telefon", "telefono", "telephone", "смартфон", "мобилен", "mobitel", "galaxy", "iphone"]),
+    "slusalice": (["slusalice", "bubice"], ["slusalice", "headphone", "earbud", "kopfhorer", "fulhallgato", "sluchawk", "cuffie", "auricular", "ecouteur", "casque", "слушалки", "kufje"]),
+    "kafa": (["aparat za kafu", "espreso", "espresso", "kafemat"], ["coffee", "kaffee", "kave", "ekspres", "caffe", "cafetera", "cafe", "кафемашина", "aparat za kavu", "espresso", "espreso", "kafe"]),
+    "toster": (["toster"], ["toster", "toaster", "kenyerpirito", "tostapane", "tostadora", "grille-pain", "тостер"]),
+    "bojler": (["bojler"], ["bojler", "water heater", "warmwasser", "speicher", "vizmelegito", "scaldabagno", "termo electrico", "chauffe-eau", "бойлер"]),
+    "klima": (["klima", "inverter klima"], ["klima", "klimauredaj", "air conditioner", "klimagerat", "klimatyzator", "condizionatore", "aire acondicionado", "climatiseur", "климатик", "klime"]),
+    "rerna": (["rerna", "pecnica"], ["rerna", "pecnica", "oven", "backofen", "suto", "piekarnik", "forno", "horno", "four", "фурна"]),
+    "sporet": (["sporet", "stednjak"], ["sporet", "stednjak", "cooker", "herd", "tuzhely", "kuchenka", "cucina", "cocina", "cuisiniere", "печка", "шпорет"]),
+    "pegla": (["pegla", "parna stanica"], ["pegla", "glacalo", "iron", "bugeleisen", "dampfbugel", "vasalo", "zelazko", "ferro", "plancha", "fer a repasser", "ютия", "пегла"]),
+    "fen": (["fen za kosu", "fen "], ["fen", "susilo za kosu", "hair dryer", "haartrockner", "hajszarito", "suszarka", "asciugacapelli", "secador", "seche-cheveux", "сешоар"]),
+    "stampac": (["stampac", "printer"], ["stampac", "pisac", "printer", "drucker", "nyomtato", "drukark", "stampante", "impresora", "imprimante", "принтер"]),
+    "ruter": (["ruter", "router"], ["ruter", "router", "routeur", "рутер", "usmjernik"]),
+    "sat": (["pametni sat", "smart watch", "smartwatch"], ["smartwatch", "smart watch", "pametni sat", "okosora", "zegarek", "orologio", "reloj", "montre", "часовник", "sat"]),
+}
+NOT_MAKERS = {"cpu", "gpu", "lan", "ram", "ssd", "hdd", "usb", "pc", "tv", "led", "lcd", "wifi", "mis", "set", "kabl", "adapter", "punjac", "baterija", "toner", "nosac", "presa", "ventilator", "racunar", "laptop", "monitor", "tastatura", "slusalice", "maska", "torba", "smart", "mini", "pro", "nova", "novi", "black", "white", "gaming"}
+def _plain(s):
+    import unicodedata
+    s = unicodedata.normalize("NFKD", (s or "").lower().replace("đ", "dj"))
+    return "".join(c for c in s if not unicodedata.combining(c))
+def product_type(name):
+    t = " " + _plain(name) + " "
+    for k, (sr, _) in TYPES.items():
+        if any(w in t for w in sr): return k
+    return None
+def model_words(name):
+    """The words that name the model: those with a digit (2+ characters), without pure sizes like 256gb or 1100w."""
+    t = re.sub(r"\b\d+([.,]\d+)?\s?(gb|tb|mb|w|l|kg|g|cm|mm|m2|m3/h|m3h|mah|hz|ghz|kw|v|inca|inch|in|soljica|sol|kom|l/min|db|bar|ml|mp|mbps|gbps|rpm|cd/m2|nm)\b", " ", _plain(name))
+    t = re.sub(r'\b\d+(\.\d+)?("|\'\'|”)', " ", t)
+    toks = [nz(w) for w in re.split(r"[\s,;()\[\]|_/+]+", t)]
+    toks = [w for w in toks if w]
+    merged, i = [], 0
+    while i < len(toks):      # "TKM 8961" → tkm8961, "VCE 08" → vce08: a short series name before its number is part of the model
+        if i + 1 < len(toks) and re.fullmatch(r"[a-z]{1,4}", toks[i]) and re.fullmatch(r"\d{2,5}", toks[i + 1]): merged.append(toks[i] + toks[i + 1]); i += 2
+        else: merged.append(toks[i]); i += 1
+    toks = merged
+    out = [w for w in toks if len(w) >= 2 and any(c.isdigit() for c in w) and w not in ("4k", "8k", "5g", "4g", "3d", "2k")]
+    return list(dict.fromkeys(out))
+def name_key(name, brand):
+    b, mw = nz(brand), model_words(name)
+    strong = [w for w in mw if re.search(r"[a-z]", w) and re.search(r"\d", w) and len(w) >= 3]
+    if len(b) < 2 or not (strong or len([w for w in mw if len(w) >= 3]) >= 2): return None
+    return "N:" + b + ":" + "-".join(sorted(mw))
+def _tokset(text):
+    toks = [nz(w) for w in re.split(r"[^0-9A-Za-z]+", _plain(text)) if nz(w)]
+    return set(toks) | {a + b for a, b in zip(toks, toks[1:])}
+def name_matches(title, key, our_name):
+    """Brand and every model word in the foreign title; the product type in the shop's language when we know it."""
+    _, b, words = key.split(":", 2)
+    ts = _tokset(title)
+    if b not in ts and b not in nz(title): return False
+    flat = nz(title)
+    if not all(w in ts or (len(w) >= 5 and w in flat) for w in words.split("-") if w): return False
+    for v in ("fe", "se", "edge", "neo", "pro", "ultra", "plus", "max", "mini", "lite", "slim", "compact"):
+        if (re.search(rf"\b{v}\b", _plain(our_name)) is None) != (re.search(rf"\b{v}\b", _plain(title)) is None): return False
+    pt = product_type(our_name)
+    if pt and not any(w.strip() in " " + _plain(title) + " " for w in TYPES[pt][1]): return False
+    return True
+def match_names(urls, keys):
+    """{name key: [addresses whose path holds the brand and every model word]}."""
+    idx = {}
+    for k in keys:
+        words = [w for w in k.split(":", 2)[2].split("-") if w]
+        if words: idx.setdefault(max(words, key=len), []).append(k)
+    out = {}
+    for u in urls:
+        ts = _tokset(urllib.parse.unquote(urllib.parse.urlsplit(u).path))
+        for t in ts & idx.keys():
+            for k in idx[t]:
+                _, b, words = k.split(":", 2)
+                if (b in ts or b in nz(u)) and all(w in ts for w in words.split("-") if w): out.setdefault(k, []).append(u)
+    return out
+
 JS_MATCH = r"""
 const nz=s=>(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const okc=(k,c)=>{ if(!k||!c) return false; if(k===c) return true; let n=0; while(n<Math.min(k.length,c.length)&&k[n]===c[n]) n++;
@@ -257,7 +341,7 @@ def match_urls(urls, idx):
         for c in found: out.setdefault(c, []).append(u)
     return out
 
-def read_product(html_text, code):
+def read_product(html_text, code, our_name=""):
     """The product page's own price (JSON-LD Product, product:price meta or itemprop=price) if it is this model, new and in stock."""
     objs = []
     for m in re.finditer(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', html_text, re.S | re.I):
@@ -269,11 +353,13 @@ def read_product(html_text, code):
     h1 = re.search(r"<h1[^>]*>(.*?)</h1>", html_text, re.S | re.I)
     name = pr.get("name") or (re.sub(r"<[^>]+>|\s+", " ", h1.group(1)).strip() if h1 else "")
     ids = " ".join(str(pr.get(x) or "") for x in ("sku", "mpn", "model", "gtin13"))
-    if not (title_has(name + " " + ids, code)) or is_accessory(name, code): return None
+    if code.startswith("N:"):
+        if not name_matches(name, code, our_name) or is_accessory(name, ""): return None
+    elif not (title_has(name + " " + ids, code)) or is_accessory(name, code): return None
     of = pr.get("offers")
     if not of and isinstance(pr.get("hasVariant"), list):
         vs = [v for v in pr["hasVariant"] if isinstance(v, dict) and v.get("offers")]
-        v = next((v for v in vs if title_has(f"{v.get('name','')} {v.get('sku','')} {v.get('mpn','')}", code)), vs[0] if len(vs) == 1 else None)
+        v = next((v for v in vs if not code.startswith("N:") and title_has(f"{v.get('name','')} {v.get('sku','')} {v.get('mpn','')}", code)), vs[0] if len(vs) == 1 else None)
         of = v and v["offers"]
     of = of or {}
     if isinstance(of, list): of = sorted(of, key=lambda o: _num((o or {}).get("price")) or 9e15)[0] if of else {}
@@ -304,7 +390,8 @@ def _map_source(s, terms, cache, new, limit, stats, pause=(2, 4)):
         if rst in (200, 404): break
     if rst not in (200, 404): st["state"] = f"robots.txt answered {rst} three times – skipped"; return
     urls, nf = sitemap_urls(maps)
-    hits = match_urls(urls, code_index([t["k"] for t in terms]))
+    hits = match_urls(urls, code_index([t["k"] for t in terms if not t["k"].startswith("N:")]))
+    hits.update(match_names(urls, [t["k"] for t in terms if t["k"].startswith("N:")]))
     by = {t["k"]: t for t in terms}
     todo = [k for k in hits if k in by and _due((cache.get(k) or {}).get(s["id"]))]
     st["todo"] = len(todo); log(f"abroad {s['id']}: {len(urls)} product addresses in {nf} sitemaps, {len(hits)} of our products there, {len(todo)} due")
@@ -316,7 +403,7 @@ def _map_source(s, terms, cache, new, limit, stats, pause=(2, 4)):
             code_, b = http_get(u)
             if code_ in (403, 429, 503): blocks += 1; break
             blocks = 0
-            r = read_product(b.decode("utf-8", "replace"), k) if code_ == 200 else None
+            r = read_product(b.decode("utf-8", "replace"), k, by[k].get("n", "")) if code_ == 200 else None
             time.sleep(random.uniform(*pause))
             if r: r["u"] = u; break
         if blocks >= 3: st["state"] = "blocked – stopped for today"; break
@@ -348,7 +435,7 @@ def probe(out_dir=None, path=None, workers=12):
             ok_n, tried, sample, pst = 0, 0, "", ""
             for k in sorted([k for k in allowed if allowed[k]], key=lambda k: -by[k]["p"])[:4]:
                 code_, b = http_get(allowed[k][0]); tried += 1; pst += str(code_) + " "
-                r = read_product(b.decode("utf-8", "replace"), k) if code_ == 200 else None
+                r = read_product(b.decode("utf-8", "replace"), k, by[k].get("n", "")) if code_ == 200 else None
                 if r: ok_n += 1; sample = sample or f"{k} {r['p']} {r['c']}"
                 time.sleep(2)
             line = (f"{c['cc']} {base.split('//')[-1]}: home {hst}{' BOTCHECK' if bot else ''}, robots {rst}, {nf} maps, {len(urls)} urls, "
@@ -403,7 +490,11 @@ def products(allit, groups, pw=None):
     for key, idx in by.items():
         names = [allit[i]["name"] for i in idx]
         c, q = code_of(names, pw, with_q=True)
-        if not c or len(c) < 6: continue
+        if not c or len(c) < 6:
+            cheapest = min(idx, key=lambda i: allit[i]["p"] or 9e9)
+            c = name_key(allit[cheapest]["name"], pw._brand2(allit[cheapest]["name"], BR))
+            if not c: continue
+            q = allit[cheapest]["name"]
         ps = [allit[i]["p"] for i in idx if allit[i].get("p")]
         if not ps: continue
         lo = min(ps); cheapest = min(idx, key=lambda i: allit[i]["p"] or 9e9)
@@ -411,6 +502,9 @@ def products(allit, groups, pw=None):
         if e and e["p"] <= lo: e["rows"] += idx; continue
         out[c] = dict(k=c, q=q, b=pw._brand2(allit[cheapest]["name"], BR), n=allit[cheapest]["name"], p=lo, nshops=len({allit[i]["store"] for i in idx}),
                       rows=(e["rows"] if e else []) + idx)
+    # a name match needs a real manufacturer: one that also makes products we know by model code ("Presa", "Nosač", "CPU" are not)
+    makers = {nz(v["b"]) for k, v in out.items() if not k.startswith("N:") and v["b"]} - NOT_MAKERS
+    for k in [k for k in out if k.startswith("N:") and k.split(":")[1] not in makers]: out.pop(k)
     return out
 
 def terms_from_live_site():
@@ -435,7 +529,7 @@ def write_terms(prods):
     """Tomorrow's abroad job works on this list: expensive products and products several shops sell first."""
     lst = [p for p in prods.values() if p["p"] >= MIN_RSD]
     lst.sort(key=lambda p: (-(p["nshops"] >= 2), -p["p"]))
-    terms = [{"k": p["k"], "q": p["q"], "b": p["b"], "p": p["p"]} for p in lst[:MAX_TERMS]]
+    terms = [{"k": p["k"], "q": p["q"], "b": p["b"], "p": p["p"], **({"n": p["n"]} if p["k"].startswith("N:") else {})} for p in lst[:MAX_TERMS]]
     ssave("abroad_terms.json", terms)
     return terms
 
@@ -468,7 +562,7 @@ def _due(c):
 
 async def _source(ctx, s, terms, cache, new, limit, stats):
     page = await ctx.new_page(); page.set_default_timeout(60000)
-    todo = [t for t in terms if _due((cache.get(t["k"]) or {}).get(s["id"]))]
+    todo = [t for t in terms if not t["k"].startswith("N:") and _due((cache.get(t["k"]) or {}).get(s["id"]))]
     stats[s["id"]] = dict(todo=len(todo), found=0, none=0, err=0, state="ok")
     try:
         try: await page.goto(s["base"] + "/", wait_until="domcontentloaded", timeout=60000)
@@ -514,7 +608,7 @@ def _ebay(terms, cache, new, limit, stats):
     except Exception as e: log("eBay: sign-in failed –", e); return
     for mkt, dom in EBAY_MARKETS:
         sid = mkt.lower(); st = stats[sid] = dict(found=0, none=0, err=0, state="ok")
-        todo = [t for t in terms if _due((cache.get(t["k"]) or {}).get(sid))]; st["todo"] = len(todo)
+        todo = [t for t in terms if not t["k"].startswith("N:") and _due((cache.get(t["k"]) or {}).get(sid))]; st["todo"] = len(todo)
         todo.sort(key=lambda t: -t.get("p", 0))                     # dearest first: there the import question matters most
         cap = int(CFG.get("abroad_ebay_calls", 4800)) // len(EBAY_MARKETS)   # eBay's Browse API allows 5,000 calls a day per app
         for n_, t in enumerate(todo):
@@ -613,16 +707,21 @@ def site_build(site, allit, groups, log_=print):
             eur = to_eur(r["p"], r.get("c") or s.get("cur"), fx)
             if not eur: continue
             rsd = eur * EUR_RSD
-            if not (0.35 * p["p"] <= rsd <= 2.5 * p["p"]): continue     # accessory, bundle or a different product after all
-            if not same_product(p["n"], p.get("b", ""), r.get("t", ""), c): continue   # accessory, used, other capacity, other brand …
+            byname = c.startswith("N:")
+            if not ((0.5 if byname else 0.35) * p["p"] <= rsd <= (2.0 if byname else 2.5) * p["p"]): continue     # accessory, bundle or a different product after all
+            if not same_product(p["n"], p.get("b", ""), r.get("t", ""), "" if byname else c): continue   # accessory, used, other capacity, other brand …
+            if byname and not name_matches(r.get("t", ""), c, p["n"]): continue
             ship = (to_eur(r["sh"], r.get("shc") or r.get("c"), fx) if r.get("sh") is not None else None)
             land = landed_eur(eur, ship if ship is not None else s["ship"])
             rows.append(dict(z=s["zone"], cc=r.get("cc") or s["cc"], s=s["site"], shop=r.get("shop", ""), t=r.get("t", "")[:120], u=r.get("u", ""),
                              p=r["p"], c=(r.get("c") or s.get("cur") or "EUR").upper(), e=round(eur, 2), r=round(rsd), l=round(land * EUR_RSD),
-                             n=r.get("n", 1), d=r.get("d", ""), sh=ship is not None))
+                             n=r.get("n", 1), d=r.get("d", ""), sh=ship is not None, **({"m": 1} if byname else {})))
         if not rows: continue
         rows.sort(key=lambda x: x["l"])
-        best = rows[0]; is_ruke = best["l"] <= (1 - RUKE) * p["p"]
+        best = rows[0]
+        sure = [x for x in rows if not x.get("m")]                    # "Ruke u vis" only from model-code matches, never a name match
+        is_ruke = bool(sure) and sure[0]["l"] <= (1 - RUKE) * p["p"]
+        if is_ruke: best = sure[0]
         out[c] = dict(sr=p["p"], n=p["n"], rows=rows, ruke=is_ruke)
         for i in p["rows"]: rowcode[i] = c
         if is_ruke: ruke.append(dict(k=c, n=p["n"], sr=p["p"], l=best["l"], r=best["r"], s=best["s"], cc=best["cc"], z=best["z"], save=round(1 - best["l"] / p["p"], 3)))

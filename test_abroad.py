@@ -102,3 +102,15 @@ def test_variants_and_generic_codes():
     assert not ab.same_product("UPS Legrand KEOR DK TowerRack 2000VA", "UPS", "UPS Digitus Online Tower 2000VA/2000W", "2000VA2000W")
     assert ab.same_product("Monitor iiyama G-Master GB2745QSU-B2", "iiyama", "Monitor iiyama G-Master GB2745QSU-B2 Black Hawk", "GB2745QSUB2")
     assert ab.same_product("Samsung 55 QLED 4K Smart TV QE55Q7F", "Samsung", "SAMSUNG QE-55Q7F QLED SMART TV", "QE55Q7F")
+
+def test_products_without_a_code_match_by_name_and_translated_type():
+    k = ab.name_key("Gorenje Usisivač VCE 08 G6AEGO", "Gorenje")
+    assert k == "N:gorenje:g6aego-vce08"
+    urls = ["https://x.de/gorenje-staubsauger-vce-08-g6aego/p1", "https://x.de/gorenje-staubsauger-vce-09-g6aego/p2"]
+    assert ab.match_names(urls, [k]) == {k: urls[:1]}
+    assert ab.name_matches("Gorenje VCE08G6AEGO Bodenstaubsauger", k, "Gorenje Usisivač VCE 08 G6AEGO")        # German: Staubsauger
+    assert not ab.name_matches("Gorenje VCE 08 G6AEGO Filterset", k, "Gorenje Usisivač VCE 08 G6AEGO")       # no vacuum: an accessory
+    s = ab.name_key("SAMSUNG Galaxy S26 FE 8/256GB Blueberry", "SAMSUNG")
+    assert not ab.name_matches("Samsung Galaxy S26 256GB Blue", s, "SAMSUNG Galaxy S26 FE 8/256GB Blueberry")  # FE is another model
+    assert ab.name_key("Elit Talas 8 Malolitražni Bojler", "Elit") is None                                      # too vague to match
+    assert ab.name_key("Aparat za kafu Beko TKM 8961 B, 1.5 l, 6 šoljica, 1100 W, crni", "Beko") == "N:beko:tkm8961"
