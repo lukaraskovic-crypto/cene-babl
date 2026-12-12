@@ -51,7 +51,7 @@ jobs:
           if [ "${{ matrix.store }}" = "pametno" ]; then
             if [ "$MODE" != "full" ] || [ "${{ inputs.no_pametno }}" = "true" ]; then RUN=no; fi
           fi
-          if [ "${{ matrix.store }}" = "abroad" ] && [ "$MODE" != "full" ]; then RUN=no; fi
+          if [ "${{ matrix.store }}" = "abroad" ] && [ "$MODE" != "full" ] && [ ! -f abroad_probe.json ]; then RUN=no; fi   # refresh runs only probe candidate shops
           echo "run=$RUN" >> $GITHUB_OUTPUT; echo "mode=$MODE run=$RUN"
       - uses: actions/setup-python@v7
         if: steps.go.outputs.run == 'yes'
@@ -83,7 +83,7 @@ jobs:
         if: always() && steps.go.outputs.run == 'yes'
         continue-on-error: true
         env: { SUPABASE_SERVICE_KEY: "${{ secrets.SUPABASE_SERVICE_KEY }}", JOB_NAME: "crawl ${{ matrix.store }}", JOB_STATUS: "${{ job.status }}" }
-        run: python report_job.py job.log
+        run: python report_job.py job.log $(ls probe.log 2>/dev/null)
 
   combine:
     needs: crawl
@@ -187,7 +187,7 @@ jobs:
         if: always()
         continue-on-error: true
         env: { JOB_NAME: combine, JOB_STATUS: "${{ job.status }}" }
-        run: python report_job.py job.log
+        run: python report_job.py job.log $(ls probe.log 2>/dev/null)
       - name: Keep run files
         if: always()
         uses: actions/upload-artifact@v7
