@@ -51,7 +51,7 @@ SOURCES = [
     dict(id="stc", zone="reg", cc="MK", site="setec.mk", kind="map", base="https://www.setec.mk", cur="MKD", ship=15),
     dict(id="me", zone="reg", cc="ME", site="tehnoplus.me", kind="map", base="https://tehnoplus.me", cur="EUR", ship=15),
     dict(id="tsb", zone="reg", cc="BA", site="technoshop.ba", kind="map", base="https://www.technoshop.ba", cur="BAM", ship=15),
-    dict(id="gjr", zone="reg", cc="XK", site="gjirafa50.com", kind="map", base="https://www.gjirafa50.com", cur="EUR", ship=15),
+    dict(id="gjr", zone="reg", cc="AL", site="gjirafa50.com", kind="map", base="https://www.gjirafa50.com", cur="EUR", ship=15),
     # the biggest EU countries
     dict(id="de", zone="glob", cc="DE", site="alternate.de", kind="map", base="https://www.alternate.de", cur="EUR", ship=25),
     dict(id="csk", zone="glob", cc="DE", site="caseking.de", kind="map", base="https://www.caseking.de", cur="EUR", ship=25),
@@ -79,9 +79,9 @@ EBAY_MARKETS = [("EBAY_DE", "ebay.de"), ("EBAY_IT", "ebay.it"), ("EBAY_US", "eba
 SRC = {s["id"]: s for s in SOURCES}
 SRC.update({m.lower(): dict(id=m.lower(), zone="web", cc="", site=d, kind="ebay", ship=25) for m, d in EBAY_MARKETS})
 COUNTRY = {"sr": {"HR": "Hrvatska", "SI": "Slovenija", "BA": "Bosna i Hercegovina", "ME": "Crna Gora", "MK": "Severna Makedonija", "GR": "Grčka", "AT": "Austrija", "AL": "Albanija", "CH": "Švajcarska", "NL": "Holandija", "BE": "Belgija",
-                  "HU": "Mađarska", "RO": "Rumunija", "BG": "Bugarska", "DE": "Nemačka", "IT": "Italija", "US": "SAD", "GB": "V. Britanija", "CN": "Kina", "XK": "Kosovo i Metohija", "FR": "Francuska", "ES": "Španija", "PL": "Poljska"},
+                  "HU": "Mađarska", "RO": "Rumunija", "BG": "Bugarska", "DE": "Nemačka", "IT": "Italija", "US": "SAD", "GB": "V. Britanija", "CN": "Kina", "FR": "Francuska", "ES": "Španija", "PL": "Poljska"},
            "en": {"HR": "Croatia", "SI": "Slovenia", "BA": "Bosnia and Herzegovina", "ME": "Montenegro", "MK": "North Macedonia", "GR": "Greece", "AT": "Austria", "AL": "Albania", "CH": "Switzerland", "NL": "Netherlands", "BE": "Belgium",
-                  "HU": "Hungary", "RO": "Romania", "BG": "Bulgaria", "DE": "Germany", "IT": "Italy", "US": "USA", "GB": "UK", "CN": "China", "XK": "Kosovo and Metohija", "FR": "France", "ES": "Spain", "PL": "Poland"}}
+                  "HU": "Hungary", "RO": "Romania", "BG": "Bulgaria", "DE": "Germany", "IT": "Italy", "US": "USA", "GB": "UK", "CN": "China", "FR": "France", "ES": "Spain", "PL": "Poland"}}
 # EUR per unit of foreign currency is fetched from the ECB (frankfurter.app) in the job; these are only fallbacks
 FX_FALLBACK = {"EUR": 1.0, "BAM": 1.95583, "BGN": 1.95583, "HUF": 395.0, "RON": 5.05, "MKD": 61.5, "USD": 1.10, "GBP": 0.85, "CHF": 0.94, "ALL": 98.0, "SEK": 11.2, "NOK": 11.7, "DKK": 7.46, "CZK": 25.0, "PLN": 4.25}
 
