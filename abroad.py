@@ -276,8 +276,11 @@ def _num(v):
 def _map_source(s, terms, cache, new, limit, stats, pause=(3, 6)):
     """kind "map": sitemap → our codes in product addresses → open only those pages (robots.txt allowing), oldest results first."""
     st = stats[s["id"]] = dict(todo=0, found=0, none=0, err=0, state="ok")
-    rst, rp, maps = robots(s["base"])
-    if rst not in (200, 404): st["state"] = f"robots.txt answered {rst} – skipped"; return
+    for wait in (0, 90, 240):          # a 429/403/timeout on robots.txt is often momentary (12 Dec: ipon, pcx, itgalaxy) – ask again later, then give up
+        time.sleep(wait)
+        rst, rp, maps = robots(s["base"])
+        if rst in (200, 404): break
+    if rst not in (200, 404): st["state"] = f"robots.txt answered {rst} three times – skipped"; return
     urls, nf = sitemap_urls(maps)
     hits = match_urls(urls, code_index([t["k"] for t in terms]))
     by = {t["k"]: t for t in terms}
