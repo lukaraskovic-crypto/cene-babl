@@ -89,3 +89,10 @@ def test_product_page_reader():
     assert ab.read_product(page, "WGB244A0BY") is None
     meta = '<h1>Samsung QE55Q60DATXXH</h1><meta property="product:price:amount" content="1.299,00"><meta property="product:price:currency" content="EUR">'
     assert ab.read_product(meta, "QE55Q60DATXXH")["p"] == 1299.0
+
+def test_same_product_rejects_lookalikes():      # all seen in the "Ruke u vis" list of 12 Dec 2026
+    assert not ab.same_product("Synology HAT3300 6TB HDD", "Synology", "Hard disk Synology HAT3300 2TB", "HAT3300")
+    assert not ab.same_product("ASUS LCD 24'' MG248Q", "ASUS", "[OUTLET] Monitor LED ASUS MG248Q", "MG248Q")
+    assert not ab.same_product("AMD Ryzen 7 9700X", "AMD", "Kingston XS2000 Portable SSD 500GB", "SSD500")
+    assert not ab.same_product("Jabra Evolve3 65 Flex, Link390c", "Jabra", "Adapter Bluetooth Jabra Link 390c", "LINK390C")
+    assert ab.same_product("Krups EA870810 Aparat za kafu", "Krups", "KRUPS EA870810", "EA870810")

@@ -104,6 +104,25 @@ def is_accessory(title, code):
     if ACC.search(title or ""): return True
     m = FOR.search(title or "")
     return bool(m and m.start() > 0 and title_has(title[m.start():], code) and not title_has(title[:m.start()], code))
+USED = re.compile(r"outlet|refurb|resigil|rabljen|polovn|b-roba|second[- ]hand|gebraucht|generalüberholt|reconditionn|używan|powystaw|ricondizionat|usato|\bdemo\b|ex-display|open box|bontatlan|felújított|втора употреба", re.I)
+GENERIC_CODE = re.compile(r"^\d+[A-Z]{3,}$|^(SSD|HDD|USB|DDR\d?|LED|LCD|RTX|GTX|CPU|RAM|WIFI|TYPE|PORT|HDMI|CL)\d{1,4}[A-Z]?$")
+EXTRA_ACC = re.compile(r"adapter|adaptér|cutter|címkevágó|vágó|kabel|cable|câble|kábel|tinta|\bink\b|ersatzteil|nastavak|dongle", re.I)
+CAP = re.compile(r"(\d+(?:[.,]\d+)?)\s?(tb|gb)\b", re.I)
+def _cap(t):
+    v = [float(a.replace(",", ".")) * (1024 if u.lower() == "tb" else 1) for a, u in CAP.findall(t or "")]
+    return max(v) if v else None
+def same_product(our_name, brand, title, code):
+    """Is the foreign listing really the product we sell? Code match is not enough: 6 TB vs 2 TB of the same HDD line, an outlet
+    piece, a cutter "for TJ-4020TN", an ASUS screen for the spec text "10-point" (all seen 12 Dec 2026)."""
+    if not title or GENERIC_CODE.match(code or ""): return False
+    if is_accessory(title, code) and not ACC.search(our_name or ""): return False
+    if EXTRA_ACC.search(title) and not EXTRA_ACC.search(our_name or ""): return False
+    if USED.search(title): return False
+    b = nz(brand)
+    if len(b) >= 2 and b not in nz(title) and b not in {"ostalo", "other"}: return False
+    a, f = _cap(our_name), _cap(title)
+    if a and f and a != f: return False
+    return True
 def nz(s): return re.sub(r"[^a-z0-9]", "", (s or "").lower())
 def code_ok(k, c):
     """k: a normalised token from a foreign title, c: our normalised model code. Same model = equal, or the same code with a
@@ -587,7 +606,7 @@ def site_build(site, allit, groups, log_=print):
             if not eur: continue
             rsd = eur * EUR_RSD
             if not (0.35 * p["p"] <= rsd <= 2.5 * p["p"]): continue     # accessory, bundle or a different product after all
-            if is_accessory(r.get("t", ""), c): continue                   # "blade for HR3781/20", "case for Galaxy S25" …
+            if not same_product(p["n"], p.get("b", ""), r.get("t", ""), c): continue   # accessory, used, other capacity, other brand …
             ship = (to_eur(r["sh"], r.get("shc") or r.get("c"), fx) if r.get("sh") is not None else None)
             land = landed_eur(eur, ship if ship is not None else s["ship"])
             rows.append(dict(z=s["zone"], cc=r.get("cc") or s["cc"], s=s["site"], shop=r.get("shop", ""), t=r.get("t", "")[:120], u=r.get("u", ""),
