@@ -1,0 +1,45 @@
+# babl cene – notes for Claude
+
+Serbian electronics price watch, live at https://cene.babl.cc. Owner: Luka. Read README.md for the full pipeline; this file
+holds the rules and the workflow every session follows.
+
+## Standing rules (Luka's, not negotiable)
+- **Never bypass a refusal.** Bot checks, CAPTCHAs, 403/429, Cloudflare challenges, robots.txt disallows: the site is skipped
+  or removed, never worked around. No disguised crawlers, no residential proxies, no switching browsers to get past a block.
+  Official APIs or partner feeds are the way in.
+- **Kosovo is part of Serbia.** Never show it as a separate country or region. Gjirafa50 is listed under Albania.
+- Nothing is posted publicly (Instagram, TikTok, Threads, the "Ja se razumem" video, Chrome Web Store) without Luka's OK.
+- Ads, affiliate links and anything that costs money need Luka's OK.
+- Never enter or print passwords, API keys or tokens; secrets live in GitHub Actions secrets and Supabase Vault only.
+- Never expose the owner's e-mail address on the site or in public files.
+- Ask before deleting anything that isn't your own scratch work.
+
+## Where things are
+- Repo: `lukaraskovic-crypto/cene-babl` (public). Workflow `.github/workflows/daily.yml`: one crawl job per store + `abroad`, then `combine`
+  (database, site build, deploy to GitHub Pages behind Cloudflare).
+- Supabase project `hxtdrtsqigvuvhaszxna`:
+  - `ops_log` – every job's status and log tail (read this instead of GitHub logs).
+  - `events` – website analytics; `stats_live()` counts only sessions with an action (crawlers that load one page are excluded).
+  - `select public.dispatch_run('full'|'refresh')` starts a run.
+- Schedule (Belgrade): full 04:00, light refresh 10:40 · 14:40 · 18:40.
+- Cloudflare: `cene` record proxied, rate limit (60 req/10 s), managed challenge for scrapers (verified bots, `/share/`, UA "babl-build" exempt).
+  Bot Fight Mode stays OFF (the pipeline fetches `/share/` and sitemaps from GitHub Actions).
+
+## Prices abroad (abroad.py)
+- Kinds: `map` (sitemap → our model codes in product addresses → open only those pages) and `shop` (site search page).
+- `same_product()` decides whether a foreign listing is really our product (brand, capacity, outlet/used, accessories). Every new
+  false match found in "Ruke u vis" becomes a test in `test_abroad.py`.
+- Landed estimate: price + delivery, 10 % duty over 50 EUR, 20 % VAT, 3 EUR post. "Ruke u vis" = ≥ 20 % cheaper landed.
+- eBay Browse API via secrets `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` (≤ 4,800 calls/day). Amazon needs the Creators API
+  (Associates account with 10 sales in 30 days) – not wired yet.
+- Shops that refused GitHub's servers are listed in comments in `SOURCES`; don't re-add them without a new probe.
+
+## Committing from a Cowork session
+`gh`/git push are blocked in the cloud sandbox. Commit through the GitHub upload page in Luka's Chrome:
+verify origin/main's hash first, upload the changed files on `upload/main[/subdir]`, set the commit summary, commit, then
+re-check the raw file hashes. Run `python -m pytest -q test_abroad.py test_core.py` before every commit.
+From Claude Code on Luka's Mac, normal git works.
+
+## Monitoring
+- A daily scheduled task reads `ops_log` after the full run and notifies Luka only when something failed.
+- SEO work is tracked in Rampify (project cene.babl.cc); file larger SEO changes as Rampify specs.
