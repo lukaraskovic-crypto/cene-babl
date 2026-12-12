@@ -626,7 +626,11 @@ def main():
     if a.only == "abroad":     # prices of the same products in the region and online (abroad.py)
         import importlib.util as _iu
         _sp = _iu.spec_from_file_location("abroad", HERE / "abroad.py"); _ab = _iu.module_from_spec(_sp); _sp.loader.exec_module(_ab)
-        _ab.job(OUT); return
+        if (HERE / "abroad_probe.json").exists():      # candidate shops to test from GitHub's servers (one line each in probe.log)
+            try: _ab.probe(OUT)
+            except Exception as e: log(f"abroad probe failed: {e}")
+        if not a.light: _ab.job(OUT)                    # the lookups themselves: full runs only
+        return
     light_counts = None
     if a.combine:
         raw, pm_fresh, light_counts = combine_parts(a.combine, fails, refresh=a.refresh)

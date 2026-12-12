@@ -34,37 +34,58 @@ def test_site_build(tmp_path, monkeypatch):
     allit = [dict(store="Gigatron", name="Televizor Samsung QE55Q60DATXXH", p=120000), dict(store="WinWin", name="SAMSUNG QE55Q60DATXXH QLED", p=115000),
              dict(store="Ananas", name="Mikser Philips HR3781/20", p=6377), dict(store="Ananas", name="Kabl HDMI", p=900)]
     groups = [1, 1, 0, 0]
-    cache = {"QE55Q60DATXXH": {"hr": dict(t="Samsung QE55Q60DAUXXH", u="https://x/1", p=520, c="EUR", shop="Links", n=5, d=ab.TODAY),
-                                "si": dict(t="Samsung QE55Q60DATXXH", u="https://x/2", p=99, c="EUR", d=ab.TODAY)},       # 99 EUR = a stand, not the TV
-             "HR378120": {"ba": dict(t="Philips HR3781/20", u="https://x/3", p=199.9, c="BAM", d=ab.TODAY)}}
+    cache = {"QE55Q60DATXXH": {"bgj": dict(t="Samsung QE55Q60DAUXXH", u="https://x/1", p=520, c="EUR", shop="", n=1, d=ab.TODAY),
+                                "hr": dict(t="Samsung QE55Q60DAUXXH", u="https://x/9", p=300, c="EUR", d=ab.TODAY),   # a removed site: ignored
+                                "bgt": dict(t="Samsung QE55Q60DATXXH", u="https://x/2", p=99, c="EUR", d=ab.TODAY)},       # 99 EUR = a stand, not the TV
+             "HR378120": {"me": dict(t="Philips HR3781/20", u="https://x/3", p=99.9, c="EUR", d=ab.TODAY)}}
     (tmp_path / "state" / "abroad_cache.json").write_text(json.dumps(cache))
     rc = ab.site_build(tmp_path / "site", allit, groups, log_=lambda *a: None)
     assert rc[:2] == ["QE55Q60DATXXH"] * 2 and rc[2] == "HR378120" and rc[3] == 0
     d = json.loads((tmp_path / "site" / "abroad" / f"{ab.shard('QE55Q60DATXXH')}.json").read_text())["QE55Q60DATXXH"]
-    assert [r["s"] for r in d["rows"]] == ["jeftinije.hr"]                     # the implausibly cheap one is dropped
+    assert [r["s"] for r in d["rows"]] == ["jarcomputers.com"]                     # the implausibly cheap one is dropped
     assert d["sr"] == 115000 and d["rows"][0]["l"] > d["rows"][0]["r"]
     land = d["rows"][0]["l"]; assert d["ruke"] == (land <= 0.8 * 115000)
     terms = json.loads((tmp_path / "state" / "abroad_terms.json").read_text())
     assert terms[0]["k"] == "QE55Q60DATXXH" and all(t["k"] != "" for t in terms)
     html = ab.section_html(tmp_path / "site", ["SAMSUNG QE55Q60DATXXH QLED"], "sr")
-    assert "Hrvatska" in html and "jeftinije.hr" in html
+    assert "Bugarska" in html and "jarcomputers.com" in html
 
 def test_browser_readers_compile():
     """Every in-page reader is valid JavaScript (a syntax error would silently return nothing from that site)."""
     if not shutil.which("node"): return
-    for k, js in list(ab.JS.items()) + [("render", ab.JS_RENDER)]:
+    for k, js in ab.JS.items():
         head, tail = js.strip().rsplit("async (", 1)
         r = subprocess.run(["node", "-e", "(()=>{" + head + "return async (" + tail + "})();"], capture_output=True, text=True)
         assert r.returncode == 0, f"{k}: {r.stderr[:300]}"
 
 def test_sources_are_complete():
     for s in ab.SOURCES:
-        assert s["zone"] in ("reg", "glob", "web") and s["kind"] in ab.JS or s["kind"] == "render", s["id"]
+        assert s["zone"] in ("reg", "glob", "web") and (s["kind"] in ab.JS or s["kind"] == "map"), s["id"]
         assert s["cc"] in ab.COUNTRY["sr"] and s["cc"] in ab.COUNTRY["en"], s["id"]
         assert "tehnomax" not in s["site"]          # its robots.txt disallows the search we would use
+    gone = {"jeftinije.hr", "ceneje.si", "idealno.ba", "anhoch.com", "skroutz.gr", "arukereso.hu", "compari.ro", "pazaruvaj.com", "otto.de", "brack.ch"}
+    assert not gone & {s["site"] for s in ab.SOURCES}          # they refuse GitHub's servers
 
 def test_accessories_are_not_the_product():
     assert ab.is_accessory("Philips Rührbesen 642001001056 Messer für HR3781/20 Handmixer", "HR378120")    # otto.de, Dec 2026
     assert ab.is_accessory("Wall mount for Samsung QE55Q60DATXXH", "QE55Q60DATXXH")
     assert not ab.is_accessory("PHILIPS HR3781/20 Handmixer Schwarz (500 Watt, 1 l)", "HR378120")
     assert not ab.is_accessory("LG 27GX790A-B Monitor for gaming 27 inch", "27GX790AB")
+
+def test_sitemap_addresses_match_our_codes():
+    idx = ab.code_index(["QE55Q60DATXXH", "HR378120", "SMS931BZKDEUC", "WGB24410BY"])
+    urls = ["https://s.hu/televizio-samsung-qe55q60datxxh-55-qled/pd/D1/", "https://s.hu/p/philips-hr3781-20-kezi-mixer",
+            "https://s.hu/p/philips-hr3781-10-kezi-mixer", "https://s.hu/samsung-galaxy-s25-sm-s931bzkdeuc", "https://s.hu/bosch-wgb24410by-mosogep",
+            "https://s.hu/kategoria/tv"]
+    m = ab.match_urls(urls, idx)
+    assert set(m) == {"QE55Q60DATXXH", "HR378120", "SMS931BZKDEUC", "WGB24410BY"}
+    assert m["HR378120"] == ["https://s.hu/p/philips-hr3781-20-kezi-mixer"]        # /10 is another model
+
+def test_product_page_reader():
+    page = ('<html><h1>x</h1><script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Bosch WGB24410BY mosógép",'
+            '"offers":{"@type":"Offer","price":"189990","priceCurrency":"HUF","availability":"https://schema.org/InStock"}}</script></html>')
+    assert ab.read_product(page, "WGB24410BY") == dict(t="Bosch WGB24410BY mosógép", p=189990.0, c="HUF", shop="", n=1)
+    assert ab.read_product(page.replace("InStock", "OutOfStock"), "WGB24410BY") is None
+    assert ab.read_product(page, "WGB244A0BY") is None
+    meta = '<h1>Samsung QE55Q60DATXXH</h1><meta property="product:price:amount" content="1.299,00"><meta property="product:price:currency" content="EUR">'
+    assert ab.read_product(meta, "QE55Q60DATXXH")["p"] == 1299.0

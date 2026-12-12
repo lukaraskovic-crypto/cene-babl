@@ -1,21 +1,22 @@
 """
 Prices of the same product outside Serbia (Dec 2026).
 
-For every product we sell that has a real model code, look the code up
-  • regionally – comparison sites and big shops of the neighbouring countries:
-      Croatia jeftinije.hr, Slovenia ceneje.si, Bosnia idealno.ba (one Ceneje platform: every shop's offer per product),
-      Montenegro tehnomax.me, North Macedonia anhoch.com (single big shops),
-      Hungary arukereso.hu, Romania compari.ro, Bulgaria pazaruvaj.com (one Heureka platform);
-  • online – eBay through its official Browse API (only when EBAY_CLIENT_ID / EBAY_CLIENT_SECRET are set);
-    Amazon needs Product Advertising API keys (an Associates account) – not wired yet.
-and estimate what it would cost delivered to Serbia: shop price + delivery + 10 % customs duty (over 50 EUR) + 20 % VAT + Pošta fees.
-That estimate is deliberately cautious (foreign VAT is not deducted, although an export invoice or a tax-free refund can remove it).
+For every product we sell that has a real model code, find the same model abroad and estimate what it would cost delivered to
+Serbia: shop price + delivery + 10 % customs duty (over 50 EUR) + 20 % VAT + Pošta fees. The estimate is deliberately cautious
+(foreign VAT is not deducted, although an export invoice or a tax-free refund can remove it).
 "Ruke u vis" = the cheapest delivered estimate is at least 20 % below the lowest Serbian price.
 
-Rules: only pages each site's robots.txt allows (search and product pages), 4–7 s between requests per site, one site at a time per
-browser tab. A site that answers with a bot check (Cloudflare "Just a moment…") is skipped for that run – never worked around.
+Two ways to find a product in a shop:
+  • kind "shop" – the shop's own search page (allowed by its robots.txt), then the product page's JSON-LD;
+  • kind "map"  – the shop's sitemap (listed in robots.txt): every product address is matched against our model codes locally,
+                  and only the matching product pages are opened. This finds every article of ours the shop has, without searching.
+eBay is read through its official Browse API (only when EBAY_CLIENT_ID / EBAY_CLIENT_SECRET are set).
+
+Rules: only addresses each site's robots.txt allows, 3–7 s between requests per site. A site that answers with a bot check, 403 or
+429 is skipped or stopped for that run – never worked around. Sites that refuse GitHub's servers are removed from SOURCES.
 
     python bf_watch.py --only abroad      # the parallel job (reads state/abroad_terms.json, writes runs/<date>/abroad_new.json)
+    abroad_probe.json (repo root)          # candidate shops to test from GitHub's servers; the job logs one line per shop
 """
 import json, re, os, time, random, asyncio, datetime as dt, urllib.request, urllib.parse, base64
 from pathlib import Path
@@ -31,47 +32,21 @@ EUR_RSD = float(CFG.get("eur_rsd", 117.2))           # NBS middle rate is held a
 RUKE = float(CFG.get("abroad_ruke", 0.20))           # "Ruke u vis" when the delivered estimate is this much below the Serbian price
 MIN_RSD = int(CFG.get("abroad_min_price", 5000))     # cheaper products are not worth importing
 RECHECK_FOUND, RECHECK_NONE = int(CFG.get("abroad_recheck_days", 7)), int(CFG.get("abroad_recheck_none_days", 14))
-MAX_TERMS = int(CFG.get("abroad_max_terms", 4000))
+MAX_TERMS = int(CFG.get("abroad_max_terms", 60000))   # search shops work through it in order within their time limit; sitemap shops match all of it
 SHARDS = 32
 
-# zone: reg = region (ex-Yugoslav neighbours), glob = other countries, web = online shops that ship to Serbia
+# zone: reg = region (Serbia's neighbours), glob = other countries, web = online shops that ship to Serbia.
+# Only shops that answer GitHub's servers stay here (checked on the run of 11 Dec 2026).
 SOURCES = [
-    dict(id="hr", zone="reg", cc="HR", site="jeftinije.hr", kind="cnj", base="https://www.jeftinije.hr", search="/Trazenje/Proizvodi?q=", cur="EUR", ship=15),
-    dict(id="si", zone="reg", cc="SI", site="ceneje.si", kind="cnj", base="https://www.ceneje.si", search="/Iskanje/Izdelki?q=", cur="EUR", ship=15),
-    dict(id="ba", zone="reg", cc="BA", site="idealno.ba", kind="cnj", base="https://www.idealno.ba", search="/Trazenje/Proizvodi?q=", cur="BAM", ship=15),
-    # tehnomax.me (Montenegro) was tested and works, but its robots.txt disallows exactly its search address – left out.
-    dict(id="mk", zone="reg", cc="MK", site="anhoch.com", kind="render", base="https://www.anhoch.com", search="/products?query=", cur="MKD", ship=15),
     dict(id="bgt", zone="reg", cc="BG", site="technomarket.bg", kind="shop", base="https://www.technomarket.bg", search="/search?query={q}", cur="EUR", ship=15),
-    dict(id="gr", zone="reg", cc="GR", site="skroutz.gr", kind="shop", base="https://www.skroutz.gr", search="/search?keyphrase={q}", cur="EUR", ship=20),
-    # Heureka platform: these answer automated requests with a bot check today, so the job notices and skips them (kept in case that changes)
-    dict(id="hu", zone="reg", cc="HU", site="arukereso.hu", kind="hrk", base="https://www.arukereso.hu", search="/CategorySearch.php?st=", cur="HUF", ship=20),
-    dict(id="ro", zone="reg", cc="RO", site="compari.ro", kind="hrk", base="https://www.compari.ro", search="/CategorySearch.php?st=", cur="RON", ship=20),
-    dict(id="bg", zone="reg", cc="BG", site="pazaruvaj.com", kind="hrk", base="https://www.pazaruvaj.com", search="/CategorySearch.php?st=", cur="EUR", ship=20),
     dict(id="bgj", zone="reg", cc="BG", site="jarcomputers.com", kind="shop", base="https://www.jarcomputers.com", search="/search?q={q}", cur="EUR", ship=15),
-    dict(id="sim", zone="reg", cc="SI", site="mimovrste.com", kind="shop", base="https://www.mimovrste.com", search="/iskanje?s={q}", cur="EUR", ship=15),
     dict(id="me", zone="reg", cc="ME", site="tehnoplus.me", kind="shop", base="https://tehnoplus.me", search="/pretraga?q={q}", cur="EUR", ship=15),
-    # Albania: shpresa.al lists prices in lek but rarely the manufacturer code, so it matches only products whose names carry it
-    dict(id="al", zone="reg", cc="AL", site="shpresa.al", kind="shop", base="https://shpresa.al", search="/?s={q}&post_type=product", cur="ALL", ship=15),
-    # elsewhere in Europe
-    dict(id="de", zone="glob", cc="DE", site="alternate.de", kind="shop", base="https://www.alternate.de", search="/listing.xhtml?q={q}", cur="EUR", ship=25),
-    dict(id="dmm", zone="glob", cc="DE", site="mediamarkt.de", kind="shop", base="https://www.mediamarkt.de", search="/de/search.html?query={q}", cur="EUR", ship=25),
-    dict(id="at", zone="glob", cc="AT", site="e-tec.at", kind="shop", base="https://www.e-tec.at", search="/q/?q={q}", cur="EUR", ship=25),
-    dict(id="ath", zone="glob", cc="AT", site="hartlauer.at", kind="shop", base="https://www.hartlauer.at", search="/search/?q={q}", cur="EUR", ship=25),
-    dict(id="dot", zone="glob", cc="DE", site="otto.de", kind="shop", base="https://www.otto.de", search="/suche/{q}/", cur="EUR", ship=25),
     dict(id="nl", zone="glob", cc="NL", site="alternate.nl", kind="shop", base="https://www.alternate.nl", search="/listing.xhtml?q={q}", cur="EUR", ship=25),
     dict(id="be", zone="glob", cc="BE", site="alternate.be", kind="shop", base="https://www.alternate.be", search="/listing.xhtml?q={q}", cur="EUR", ship=25),
-    dict(id="ch", zone="glob", cc="CH", site="brack.ch", kind="shop", base="https://www.brack.ch", search="/search?query={q}", cur="CHF", ship=30),
 ]
-# Third round (Dec 2026), left out: zora.bg (403), ardes.bg, informatique.nl (Cloudflare checks), gotech.al, tehnomarket.com.mk (pages drawn
-# by scripts), technoshop.ba, argos.co.uk, scan.co.uk, universal.at (no readable matches), plus many whose robots.txt disallows search.
-# Also left out (Dec 2026): toppreise.ch (bot check page), pccomponentes.com (Cloudflare check), coolmod.com (refuses in-page requests),
-# fnac.com (403 / maintenance), pcstore.al (empty search); robots.txt disallows search on mediamarkt.es/.at/.ch, saturn.de, digitec,
-# interdiscount, fust, darty, boulanger, ldlc, cdiscount, materiel.net, rueducommerce, electrodepot, but, conforama, grosbill, cybertek,
-# son-video, ledenicheur, el corte ingles, fnac.es, pcbox, globe.al, foleja.
-# Tested Dec 2026 and left out: geizhals.de/.at (403 to automated requests), heureka.cz/.sk, euronics.it, mindfactory.de (bot checks),
-# neptun.mk/.al/ks, public.gr, flanco.ro, megekko.nl, notebooksbilliger.de (results drawn by their own scripts), proshop.de (no
-# machine-readable price); robots.txt disallows search on alza, pricespy, ceneo, galaxus, caseking, conrad, coolblue, currys, links.hr,
-# ekupi.hr, gjirafa50, altex, plaisio, e-shop.gr, czc, morele, mediaexpert, euro.com.pl, kotsovolos, technopolis.bg, mediamarkt.hu.
+# Removed after the run of 11 Dec 2026 – they refuse GitHub's servers (bot check, 403 or every request failing), never worked around:
+# jeftinije.hr, ceneje.si, idealno.ba, anhoch.com, skroutz.gr, arukereso.hu, compari.ro, pazaruvaj.com, mimovrste.com, mediamarkt.de,
+# e-tec.at, otto.de, brack.ch (connection refused), alternate.de (blocked after 87 searches); hartlauer.at and shpresa.al matched nothing.
 EBAY_MARKETS = [("EBAY_DE", "ebay.de"), ("EBAY_IT", "ebay.it"), ("EBAY_US", "ebay.com")]
 SRC = {s["id"]: s for s in SOURCES}
 SRC.update({m.lower(): dict(id=m.lower(), zone="web", cc="", site=d, kind="ebay", ship=25) for m, d in EBAY_MARKETS})
@@ -136,69 +111,6 @@ const ACC=/zubeh[öo]r|ersatz|r[üu]hrbesen|halterung|wandhalter|h[üu]lle|schut
 const num=v=>{ if(v==null) return null; const s=String(v).replace(/\s/g,''); const x=parseFloat(/,\d{1,2}$/.test(s)?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'')); return isFinite(x)&&x>0?x:null; };
 """
 
-# Ceneje platform (jeftinije.hr, ceneje.si, idealno.ba): search → product page; the product's JSON-LD lists every shop's offer
-JS_CNJ = JS_MATCH + r"""
-async ([q, code, search]) => {
- const s=await get(search.includes('{q}')?search.replace('{q}',encodeURIComponent(q)):search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR',s:s.err};
- const d=parse(s.t); const cands=[...d.querySelectorAll('a[href*="/Proizvod/"],a[href*="/Izdelek/"]')].map(a=>{ return {u:a.href.split('#')[0],t:(a.textContent||'')+' '+(a.getAttribute('title')||'')}; });
- const hits=pick(cands,code);
- if(!hits.length) return {e:'NONE'};
- for(const h of hits){ await sleep(4000+Math.random()*3000); const p=await get(h.u); if(p.blocked) return {e:'BLOCK'}; if(!p.t) continue;
-   const pr=lds(parse(p.t)).find(o=>o['@type']==='Product'); if(!pr||!has(pr.name,code)) continue;
-   const of=pr.offers||{}; const list=(Array.isArray(of.offers)?of.offers:[]).map(o=>({p:num(o.price),s:((o.seller||{}).name||'').trim(),c:o.priceCurrency||of.priceCurrency})).filter(o=>o.p);
-   list.sort((a,b)=>a.p-b.p); const best=list[0]||(num(of.lowPrice)?{p:num(of.lowPrice),s:'',c:of.priceCurrency}:null); if(!best) continue;
-   return {t:pr.name, u:h.u, p:best.p, c:best.c||'', shop:best.s, n:list.length||+of.offerCount||1}; }
- return {e:'NONE'}; }
-"""
-
-# A shop with a JSON-LD ItemList search page and a JSON-LD Product page (tehnomax.me)
-JS_LD = JS_MATCH + r"""
-async ([q, code, search]) => {
- const s=await get(search.includes('{q}')?search.replace('{q}',encodeURIComponent(q)):search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR',s:s.err};
- const d=parse(s.t); const il=lds(d).find(o=>o['@type']==='ItemList'); const urls=il?(il.itemListElement||[]).map(x=>x.url||(x.item||{}).url).filter(Boolean):[];
- const hits=urls.filter(u=>has(decodeURIComponent(u.split('/').pop()).replace(/[-_.]/g,' '),code)).slice(0,2);
- if(!hits.length) return {e:'NONE'};
- for(const u of hits){ await sleep(4000+Math.random()*3000); const p=await get(u); if(p.blocked) return {e:'BLOCK'}; if(!p.t) continue;
-   const pr=lds(parse(p.t)).find(o=>o['@type']==='Product'); if(!pr||!has(pr.name,code)) continue;
-   const of=Array.isArray(pr.offers)?pr.offers[0]:(pr.offers||{}); const pp=num(of.price||of.lowPrice); if(!pp) continue;
-   if(/OutOfStock|Discontinued/i.test(of.availability||'')) continue;
-   return {t:pr.name, u, p:pp, c:of.priceCurrency||'', shop:'', n:1}; }
- return {e:'NONE'}; }
-"""
-
-# A shop whose search page is drawn by its own script (anhoch.com): the tab opens the search, this reads the result links,
-# then the product page (served complete) gives JSON-LD + product:price meta
-JS_RENDER = JS_MATCH + r"""
-async ([code]) => {
- const cands=[...document.querySelectorAll('a[href*="/products/"]')].map(a=>({u:a.href.split('#')[0],t:(a.textContent||'')+' '+(a.getAttribute('title')||'')}));
- const hits=pick(cands,code);
- if(!hits.length) return {e:'NONE'};
- for(const h of hits){ await sleep(4000+Math.random()*3000); const p=await get(h.u); if(p.blocked) return {e:'BLOCK'}; if(!p.t) continue;
-   const d=parse(p.t); const pr=lds(d).find(o=>o['@type']==='Product')||{};
-   if(!has(pr.name||h.t,code)&&!has(pr.sku||'',code)) continue;
-   const m=n=>(d.querySelector(`meta[property="${n}"]`)||{}).content; let pp=num(m('product:price:amount')), cur=m('product:price:currency');
-   if(!pp){ const of=Array.isArray(pr.offers)?pr.offers[0]:(pr.offers||{}); pp=num(of.price); cur=of.priceCurrency; }
-   if(!pp) continue; return {t:pr.name||h.t, u:h.u, p:pp, c:cur||'', shop:'', n:1}; }
- return {e:'NONE'}; }
-"""
-
-# Heureka platform (arukereso.hu, compari.ro, pazaruvaj.com): search (often straight to the product) → schema.org Offer microdata
-JS_HRK = JS_MATCH + r"""
-async ([q, code, search]) => {
- const s=await get(search.includes('{q}')?search.replace('{q}',encodeURIComponent(q)):search+encodeURIComponent(q)); if(s.blocked) return {e:'BLOCK'}; if(!s.t) return {e:'ERR',s:s.err};
- const read=(d,u)=>{ const offs=[...d.querySelectorAll('[itemprop="offers"]')].map(o=>{ const pe=o.querySelector('[itemprop="price"]'); const ce=o.querySelector('[itemprop="priceCurrency"]');
-     const shop=((o.querySelector('[itemprop="seller"] [itemprop="name"]')||{}).content||(o.querySelector('img[alt]')||{}).alt||'').trim();
-     return {p:num(pe&&(pe.getAttribute('content')||pe.textContent)), c:ce&&(ce.getAttribute('content')||ce.textContent), s:shop}; }).filter(o=>o.p);
-   if(!offs.length) return null; offs.sort((a,b)=>a.p-b.p); const h1=((d.querySelector('h1')||{}).textContent||'').replace(/\s+/g,' ').trim();
-   if(!has(h1,code)) return null; return {t:h1, u, p:offs[0].p, c:offs[0].c||'', shop:offs[0].s, n:offs.length}; };
- let d=parse(s.t); let r=read(d,s.url); if(r) return r;
- const cands=[...d.querySelectorAll('a[href]')].filter(a=>/-p\d+\/?$/.test(a.pathname)).map(a=>({u:a.href.split('#')[0],t:(a.textContent||'')+' '+(a.getAttribute('title')||'')}));
- const hits=pick(cands,code);
- if(!hits.length) return {e:'NONE'};
- for(const h of hits){ await sleep(4000+Math.random()*3000); const p=await get(h.u); if(p.blocked) return {e:'BLOCK'}; if(!p.t) continue; r=read(parse(p.t),h.u); if(r) return r; }
- return {e:'NONE'}; }
-"""
-
 # Generic shop: a search page served as HTML ("{q}" in the template) → product links whose text or address carries the code
 # (or a JSON-LD ItemList) → the product page's JSON-LD Product (price, currency, sku), else product:price meta / itemprop=price.
 # A search that jumps straight to the product page is read directly.
@@ -232,7 +144,169 @@ async ([q, code, search]) => {
  return {e:'NONE'}; }
 """
 
-JS = {"cnj": JS_CNJ, "ld": JS_LD, "hrk": JS_HRK, "shop": JS_SHOP}
+JS = {"shop": JS_SHOP}
+
+
+# ------------------------------------------------------------------ sitemaps: every product address of a shop, matched to our codes
+import gzip, urllib.robotparser, html as _html
+from concurrent.futures import ThreadPoolExecutor
+UA = "Mozilla/5.0 (compatible; babl-cene-abroad/1.0; +https://cene.babl.cc)"   # sitemaps and robots.txt are read openly as ourselves
+PRODUCT_HINT = re.compile(r"product|produkt|produs|proizvod|izdel|artikel|article|item|termek|termék|p-|/p/|pd|sku|goods|offer", re.I)
+SKIP_MAP = re.compile(r"categor|kategor|brand|blog|news|cms|image|video|shop-?locat|filiale|static|landing|help|faq", re.I)
+
+def http_get(url, timeout=40):
+    """(status, bytes) – plain request with our own name; gzip sitemaps are unpacked."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "gzip"}), timeout=timeout) as f:
+            b = f.read(80_000_000)
+            if f.headers.get("Content-Encoding") == "gzip" or url.endswith(".gz") or b[:2] == b"\x1f\x8b":
+                try: b = gzip.decompress(b)
+                except Exception: pass
+            return f.status, b
+    except urllib.error.HTTPError as e: return e.code, b""
+    except Exception as e: return 0, str(e)[:80].encode()
+
+def robots(base):
+    st, b = http_get(base + "/robots.txt")
+    rp = urllib.robotparser.RobotFileParser(); rp.parse(b.decode("utf-8", "replace").splitlines() if st == 200 else [])
+    maps = re.findall(r"(?im)^\s*sitemap:\s*(\S+)", b.decode("utf-8", "replace")) if st == 200 else []
+    return st, rp, maps or [base + "/sitemap.xml"]
+
+def sitemap_urls(maps, max_urls=800_000, max_files=80, minutes=6, pause=1.0):
+    """Product-looking addresses from the sitemaps (an index is followed; category/blog/image maps are skipped)."""
+    seen, urls, files, end = set(), [], 0, time.time() + minutes * 60
+    queue = sorted(set(maps), key=lambda u: (not PRODUCT_HINT.search(u), u))
+    while queue and files < max_files and len(urls) < max_urls and time.time() < end:
+        m = queue.pop(0)
+        if m in seen: continue
+        seen.add(m); st, b = http_get(m); files += 1; time.sleep(pause)
+        if st != 200: continue
+        t = b.decode("utf-8", "replace")
+        locs = [_html.unescape(x.strip()) for x in re.findall(r"<loc>\s*(.*?)\s*</loc>", t, re.S)]
+        if "<sitemapindex" in t[:3000]:
+            kids = [u for u in locs if not SKIP_MAP.search(u.rsplit("/", 1)[-1])]
+            queue = sorted(set(queue + kids) - seen, key=lambda u: (not PRODUCT_HINT.search(u), u))
+        else: urls += locs
+    return urls, files
+
+def code_index(codes):
+    return {nz(c): c for c in codes if len(nz(c)) >= 6}
+
+def match_urls(urls, idx):
+    """{our code: [addresses whose path carries it]} – exact, or the code plus a short letters-only suffix (as in code_ok)."""
+    out = {}
+    for u in urls:
+        path = urllib.parse.unquote(urllib.parse.urlsplit(u).path).lower()
+        toks = [t for t in re.split(r"[^a-z0-9]+", path) if t]
+        found = set()
+        for i, t in enumerate(toks):
+            for k in (t, t + (toks[i + 1] if i + 1 < len(toks) else ""), "".join(toks[i:i + 3])):
+                if k in idx: found.add(idx[k]); continue
+                for j in range(1, 6):
+                    if len(k) - j >= 6 and k[-j:].isalpha() and k[:-j] in idx: found.add(idx[k[:-j]]); break
+        for c in found: out.setdefault(c, []).append(u)
+    return out
+
+def read_product(html_text, code):
+    """The product page's own price (JSON-LD Product, product:price meta or itemprop=price) if it is this model, new and in stock."""
+    objs = []
+    for m in re.finditer(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', html_text, re.S | re.I):
+        try: o = json.loads(m.group(1).strip())
+        except Exception: continue
+        for x in (o if isinstance(o, list) else o.get("@graph", [o]) if isinstance(o, dict) else []):
+            if isinstance(x, dict): objs += [y for y in (x, x.get("object"), x.get("mainEntity")) if isinstance(y, dict)]
+    pr = next((o for o in objs if "Product" in " ".join(o.get("@type") if isinstance(o.get("@type"), list) else [str(o.get("@type", ""))])), {})
+    h1 = re.search(r"<h1[^>]*>(.*?)</h1>", html_text, re.S | re.I)
+    name = pr.get("name") or (re.sub(r"<[^>]+>|\s+", " ", h1.group(1)).strip() if h1 else "")
+    ids = " ".join(str(pr.get(x) or "") for x in ("sku", "mpn", "model", "gtin13"))
+    if not (title_has(name + " " + ids, code)) or is_accessory(name, code): return None
+    of = pr.get("offers")
+    if not of and isinstance(pr.get("hasVariant"), list):
+        vs = [v for v in pr["hasVariant"] if isinstance(v, dict) and v.get("offers")]
+        v = next((v for v in vs if title_has(f"{v.get('name','')} {v.get('sku','')} {v.get('mpn','')}", code)), vs[0] if len(vs) == 1 else None)
+        of = v and v["offers"]
+    of = of or {}
+    if isinstance(of, list): of = sorted(of, key=lambda o: _num((o or {}).get("price")) or 9e15)[0] if of else {}
+    if re.search(r"OutOfStock|Discontinued|SoldOut", str(of.get("availability", "")), re.I): return None
+    if re.search(r"Used|Refurbished|Damaged", str(of.get("itemCondition", "")), re.I): return None
+    ps = of.get("priceSpecification") if isinstance(of.get("priceSpecification"), dict) else {}
+    p, cur = _num(of.get("price") or of.get("lowPrice") or ps.get("price")), of.get("priceCurrency") or ps.get("priceCurrency")
+    if not p:
+        mm = lambda n: (re.search(r'<meta[^>]+property="' + n + r'"[^>]+content="([^"]+)"', html_text) or [None, None])[1]
+        p, cur = _num(mm("product:price:amount")), cur or mm("product:price:currency")
+    if not p:
+        m = re.search(r'itemprop="price"[^>]*content="([^"]+)"', html_text); p = _num(m and m.group(1))
+    return dict(t=str(name)[:160], p=p, c=cur or "", shop="", n=1) if p else None
+
+def _num(v):
+    if v is None: return None
+    s_ = re.sub(r"\s", "", str(v))
+    try: x = float(s_.replace(".", "").replace(",", ".") if re.search(r",\d{1,2}$", s_) else s_.replace(",", ""))
+    except Exception: return None
+    return x if x > 0 else None
+
+def _map_source(s, terms, cache, new, limit, stats, pause=(3, 6)):
+    """kind "map": sitemap → our codes in product addresses → open only those pages (robots.txt allowing), oldest results first."""
+    st = stats[s["id"]] = dict(todo=0, found=0, none=0, err=0, state="ok")
+    rst, rp, maps = robots(s["base"])
+    if rst not in (200, 404): st["state"] = f"robots.txt answered {rst} – skipped"; return
+    urls, nf = sitemap_urls(maps)
+    hits = match_urls(urls, code_index([t["k"] for t in terms]))
+    by = {t["k"]: t for t in terms}
+    todo = [k for k in hits if k in by and _due((cache.get(k) or {}).get(s["id"]))]
+    st["todo"] = len(todo); log(f"abroad {s['id']}: {len(urls)} product addresses in {nf} sitemaps, {len(hits)} of our products there, {len(todo)} due")
+    blocks = 0
+    for k in sorted(todo, key=lambda k: -by[k]["p"]):
+        if time.time() > limit: st["state"] = "time limit"; break
+        r = None
+        for u in [u for u in hits[k] if rp.can_fetch("*", u)][:2]:
+            code_, b = http_get(u)
+            if code_ in (403, 429, 503): blocks += 1; break
+            blocks = 0
+            r = read_product(b.decode("utf-8", "replace"), k) if code_ == 200 else None
+            time.sleep(random.uniform(*pause))
+            if r: r["u"] = u; break
+        if blocks >= 3: st["state"] = "blocked – stopped for today"; break
+        new.setdefault(k, {})[s["id"]] = dict(r or {"e": "NONE"}, d=TODAY)
+        st["found" if r else "none"] += 1
+
+
+# ------------------------------------------------------------------ probe: which candidate shops can we use from GitHub's servers?
+def probe(out_dir=None, path=None, workers=12):
+    """For every candidate in abroad_probe.json: robots.txt, sitemaps, how many of OUR products are in them, and whether a
+    product page opens and gives a price. One line per shop in probe.log (posted to ops_log by the workflow)."""
+    cands = json.loads(Path(path or HERE / "abroad_probe.json").read_text(encoding="utf-8"))
+    terms = sload("abroad_terms.json", []) or []
+    if not terms:
+        try: terms = terms_from_live_site()
+        except Exception as e: log("probe: no product list –", e)
+    idx = code_index([t["k"] for t in terms]); by = {t["k"]: t for t in terms}
+    lines = []
+    def one(c):
+        base = c["base"].rstrip("/"); t0 = time.time()
+        try:
+            rst, rp, maps = robots(base)
+            hst, hb = http_get(base + "/")
+            bot = bool(re.search(r"Just a moment|security verification|Attention Required|captcha", hb[:4000].decode("utf-8", "replace"), re.I))
+            urls, nf = sitemap_urls(maps, max_urls=1_500_000, max_files=50, minutes=5, pause=0.6)
+            hits = match_urls(urls, idx)
+            allowed = {k: [u for u in v if rp.can_fetch("*", u)] for k, v in hits.items()}
+            ok_n, tried, sample, pst = 0, 0, "", ""
+            for k in sorted([k for k in allowed if allowed[k]], key=lambda k: -by[k]["p"])[:4]:
+                code_, b = http_get(allowed[k][0]); tried += 1; pst += str(code_) + " "
+                r = read_product(b.decode("utf-8", "replace"), k) if code_ == 200 else None
+                if r: ok_n += 1; sample = sample or f"{k} {r['p']} {r['c']}"
+                time.sleep(2)
+            line = (f"{c['cc']} {base.split('//')[-1]}: home {hst}{' BOTCHECK' if bot else ''}, robots {rst}, {nf} maps, {len(urls)} urls, "
+                    f"ours {len(hits)} (allowed {sum(1 for v in allowed.values() if v)}), pages {pst.strip()} → {ok_n}/{tried} priced"
+                    f"{' e.g. ' + sample if sample else ''} [{int(time.time() - t0)}s]")
+        except Exception as e: line = f"{c['cc']} {base}: probe failed {str(e)[:100]}"
+        log(line); lines.append(line)
+    with ThreadPoolExecutor(workers) as ex: list(ex.map(one, cands))
+    lines.sort()
+    Path("probe.log").write_text(f"probe of {len(cands)} shops against {len(idx)} of our model codes\n" + "\n".join(lines) + "\n", encoding="utf-8")
+    if out_dir: (Path(out_dir) / "abroad_probe.txt").write_text("\n".join(lines), encoding="utf-8")
+    return lines
 
 
 # ------------------------------------------------------------------ terms: which codes to look up (written by the site build)
@@ -353,16 +427,10 @@ async def _source(ctx, s, terms, cache, new, limit, stats):
             if time.time() > limit: stats[s["id"]]["state"] = "time limit"; break
             k, q = t["k"], t.get("q") or t["k"]
             try:
-                if s["kind"] == "render":
-                    await page.goto(s["base"] + s["search"] + urllib.parse.quote(q), wait_until="domcontentloaded")
-                    try: await page.wait_for_selector('a[href*="/products/"]', timeout=9000)
-                    except Exception: pass
-                    r = await page.evaluate(JS_RENDER, [k])
-                else:
-                    r = await page.evaluate(JS[s["kind"]], [q, k, s["search"]])
-                    if (r or {}).get("e") == "NONE" and "/" in q:      # some search boxes miss "HR3781/20" but find "HR3781" (the match still needs /20)
-                        await asyncio.sleep(4 + random.random() * 3)
-                        r = await page.evaluate(JS[s["kind"]], [q.split("/")[0], k, s["search"]])
+                r = await page.evaluate(JS[s["kind"]], [q, k, s["search"]])
+                if (r or {}).get("e") == "NONE" and "/" in q:      # some search boxes miss "HR3781/20" but find "HR3781" (the match still needs /20)
+                    await asyncio.sleep(4 + random.random() * 3)
+                    r = await page.evaluate(JS[s["kind"]], [q.split("/")[0], k, s["search"]])
             except Exception as e:
                 r = {"e": "ERR"}; log(s["id"], q, "failed:", str(e).splitlines()[0][:120])
             r = dict(r or {"e": "ERR"}, d=TODAY)
@@ -443,7 +511,8 @@ def job(out_dir, minutes=None):
                     (out_dir / "abroad_new.json").write_text(json.dumps(new, ensure_ascii=False), encoding="utf-8")
                     log("abroad progress:", json.dumps({k: (v["found"], v["none"], v["err"], v["todo"]) for k, v in stats.items()}))
             sv = asyncio.create_task(saver())
-            try: await asyncio.gather(*[_source(ctx, s, terms, cache, new, limit, stats) for s in SOURCES],
+            try: await asyncio.gather(*[_source(ctx, s, terms, cache, new, limit, stats) for s in SOURCES if s["kind"] != "map"],
+                                      *[asyncio.to_thread(_map_source, s, terms, cache, new, limit, stats) for s in SOURCES if s["kind"] == "map"],
                                       asyncio.to_thread(_ebay, terms, cache, new, limit, stats))
             finally: sv.cancel(); await b.close()
     asyncio.run(main())

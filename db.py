@@ -150,13 +150,20 @@ def usage_summary(hours=24):
     ev = [e for e in select("events", f"select=sid,ev,tab,q,store,item,mobile,ref&ts=gte.{since}") if not e["sid"].startswith("testsession")]
     if not ev: return f"Website (last {hours} h): no visitors."
     from collections import Counter
-    sids = {e["sid"] for e in ev}; mob = {e["sid"] for e in ev if e.get("mobile")}
+    bots = {e["sid"] for e in ev if e["ev"] == "bot"}
+    alls = {e["sid"] for e in ev} - bots
+    # A crawler that runs JavaScript loads one page per "session" and does nothing else (Dec 2026: ~3,800 such loads in 4 hours).
+    # A person leaves at least one more event (visit, leave, search, tab, click…), so only those sessions count as visitors.
+    sids = {e["sid"] for e in ev if e["ev"] not in ("page", "bot")} - bots
+    silent = len(alls - sids)
+    if not sids: return f"Website (last {hours} h): no visitors ({silent} page loads without any action, {len(bots)} known bots)."
+    mob = {e["sid"] for e in ev if e.get("mobile") and e["sid"] in sids}
     c = lambda key, kind, n=5: Counter((e.get(key) or "").strip().lower() if key == "q" else e.get(key) for e in ev if e["ev"] == kind and e.get(key)).most_common(n)
     fmt = lambda xs: ", ".join(f"{k} ({v})" for k, v in xs) or "–"
     refs = Counter(e.get("ref") for e in ev if e["ev"] == "visit" and e.get("ref")).most_common(4)
     return "\n".join([f"Website (last {hours} h): {len(sids)} visitors ({round(100 * len(mob) / len(sids))}% phone), "
                       f"{sum(e['ev'] == 'search' for e in ev)} searches, {sum(e['ev'] == 'item' for e in ev)} articles opened, "
-                      f"{sum(e['ev'] == 'out' for e in ev)} clicks to shops",
+                      f"{sum(e['ev'] == 'out' for e in ev)} clicks to shops; not counted: {silent} page loads without any action (crawlers), {len(bots)} known bots",
                       "• Top searches: " + fmt(c("q", "search")),
                       "• Most opened: " + fmt([(k[:40], v) for k, v in c("item", "item")]),
                       "• Tabs: " + fmt(c("tab", "tab")),
