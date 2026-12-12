@@ -512,15 +512,20 @@ def _ebay(terms, cache, new, limit, stats):
     for mkt, dom in EBAY_MARKETS:
         sid = mkt.lower(); st = stats[sid] = dict(found=0, none=0, err=0, state="ok")
         todo = [t for t in terms if _due((cache.get(t["k"]) or {}).get(sid))]; st["todo"] = len(todo)
-        for t in todo:
+        todo.sort(key=lambda t: -t.get("p", 0))                     # dearest first: there the import question matters most
+        cap = int(CFG.get("abroad_ebay_calls", 4800)) // len(EBAY_MARKETS)   # eBay's Browse API allows 5,000 calls a day per app
+        for n_, t in enumerate(todo):
             if time.time() > limit: st["state"] = "time limit"; break
+            if n_ >= cap: st["state"] = f"daily eBay quota share ({cap}) used"; break
             q = urllib.parse.urlencode({"q": t.get("q") or t["k"], "limit": 25, "filter": "conditionIds:{1000},deliveryCountry:RS,buyingOptions:{FIXED_PRICE}"})
             try:
                 rq = urllib.request.Request("https://api.ebay.com/buy/browse/v1/item_summary/search?" + q,
                                             headers={"Authorization": "Bearer " + tok, "X-EBAY-C-MARKETPLACE-ID": mkt, "X-EBAY-C-ENDUSERCTX": "contextualLocation=country=RS"})
                 items = json.loads(urllib.request.urlopen(rq, timeout=30).read()).get("itemSummaries") or []
             except Exception as e:
-                st["err"] += 1; log("eBay", mkt, t["k"], e); time.sleep(2); continue
+                st["err"] += 1; log("eBay", mkt, t["k"], e); time.sleep(2)
+                if st["err"] >= 20 and not st["found"] and not st["none"]: st["state"] = f"every call fails ({e}) – stopped"; break
+                continue
             best = None
             for it in items:
                 if not title_has(it.get("title", ""), t["k"]): continue
