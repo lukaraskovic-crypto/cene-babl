@@ -147,7 +147,7 @@ jobs:
         id: pwcache
         continue-on-error: true
         uses: actions/cache@v6
-        with: { path: ~/.cache/ms-playwright, key: "pw-chromium-${{ runner.os }}-${{ hashFiles('requirements.txt') }}" }
+        with: { path: ~/.cache/ms-playwright, key: "pw-chromium-${{ runner.os }}-${{ hashFiles('requirements.txt') }}-v2" }
       - name: Share images of the Top 10
         if: always() && hashFiles('site/top10.json') != ''
         continue-on-error: true
@@ -157,11 +157,18 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}       # e.g. @cene_babl or -100…
         run: |
           python -c "import playwright" 2>/dev/null || pip install playwright
-          if [ "${{ steps.pwcache.outputs.cache-hit }}" = "true" ]; then python -m playwright install-deps chromium; else python -m playwright install --with-deps chromium; fi
+          # always "install": it only downloads when the cached browser does not match this Playwright version
+          # (from 11 Dec 2026 a stale cache left no share images, so the daily social posts had nothing to post)
+          python -m playwright install --with-deps chromium
           python share_top10.py site
           python social/story/make_story.py site || echo "story video skipped"
           python social/film/make_film.py site || echo "film skipped"
           python social/daily/make_daily.py site || echo "daily videos skipped"
+      - name: Check the share files for the daily social posts
+        if: always() && hashFiles('site/top10.json') != ''
+        run: |
+          miss=""; for f in top10-square.jpg top10-story.jpg caption.txt deal_day.mp4 deal_day.txt; do [ -s "site/share/$f" ] || miss="$miss $f"; done
+          if [ -n "$miss" ]; then echo "WARNING: share files missing:$miss – the daily social posts have nothing to post" | tee -a job.log; fi
       - name: Check the website before publishing
         id: sitecheck
         if: always()
