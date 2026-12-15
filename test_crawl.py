@@ -11,6 +11,66 @@ key = sys.argv[1]; light = "--light" in sys.argv
 CAND = {   # shop scout finds (15 Dec 2026): tech shops in Serbia that allow reading; the generic crawler runs a browser, so prices built by JavaScript count
     "Dr Techno": ["https://drtechno.rs"], "Voltio": ["https://voltio.rs"], "Games.rs": ["https://www.games.rs"],
     "SkyComIT": ["https://www.skycomit.rs"], "Game Centar": ["https://www.gamecentar.rs"]}
+# shops whose category pages are built by JavaScript: which honest way in works? (public platform API, the JSON the page itself
+# loads, or the page as the browser draws it). robots.txt is asked first for every path; a "no" is reported, never worked around.
+JS_CAND = {"Overnight": ["https://www.overnight.rs", "https://overnight.rs"], "Elbraco": ["https://www.elbraco.rs", "https://elbraco.rs"],
+           "PinShop": ["https://www.pinshop.rs", "https://pinshop.rs"], "Studio SM": ["https://www.studiosm.rs", "https://studiosm.rs"],
+           "Neodata": ["https://www.neodata.rs", "https://neodata.rs"], "Mi Srbija": ["https://www.mi-srbija.rs", "https://mi-srbija.rs"],
+           "SkyComIT": ["https://www.skycomit.rs"], "Game Centar": ["https://www.gamecentar.rs"], "Euroline": ["https://www.euroline.co.rs"]}
+if key == "jsprobe":
+    import urllib.robotparser, urllib.request
+    def robots(home):
+        rp = urllib.robotparser.RobotFileParser(home.rstrip("/") + "/robots.txt")
+        try: rp.read(); return rp
+        except Exception: return None
+    rows = []
+    with sync_playwright() as pw:
+        for name, homes in JS_CAND.items():
+            for home in homes:
+                br = Browser(pw, headless=True); r = dict(shop=name, home=home)
+                try:
+                    try: br.go(home)
+                    except Exception as e: r["open"] = f"fails: {str(e).splitlines()[0][:60]}"; rows.append(r); continue
+                    rp = robots(home); ok = (lambda p: rp is None or rp.can_fetch("*", home.rstrip("/") + p))
+                    r["open"] = f"{br.js('document.title')[:40]!r}, links {br.js('document.querySelectorAll(\"a[href]\").length')}"
+                    gen = br.js(r"""async()=>{ const g=document.querySelector('meta[name=generator]'); const h=document.documentElement.outerHTML;
+                      return (g?g.content:'')+(/wp-content|woocommerce/i.test(h)?' woo':'')+(/cdn\.shopify|Shopify\./.test(h)?' shopify':'')+(/Magento|mage\/|requirejs-config/.test(h)?' magento':'')+(/prestashop/i.test(h)?' presta':'')+(/__NEXT_DATA__/.test(h)?' next':'')+(/__NUXT__/.test(h)?' nuxt':'')+(/cdnmp\.net/.test(h)?' cdnmp':''); }""")
+                    r["platform"] = gen.strip() or "?"
+                    for label, path in (("woo api", "/wp-json/wc/store/v1/products?per_page=5"), ("shopify", "/products.json?limit=5")):
+                        if not ok(path.split("?")[0]): r[label] = "robots no"; continue
+                        r[label] = br.js("""async p=>{ try{ const x=await fetch(p); if(!x.ok) return 'status '+x.status; const j=await x.json(); const a=Array.isArray(j)?j:(j.products||[]);
+                          return a.length+' items, e.g. '+((a[0]||{}).name||(a[0]||{}).title||'')+' '+JSON.stringify(((a[0]||{}).prices||{}).price||(((a[0]||{}).variants||[])[0]||{}).price||''); }catch(e){ return 'no ('+e.message.slice(0,30)+')'; } }""", path)[:120]
+                    cats = br.js("async()=>{ try{ return await gCats(); }catch(e){ return []; } }") if br.js("typeof gCats") == "function" else []
+                    if not cats:
+                        br.page.evaluate(catalog.GEN_JS); cats = br.js("async()=>{ try{ return await gCats(); }catch(e){ return []; } }")
+                    cats = sorted(cats, key=lambda p: -p.count("/"))
+                    r["cats"] = len(cats)
+                    cat = next((c for c in cats if ok(c)), None)
+                    if cats and not cat: r["render"] = "robots no for category pages"
+                    if cat:
+                        jsons = []
+                        def on_resp(resp):
+                            try:
+                                if "json" in (resp.headers.get("content-type") or "") and resp.request.resource_type in ("xhr", "fetch"):
+                                    jsons.append(f"{resp.url.split('?')[0][-70:]} ({len(resp.body())} B)")
+                            except Exception: pass
+                        br.page.on("response", on_resp)
+                        br.page.goto(home.rstrip("/") + cat, wait_until="networkidle", timeout=60000); br.page.wait_for_timeout(3000)
+                        br.page.evaluate(catalog.GEN_JS)
+                        r["render"] = cat[-50:] + ": " + br.js(r"""()=>{ const t=document.body.innerText; const a=gParse(document.documentElement.outerHTML, location.href);
+                          return 'rsd prices on screen '+(t.match(/\d{1,3}(\.\d{3})+(,\d{2})?\s*(rsd|din)/gi)||[]).length+', cards '+a.length+(a[0]?', e.g. '+a[0].n.slice(0,40)+' '+a[0].p:''); }""")
+                        r["json calls"] = "; ".join(jsons[:4]) or "none"
+                except Exception as e:
+                    r["error"] = str(e).splitlines()[0][:100]
+                finally:
+                    br.close()
+                rows.append(r); print("ROW", json.dumps(r, ensure_ascii=False), flush=True)
+                if "fails" not in r.get("open", ""): break
+    md = ["| shop | home | open | platform | woo api | shopify | categories | rendered category page | JSON the page loads |", "|---|---|---|---|---|---|---|---|---|"]
+    md += ["| " + " | ".join(str(r.get(k, "")).replace("|", "/") for k in ("shop", "home", "open", "platform", "woo api", "shopify", "cats", "render", "json calls")) + " |" for r in rows]
+    print("\n".join(md))
+    with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null"), "a", encoding="utf-8") as f: f.write("\n".join(md) + "\n")
+    sys.exit(0)
 if key == "candidates":
     catalog.GEN_LIST = {}
     for name, homes in CAND.items():
