@@ -82,3 +82,15 @@ def test_titles_fit_and_keep_the_model_code():
         assert len(t) <= 70 and code in t and t.startswith(n.split()[0])
     assert m.fit_title(f, "LG OLED65C4") == "LG OLED65C4 – cena od 12.999 din u 3 prodavnice | babl cene"
     assert len(m.fit_desc("reč " * 80)) <= 158
+
+
+def test_taxonomy_examples():
+    import taxonomy as t
+    cases = [("Samsung maska za Galaxy S24", "mobilni-telefoni", "dod/maske"), ("SAMSUNG A125F Galaxy A12 crna", "", "tel/mob"),
+             ('Monitor 22" Dell P2226H IPS HDMI', "monitori", "pc/monitor"), ("ANKER Nebula P1 Full HD TV projektor", "", "tv/proj"),
+             ("Gorenje kese za usisivač", "", "dod/bt"), ("LG Kombinovani frižider GBBSJ10DEP", "bela-tehnika", "bt/frizider"),
+             ("TEFAL BL420131", "mikseri", "mka/kuhinja"), ("X", "racunarske-periferije", "pc/periferija"), ("Neki artikal", "bela-tehnika", "bt/ost"),
+             ("Tepih Gilmore 160x230", "tepisi", "ost/ost"), ("Sat zidni kafa", "zidni-satovi", "ost/ost")]
+    for n, c, want in cases:
+        assert t.classify(n, c) == want, (n, c, t.classify(n, c))
+    assert all(r[0] in t.LABELS["sr"] and r[0] in t.LABELS["en"] for r in t.RULES)

@@ -6,7 +6,7 @@ The page decodes the rows right after loading (site_template.html, decodeRows); 
 About 28 % less JavaScript to parse, 7 % less to download."""
 import re
 
-DICT_COLS = ("store", "cat", "verdict", "market_verdict", "xs_store", "since", "seen")
+DICT_COLS = ("store", "cat", "verdict", "market_verdict", "xs_store", "since", "seen", "tx")
 _PFX = re.compile(r"^https?://[^/]+/(?:[^/?#]+/)?")
 
 

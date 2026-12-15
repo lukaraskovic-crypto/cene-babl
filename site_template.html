@@ -204,7 +204,7 @@ td .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;over
 "use strict";
 const IC={pin:'<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',bell:'<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',map:'<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13M15 6.5v13"/></svg>',img:'<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m20.5 16-5-5-8 8.5"/></svg>',star:'<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg>',lock:'<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',warn:'<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>',share:'<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/></svg>',x:'<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'};
 (function decodeRows(D){const E=D&&D.enc;if(!E)return;const C={};D.cols.forEach((c,i)=>C[c]=i);   // compact rows → full values (sitedata.py)
- const dc=["store","cat","verdict","market_verdict","xs_store","since","seen"].filter(c=>c in C&&E[c]).map(c=>[C[c],E[c]]),ui=C.url,P=E.url||[""];
+ const dc=["store","cat","verdict","market_verdict","xs_store","since","seen","tx"].filter(c=>c in C&&E[c]).map(c=>[C[c],E[c]]),ui=C.url,P=E.url||[""];
  for(const r of D.rows){for(const [i,v] of dc){if(typeof r[i]==="number")r[i]=v[r[i]];} const u=r[ui];if(u){const k=u.indexOf(":");r[ui]=P[+u.slice(0,k)]+u.slice(k+1);}}
  delete D.enc;})(window.DATA);
 const D=window.DATA, R=D.rows, CATS=window.CATS||{found:{},exclude:{}};
@@ -218,7 +218,7 @@ sr:{tabs:{search:'Pretraga',deals:'Akcije',drops:'Pojeftinilo',ruke:'Ruke u vis'
  lede:(n,s,real,fake)=>`Pratimo <em>${n}</em> artikala u ${s} ${s%10>=2&&s%10<=4&&(s<12||s>14)?'prodavnice':'prodavnica'}. Danas je <a href="#" data-go="deals">${real} sniženja potvrđeno</a>, a kod <span class="bad">${fake}</span> istaknuta cena nije niža od najniže cene iz poslednjih 30 dana.`,
  ph:'Model, brend ili naziv – npr. OLED65C61LA, G20 Max, iPad Air',
  store:'Prodavnica',cat:'Kategorija',brand:'Brend',verdict:'Ocena',price:'Cena',from:'od',to:'do',
- allStores:'Sve prodavnice',allCats:'Sve kategorije',allBrands:'Svi brendovi',anyVerdict:'Sve ocene',
+ allStores:'Sve prodavnice',allTips:'Sve vrste proizvoda',tip:'Vrsta',allCats:'Sve kategorije prodavnica',allBrands:'Svi brendovi',anyVerdict:'Sve ocene',
  tReal:'Ispod 30-dnevnog minimuma',tDisc:'Samo na popustu',tXs:'Jeftinije u drugoj radnji',tNew:'Cena promenjena danas',
  clear:'Obriši sve',filters:'Filteri',sort:'Sortiraj',show:n=>`Prikaži ${n}`,done:'Gotovo',
  found:n=>`${n} artikala`,sortBy:'Poređaj po',page:(a,b)=>`${a} od ${b}`,prev:'Prethodna',next:'Sledeća',none:'Ništa ne odgovara ovoj pretrazi.',approx:'nema tačnog poklapanja, prikazujemo najsličnije',fixed:q=>`prikazujemo rezultate za „${q}“`,
@@ -278,7 +278,7 @@ en:{tabs:{search:'Search',deals:'Deals',drops:'Price drops',ruke:'Cheaper abroad
  lede:(n,s,real,fake)=>`We track <em>${n}</em> products across ${s} stores. Today <a href="#" data-go="deals">${real} reductions are confirmed</a>, and for <span class="bad">${fake}</span> the advertised price is not below the store's lowest price of the last 30 days.`,
  ph:'Model, brand or name – e.g. OLED65C61LA, G20 Max, iPad Air',
  store:'Store',cat:'Category',brand:'Brand',verdict:'Verdict',price:'Price',from:'from',to:'to',
- allStores:'All stores',allCats:'All categories',allBrands:'All brands',anyVerdict:'All verdicts',
+ allStores:'All stores',allTips:'All product types',tip:'Type',allCats:'All store categories',allBrands:'All brands',anyVerdict:'All verdicts',
  tReal:'Below 30-day low',tDisc:'Discounted only',tXs:'Cheaper elsewhere',tNew:'Price changed today',
  clear:'Clear all',filters:'Filters',sort:'Sort',show:n=>`Show ${n}`,done:'Done',
  found:n=>`${n} products`,sortBy:'Sort by',page:(a,b)=>`${a} of ${b}`,prev:'Previous',next:'Next',none:'Nothing matches this search.',approx:'no exact match, showing the closest',fixed:q=>`showing results for “${q}”`,
@@ -455,7 +455,7 @@ const catN=c=>{ c=String(c||'').replace(/\.html$/,'').replace(/[-_]+/g,' ').repl
 const priceSince=(r,h)=>{ if(!h.length) return [r[C.since]||'',0]; let i=h.length; while(i>0&&h[i-1][1]===r[3]) i--; if(i===h.length) return [r[C.since]||'',0]; return [h[i][0], i===0?1:0]; };
 const X=R.map((r,i)=>{ const h=r[C.hist]||[]; const ps=priceSince(r,h); return {i,r,atLeast:ps[1],brand:(r[2].split(/\s+/)[0]||'').toUpperCase().replace(/[^A-Z0-9-]/g,''),
   claimed:r[4]>r[3]?1-r[3]/r[4]:0, real:r[5]?1-r[3]/r[5]:null, vg:VG(r[6]), xs:(r[10]&&r[10]<r[3])?r[10]:0,
-  save:r[5]&&r[5]>r[3]&&VG(r[6])==='real'?r[5]-r[3]:0, trend:h.length>1?h[h.length-1][1]/h[0][1]-1:null, since:ps[0], low:fold(r[0]+' '+r[1]+' '+r[2]), cat:catN(r[1].split(' · seller')[0])}; });
+  save:r[5]&&r[5]>r[3]&&VG(r[6])==='real'?r[5]-r[3]:0, trend:h.length>1?h[h.length-1][1]/h[0][1]-1:null, since:ps[0], low:fold(r[0]+' '+r[1]+' '+r[2]), cat:catN(r[1].split(' · seller')[0]), tip:C.tx!=null&&r[C.tx]||''}; });
 // one name per category across stores: 'Robot usisivaci' and 'Robot usisivači' are the same filter
 { const best={}; for(const x of X){ const k=fold(x.cat); if(!best[k]||(fold(best[k])===best[k].toLowerCase()&&fold(x.cat)!==x.cat.toLowerCase())) best[k]=x.cat; } for(const x of X) x.cat=best[fold(x.cat)]; }
 // stable id of an article (for links and the saved list)
@@ -661,19 +661,20 @@ const nlTxt=r=>{ const n=C.listings!=null&&r[C.listings]; return n>1?` · <span 
 const spFmt=(k,v)=>{ const d=SPK[k]; return d.fmt?d.fmt(v):d.n?`${String(v).replace('.',',')}${d.u==='"'?'"':' '+d.u}`:String(v); };
 const SP={open:false};
 // ------------------------------------------------------------------ search state + multi-select filters
-const S0={q:'',store:[],cat:[],brand:[],vg:[],min:'',max:'',onlyReal:false,onlyDisc:false,onlyXs:false,onlyBest:false,onlyNew:false,spec:{},ppu:'',sort:'save',dir:-1,page:0,per:50};
+const S0={q:'',store:[],tip:[],cat:[],brand:[],vg:[],min:'',max:'',onlyReal:false,onlyDisc:false,onlyXs:false,onlyBest:false,onlyNew:false,spec:{},ppu:'',sort:'save',dir:-1,page:0,per:50};
 const fresh0=()=>JSON.parse(JSON.stringify(S0));
 const S=fresh0();
 const VGS=['real','fake','raised','nochange','below','at','above','unverified','none'];
 const TOG=[['onlyReal','tReal'],['onlyDisc','tDisc'],['onlyBest','rv.onlyBest'],['onlyXs','tXs'],['onlyNew','tNew']];
-const MS={store:{l:'store',all:'allStores',g:x=>x.r[0]},cat:{l:'cat',all:'allCats',g:x=>x.cat},brand:{l:'brand',all:'allBrands',g:x=>x.brand},vg:{l:'verdict',all:'anyVerdict',g:x=>x.vg}};
+const TXL=k=>{ const L_=(D.tx||{})[lang==='sr'||lang==='cir'?'sr':'en']||(D.tx||{}).sr||{}; return L_[k]||k; };
+const MS={tip:{l:'tip',all:'allTips',g:x=>x.tip},store:{l:'store',all:'allStores',g:x=>x.r[0]},cat:{l:'cat',all:'allCats',g:x=>x.cat},brand:{l:'brand',all:'allBrands',g:x=>x.brand},vg:{l:'verdict',all:'anyVerdict',g:x=>x.vg}};
 SC.push({k:'ppu',t:'price',n:1,v:x=>{ const v=S.ppu&&specs(x)[S.ppu]; return v?x.r[3]/v:null; }}); SDEF.ppu=1;
-const msLab=(k,v)=>k==='vg'?t('V.'+v):v;
+const msLab=(k,v)=>k==='vg'?t('V.'+v):k==='tip'?TXL(v):v;
 const MSC={};
 function msVals(k){ const ck=k+'|'+(k==='store'?'':S.store.join(','));
   if(!MSC[ck]){ const base=k==='store'?X:X.filter(x=>!S.store.length||S.store.includes(x.r[0]));
     const c={}; base.forEach(x=>{ const v=MS[k].g(x); if(v) c[v]=(c[v]||0)+1; });
-    MSC[ck]=k==='vg'?VGS.filter(v=>c[v]).map(v=>[v,c[v]]):Object.entries(c).sort(k==='cat'?(a,b)=>a[0].localeCompare(b[0],'sr'):(a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'sr')); }
+    MSC[ck]=k==='vg'?VGS.filter(v=>c[v]).map(v=>[v,c[v]]):Object.entries(c).sort(k==='tip'?(a,b)=>(a[0]==='ost/ost')-(b[0]==='ost/ost')||TXL(a[0]).localeCompare(TXL(b[0]),'sr'):k==='cat'?(a,b)=>a[0].localeCompare(b[0],'sr'):(a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'sr')); }
   const vals=MSC[ck].slice(); return vals.sort((a,b)=>(S[k].includes(b[0])?1:0)-(S[k].includes(a[0])?1:0)); }
 const MSMAX=60;   // long lists (thousands of brands) show the most common entries until the visitor types
 function msRows(k,q){ const f=fold(q||''); let vals=msVals(k); const total=vals.length;
@@ -766,7 +767,7 @@ function qTokens(q){ const raw=fold(lat(q)); let ws=raw.split(/\s+/).filter(Bool
   return out; }
 const hit=(x,t)=>t.alt.some(z=>x.low.includes(z));
 function filtered(noSpec){ const sp=noSpec?[]:Object.entries(S.spec).filter(e=>e[1].length);
-  const ok=x=>(!S.store.length||S.store.includes(x.r[0]))&&(!S.cat.length||S.cat.includes(x.cat))&&(!S.brand.length||S.brand.includes(x.brand))&&(!S.vg.length||S.vg.includes(x.vg))
+  const ok=x=>(!S.store.length||S.store.includes(x.r[0]))&&(!S.tip.length||S.tip.includes(x.tip))&&(!S.cat.length||S.cat.includes(x.cat))&&(!S.brand.length||S.brand.includes(x.brand))&&(!S.vg.length||S.vg.includes(x.vg))
     &&(!S.min||x.r[3]>=+S.min)&&(!S.max||x.r[3]<=+S.max)&&(!S.onlyDisc||x.claimed>0)&&(!S.onlyReal||(x.real!=null&&x.real>0))
     &&(!S.onlyXs||x.xs>0)&&(!S.onlyBest||!x.xs)&&(!S.onlyNew||x.since===TODAY)
     &&(!sp.length||sp.every(([k,vs])=>{ const v=specs(x)[k]; return v!=null&&vs.includes(String(v)); }));

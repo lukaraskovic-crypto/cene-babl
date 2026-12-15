@@ -34,6 +34,11 @@ holds the rules and the workflow every session follows.
   (Associates account with 10 sales in 30 days) – not wired yet.
 - Shops that refused GitHub's servers are listed in comments in `SOURCES`; don't re-add them without a new probe.
 
+## Category tree (taxonomy.py)
+- Shops use 2,000+ category names. `taxonomy.classify(name, shop_category)` maps every article to one tree (9 groups, ~45 types);
+  the site's "Vrsta" filter uses it. Name words decide first (first 4 words, then the whole name; accessories before devices),
+  then the shop category (word stems). Wrong placement found on the site → fix the rule and add a case to `test_taxonomy_examples`.
+
 ## Committing from a Cowork session
 `gh`/git push are blocked in the cloud sandbox. Commit through the GitHub upload page in Luka's Chrome:
 verify origin/main's hash first, upload the changed files on `upload/main[/subdir]`, set the commit summary, commit, then

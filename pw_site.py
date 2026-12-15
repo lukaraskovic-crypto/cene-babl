@@ -192,11 +192,18 @@ def build(run_dir, date):
     except Exception as e:
         print("abroad prices failed:", e); abc = [0] * len(allit)
     for r_, c_ in zip(rows, abc): r_.append(c_)
+    try:     # one category tree for all shops (taxonomy.py): "group/sub" per row + the labels
+        _tp = importlib.util.spec_from_file_location("taxonomy", HERE / "taxonomy.py"); _tx = importlib.util.module_from_spec(_tp); _tp.loader.exec_module(_tx)
+        for r_, a in zip(rows, allit): r_.append(_tx.classify(a["name"], a.get("cat", "")))
+        tx_labels = {l: {k: (_tx.LABELS[l][k.split("/")[0]] + " › " + v) for k, v in _tx.LABELS[l].items() if "/" in k} for l in ("sr", "en")}
+    except Exception as e:
+        print("category tree failed:", e); tx_labels = {}
+        for r_ in rows: r_.append("")
     now = dt.datetime.now(ZoneInfo("Europe/Belgrade"))
     data = {"date": date, "updated": now.strftime("%Y-%m-%d %H:%M"), "repo": REPO, "eur": _eur_rate(),
             "summary": extra.get("summary", []), "problems": extra.get("problems", []), "watch": extra.get("watch", []), "drops": extra.get("drops", []),
             "report": (run_dir / "report.txt").read_text(encoding="utf-8") if (run_dir / "report.txt").exists() else "",
-            "cols": ["store", "cat", "name", "price", "old", "low30", "verdict", "market_verdict", "market_low", "url", "xs_price", "xs_store", "hist", "since", "seen", "listings", "specs", "mg", "ab"]}
+            "cols": ["store", "cat", "name", "price", "old", "low30", "verdict", "market_verdict", "market_low", "url", "xs_price", "xs_store", "hist", "since", "seen", "listings", "specs", "mg", "ab", "tx"], "tx": tx_labels}
     SITE.mkdir(parents=True, exist_ok=True)
     for old_ in list(SITE.glob("data*.js")) + list(SITE.glob("img-*.js")): old_.unlink()
     import sitedata   # repeated texts → numbers, shop URLs → prefix number + rest (decoded by the page)
