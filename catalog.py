@@ -597,6 +597,8 @@ GEN_LIST = {
     "Infograf": ("infograf", "https://www.info-graf.rs"), "Superfon": ("superfon", "https://www.superfon.rs"),
     "Shoppingspot": ("shoppingspot", "https://shoppingspot.rs"),
     "Kliklak": ("kliklak", "https://www.kliklak.rs"), "Stamteh": ("stamteh", "https://www.stamteh.rs"), "eHome": ("ehome", "https://www.ehome.rs"),
+    # shop scout find, tested from GitHub's servers on 15 Dec 2026 (test_crawl run #9: 227 products in 31 categories, 2 pages each)
+    "Games.rs": ("gamesrs", "https://www.games.rs"),
 }
 WOO_API = {"Superfon", "Shoppingspot"}
 MP_SHOPS = {"Kliklak", "Stamteh", "eHome"}   # cdnmp.net platform: slow, one request at a time (_full_mp)
