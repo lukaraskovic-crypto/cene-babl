@@ -602,6 +602,8 @@ GEN_LIST = {
     "Games.rs": ("gamesrs", "https://www.games.rs"),
     # category pages built by JavaScript (jsprobe run #10); Elbraco runs on the cdnmp platform like Kliklak (test run #11: 167 products, 2 pages/cat)
     "Elbraco": ("elbraco", "https://www.elbraco.rs"),
+    # read from the drawn pages (RENDER; test run #13: 126 products in 20 categories, 2 pages each)
+    "Studio SM": ("studiosm", "https://www.studiosm.rs"),
 }
 WOO_API = {"Superfon", "Shoppingspot"}
 MP_SHOPS = {"Kliklak", "Stamteh", "eHome", "Elbraco"}
