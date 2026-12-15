@@ -169,6 +169,16 @@ jobs:
         run: |
           miss=""; for f in top10-square.jpg top10-story.jpg caption.txt deal_day.mp4 deal_day.txt; do [ -s "site/share/$f" ] || miss="$miss $f"; done
           if [ -n "$miss" ]; then echo "WARNING: share files missing:$miss – the daily social posts have nothing to post" | tee -a job.log; fi
+          # the scheduled social-posting tasks read today's captions and file list from the database (meta "social_today"),
+          # so they need neither the website nor Luka's computer to know what to post
+          python - <<'PY' || echo "social_today not saved"
+          import json, datetime as dt, pathlib, db
+          sh = pathlib.Path("site/share"); rd = lambda f: (sh / f).read_text(encoding="utf-8") if (sh / f).exists() else ""
+          files = sorted(f.name for f in sh.glob("*") if f.is_file() and f.stat().st_size > 0) if sh.exists() else []
+          if db.enabled():
+              db.meta_set("social_today", json.dumps({"date": dt.date.today().isoformat(), "built": dt.datetime.now().isoformat(timespec="minutes"),
+                  "files": files, "top10_caption": rd("caption.txt"), "deal_caption": rd("deal_day.txt"), "fake_caption": rd("fake_day.txt")}, ensure_ascii=False))
+          PY
       - name: Check the website before publishing
         id: sitecheck
         if: always()
