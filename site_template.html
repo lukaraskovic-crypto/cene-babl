@@ -65,7 +65,12 @@ main.wrap{padding-top:28px;padding-bottom:40px}
 .lede a{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--accent)}
 h2{font-size:18px;margin:0 0 4px;letter-spacing:-.01em}.sub{color:var(--muted);font-size:14px;margin:0 0 14px}
 .q{position:relative;margin-bottom:12px}.q input{width:100%;font-size:17px;padding:14px 16px 14px 46px;border:1.5px solid var(--border);border-radius:var(--r);background:var(--surface);outline:none}
-.q input:focus{border-color:var(--primary)}.q svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.q input:focus{border-color:var(--primary)}
+.acl{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 10px 30px rgba(0,0,0,.12);overflow:hidden;max-height:60vh;overflow-y:auto}
+.acl button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border:0;border-top:1px solid var(--border);background:none;color:var(--text);font:inherit;font-size:15px;text-align:left;cursor:pointer;min-height:44px}
+.acl button:first-child{border-top:0}.acl button.on,.acl button:hover{background:var(--bg)}
+.acl .k{flex:none;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);width:62px}.acl .l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acl .p{font-weight:800}.acl .n{color:var(--muted);font-size:13px}.simb{margin-top:26px}.q svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted)}
 .tool{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sel{appearance:none;-webkit-appearance:none;border:1px solid var(--border);background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%235B6B62' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 11px center;
  padding:8px 30px 8px 12px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;max-width:220px}
@@ -217,7 +222,7 @@ sr:{tabs:{search:'Pretraga',deals:'Akcije',drops:'Pojeftinilo',ruke:'Ruke u vis'
  fv:{add:'Sačuvaj',on:'Sačuvano',share:'Podeli',copied:'Link kopiran',h:'Sačuvani artikli',s:'Artikli koje ste sačuvali ostaju u ovom pregledaču. Ovde vidite kako se cena promenila otkad ste ih sačuvali.',empty:'Još ništa niste sačuvali. Otvorite artikal i pritisnite „Sačuvaj“ – pratićemo mu cenu za vas.',then:p=>`sačuvano po ${p} din`,gone:'trenutno nije u ponudi',rm:'Ukloni',same:'bez promene',img:'Slika za Instagram / Viber',imgDone:'Slika je sačuvana – podelite je u priči ili poruci',imgNow:'cena danas',imgLow:'30-dnevni minimum',imgMin:'najniža zabeležena',imgHist:'Kretanje cene',imgNote:'Poređenje objavljenih cena. Proverite cenu kod prodavca.',minH:'Najniža zabeležena',atMin:'Najniža cena do sada'},
  fresh:(d,h)=>`osveženo ${d} u ${h}`, nl:n=>`${n} ponuda`, prob:n=>`${n} problem(a) u poslednjem preuzimanju`,
  lede:(n,s,real,fake)=>`Pratimo <em>${n}</em> artikala u ${s} ${s%10>=2&&s%10<=4&&(s<12||s>14)?'prodavnice':'prodavnica'}. Danas je <a href="#" data-go="deals">${real} sniženja potvrđeno</a>, a kod <span class="bad">${fake}</span> istaknuta cena nije niža od najniže cene iz poslednjih 30 dana.`,
- ph:'Model, brend ili naziv – npr. OLED65C61LA, G20 Max, iPad Air',
+ ph:'Model, brend ili naziv – npr. OLED65C61LA, G20 Max, iPad Air',ac:{tip:'Vrsta',brand:'Brend',item:'Artikal'},simH:l=>`Slični proizvodi – ${l}`,
  store:'Prodavnica',cat:'Kategorija',brand:'Brend',verdict:'Ocena',price:'Cena',from:'od',to:'do',
  allStores:'Sve prodavnice',allTips:'Sve vrste proizvoda',tip:'Vrsta',allCats:'Sve kategorije prodavnica',allBrands:'Svi brendovi',anyVerdict:'Sve ocene',
  tReal:'Ispod 30-dnevnog minimuma',tDisc:'Samo na popustu',tXs:'Jeftinije u drugoj radnji',tNew:'Cena promenjena danas',
@@ -277,7 +282,7 @@ en:{tabs:{search:'Search',deals:'Deals',drops:'Price drops',ruke:'Cheaper abroad
  fv:{add:'Save',on:'Saved',share:'Share',copied:'Link copied',h:'Saved articles',s:'Articles you save stay in this browser. Here you can see how the price has moved since you saved them.',empty:'Nothing saved yet. Open an article and press “Save” – we will track its price for you.',then:p=>`saved at ${p} RSD`,gone:'not on offer right now',rm:'Remove',same:'no change',img:'Image for Instagram / Viber',imgDone:'Image saved – share it in a story or a message',imgNow:'price today',imgLow:'30-day low',imgMin:'lowest recorded',imgHist:'Price history',imgNote:'A comparison of published prices. Check the price with the store.',minH:'Lowest recorded',atMin:'Lowest price so far'},
  fresh:(d,h)=>`updated ${d} at ${h}`, nl:n=>`${n} offers`, prob:n=>`${n} problem(s) in the last crawl`,
  lede:(n,s,real,fake)=>`We track <em>${n}</em> products across ${s} stores. Today <a href="#" data-go="deals">${real} reductions are confirmed</a>, and for <span class="bad">${fake}</span> the advertised price is not below the store's lowest price of the last 30 days.`,
- ph:'Model, brand or name – e.g. OLED65C61LA, G20 Max, iPad Air',
+ ph:'Model, brand or name – e.g. OLED65C61LA, G20 Max, iPad Air',ac:{tip:'Type',brand:'Brand',item:'Product'},simH:l=>`Similar products – ${l}`,
  store:'Store',cat:'Category',brand:'Brand',verdict:'Verdict',price:'Price',from:'from',to:'to',
  allStores:'All stores',allTips:'All product types',tip:'Type',allCats:'All store categories',allBrands:'All brands',anyVerdict:'All verdicts',
  tReal:'Below 30-day low',tDisc:'Discounted only',tXs:'Cheaper elsewhere',tNew:'Price changed today',
@@ -730,9 +735,10 @@ function search(){ const real=X.filter(x=>x.vg==='real').length, fake=X.filter(x
    <input type="search" id="q" placeholder="${esc(t('ph'))}" value="${esc(S.q)}" autocomplete="off" enterkeyhint="search"></div>
   <div class="tool" id="tool"></div><div id="ap"></div><div id="specp"></div>
   <div class="resbar"><span class="cnt" id="cnt"></span><span class="sp"></span><label>${t('sortBy')} <select class="sel" id="so"></select></label></div>
-  <div id="res"></div><div class="pager" id="pg"></div>`;
+  <div id="res"></div><div class="pager" id="pg"></div><div id="sim"></div>`;
   main.querySelectorAll('.kpis a').forEach(a=>a.onclick=e=>{ e.preventDefault(); go('deals'); });
   let tm; q.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(()=>{ S.q=q.value; S.page=0; results(); setHash(); },180); });
+  AC.bind(q);
   so.onchange=()=>{ S.sort=so.value; S.dir=SDEF[S.sort]; S.page=0; results(); };
   mbar.style.display=''; refreshTool(); results(); }
 function refreshTool(){ const tl=document.getElementById('tool'); if(tl){ tl.innerHTML=filterControls(); bindFilters(tl,onTool); }
@@ -747,14 +753,18 @@ function bindApplied(){ ap.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{ co
   const x=document.getElementById('spx'); if(x) x.onclick=()=>{ SP.open=!SP.open; x.textContent=SP.open?t('specHide'):t('specBtn'); specPanel(); }; }
 // ---- search: Cyrillic → Latin, accents dropped, synonyms; when no article has every word, the closest ones (most words, model
 // codes and numbers count most) instead of nothing; a word no article contains is corrected to the nearest word in the catalogue
-const CYRL={а:'a',б:'b',в:'v',г:'g',д:'d',ђ:'dj',е:'e',ж:'z',з:'z',и:'i',ј:'j',к:'k',л:'l',љ:'lj',м:'m',н:'n',њ:'nj',о:'o',п:'p',р:'r',с:'s',т:'t',ћ:'c',у:'u',ф:'f',х:'h',ц:'c',ч:'c',џ:'dz',ш:'s'};
-const lat=s=>String(s||'').toLowerCase().replace(/[а-яђјљњћџ]/g,c=>CYRL[c]??c);
+const CYRL={а:'a',б:'b',в:'v',г:'g',д:'d',ђ:'dj',е:'e',ж:'z',з:'z',и:'i',ј:'j',к:'k',л:'l',љ:'lj',м:'m',н:'n',њ:'nj',о:'o',п:'p',р:'r',с:'s',т:'t',ћ:'c',у:'u',ф:'f',х:'h',ц:'c',ч:'c',џ:'dz',ш:'s',й:'j',щ:'st',ъ:'a',ь:'',ю:'ju',я:'ja',ы:'y',э:'e',ё:'e',є:'je',і:'i',ї:'ji',ґ:'g',ѓ:'dj',ќ:'c',ѕ:'dz'};   // Serbian + Russian, Ukrainian, Bulgarian, Macedonian letters
+const lat=s=>String(s||'').toLowerCase().replace(/[а-яёђјљњћџєіїґѓќѕ]/g,c=>CYRL[c]??c);
 const SYN=(()=>{ const g=[['tv','televizor','telka'],['laptop','notebook','prenosni racunar'],['telefon','mobilni','smartphone','mobitel'],['frizider','hladnjak'],['slusalice','bubice','headset','headphones'],
   ['mis','mouse'],['tastatura','keyboard'],['monitor','ekran'],['racunar','desktop','pc'],['usisivac','vacuum'],['sudomasina','masina za pranje sudova'],['ves masina','masina za pranje vesa'],
   ['susilica','masina za susenje'],['sporet','stednjak'],['rerna','pecnica'],['klima','klima uredjaj','inverter'],['bojler','grejac vode'],['aparat za kafu','espreso','espresso','kafemat'],
   ['zvucnik','speaker','bluetooth zvucnik'],['sat','smart watch','smartwatch','pametni sat'],['punjac','charger'],['kabl','kabal','cable'],['stampac','printer'],['ruter','router'],
   ['konzola','playstation','ps5','xbox'],['tablet','ipad'],['fen','fen za kosu'],['blender','mikser'],['pegla','parna stanica']];
   const m={}; for(const a of g) for(const w of a) m[w]=[...new Set([...(m[w]||[]),...a])]; return m; })();
+// product words in other languages → the Serbian words in product names (one way: "washing machine" finds veš mašine). Generated
+// from a word list per product type (en, de, hu, ro, sk/cz, pl, ru, uk, bg, mk, hr, sq, tr, it, es, fr), Cyrillic already in Latin.
+const SYNX=[["televizor|tv","television|televisions|fernseher|televizio|teve|televizyon|televisore|televisor|televiseur|telewizor|televizori"],["ves masina|masina za pranje vesa|ves masine","washing machine|washer|waschmaschine|mosogep|masina de spalat|pracka|pralka|stiralnaja masina|pralna masina|peralna masina|masina za perenje|perilica rublja|perilica|lavatrice|lavadora|lave-linge|lave linge|camasir makinesi|camasır makinesi"],["masina za pranje sudova|sudomasina|sudomasine","dishwasher|geschirrspuler|mosogatogep|umyvacka|mycka|zmywarka|posudomoecnaja|posudomijna|sadomijalna|masina za sadovi|perilica posuda|bulasik makinesi|lavastoviglie|lavavajillas|lave-vaisselle"],["frizider|hladnjak|kombinovani","fridge|refrigerator|kuhlschrank|hutoszekreny|huto|frigider|chladnicka|lodowka|holodilnik|hladilnik|buzdolabi|buzdolabı|frigorifero|frigorifico|refrigerateur|frizhider|frigorifer"],["zamrzivac","freezer|gefrierschrank|fagyaszto|congelator|mraznicka|zamrazarka|morozilnik|frizer|dondurucu|congelatore|congelador|congelateur"],["usisivac|usisivaci","vacuum|vacuum cleaner|hoover|staubsauger|saugroboter|porszivo|aspirator|vysavac|odkurzacz|pylesos|pilosos|prahosmukacka|pravosmukalka|usisavac|fshese|elektrikli supurge|supurge|aspirapolvere|aspiradora|aspirateur"],["laptop|notebook","notebook computer|laptopok|notebookok|noutbuk|prijenosno racunalo|prijenosnik|dizustu|portatile|portatil|ordinateur portable"],["monitor","monitors|bildschirm|moniteur|ecran"],["mobilni|telefon|smartphone","phone|mobile phone|cell phone|handy|okostelefon|mobiltelefon|telefon mobil|smartfon|mobilen|mobitel|cep telefonu|telefono|telefono movil|telephone"],["slusalice|bubice","headphones|earphones|earbuds|kopfhorer|fulhallgato|casti|sluchatka|sluchawki|słuchawki|nausniki|navusniki|slusalki|kufje|kulaklik|kulaklık|cuffie|auriculares|ecouteurs|casque"],["zvucnik","speaker|speakers|lautsprecher|hangszoro|boxa|boxe|reproduktor|glosnik|głosnik|kolonka|kolonki|govoritel|hoparlor|altoparlante|altavoz|enceinte"],["aparat za kafu|espresso|kafemat","coffee machine|coffee maker|kaffeemaschine|kaffeevollautomat|kavefozo|espressor|kavovar|ekspres do kawy|kofemasina|kavovarka|kafemasina|aparat za kavu|kahve makinesi|macchina caffe|macchina da caffe|cafetera|machine a cafe"],["toster","toaster|kenyerpirito|prajitor|topinkovac|tost makinesi|tostapane|tostadora|grille-pain|grille pain"],["bojler","water heater|boiler|warmwasserspeicher|vizmelegito|boiler electric|ohrivac vody|ohrivac|podgrzewacz|vodonagrevatel|termosifon|scaldabagno|termo electrico|chauffe-eau|chauffe eau"],["klima|klima uredjaj","air conditioner|air conditioning|klimaanlage|klimaberendezes|legkondi|aer conditionat|klimatizace|klimatyzator|kondicioner|klimatik|klima uredaj|condizionatore|aire acondicionado|climatiseur"],["rerna|ugradna rerna","oven|backofen|suto|cuptor|trouba|piekarnik|duhovka|duhovoj skaf|furna|pecnica|furre|firin|fırın|forno|horno"],["sporet","cooker|stove|herd|tuzhely|aragaz|sporak|kuchenka|plita|pecka|stednjak|ocak|cucina|cocina|cuisiniere"],["mikrotalasna","microwave|mikrowelle|mikrohullamu|cuptor cu microunde|mikrovlnna|mikrofalowka|mikrovolnovka|mikrovolnovaja|mikrohvilovka|mikrovalnova|mikrovalna|mikrodalga|microonde|microondas|micro-ondes|micro ondes"],["pegla|parna stanica","iron|steam iron|bugeleisen|vasalo|fier de calcat|zehlicka|zelazko|utjug|praska|jutija|glacalo|hekur|utu|ferro da stiro|plancha|fer a repasser"],["fen|fen za kosu","hair dryer|hairdryer|haartrockner|fohn|hajszarito|uscator de par|vysousec|suszarka|sesoar|susilo za kosu|sac kurutma|asciugacapelli|secador|seche-cheveux"],["stampac|printer","drucker|nyomtato|imprimanta|tiskarna|drukarka|pisac|yazici|yazıcı|stampante|impresora|imprimante"],["ruter|router","marsrutizator|usmjernik|routeur"],["tablet|ipad","tableta|tablette|planset|tablet pc"],["pametni sat|smartwatch|smart watch","smartwatches|okosora|ceas inteligent|chytre hodinky|zegarek|umnye casy|rozumnij godinnik|smart casovnik|pameten casovnik|akilli saat|akıllı saat|orologio|reloj inteligente|montre connectee"],["tastatura","keyboard|tastatur|billentyuzet|klavesnice|klawiatura|klaviatura|tipkovnica|klavye|tastiera|teclado|clavier"],["mis|misevi","mouse|maus|eger|soarece|mys|mysz|miska|souris|raton"],["blender|mikser","mixer|stabmixer|turmixgep|mixer vertical|smoothie|frullatore|batidora|mixeur"],["friteza|air fryer","airfryer|heissluftfritteuse|forrolevegos|friteuza|fritovaci|frytkownica|aerogril|fritjurnik|fritoza|fritoz|friggitrice|freidora|friteuse"],["grejalica|radijator","heater|radiator|heizlufter|heizkorper|hosugarzo|calorifer|primotop|grzejnik|obogrevatel|obigrivac|pecka|grijalica|isitici|ısıtıcı|stufa|calefactor|radiateur|chauffage"],["ventilator","fan|wentylator|ventiljator|vantilator|ventilatore|ventilador|ventilateur"],["konzola|playstation","console|game console|spielkonsole|jatekkonzol|consola|konsole|konsola|pristavka|oyun konsolu"],["kamera|fotoaparat","camera|fenykepezogep|aparat foto|fotoapparat|fotograf makinesi|fotocamera|camara|appareil photo"],["projektor","projector|beamer|proiector|rzutnik|proektor|projeksiyon|proiettore|proyector|projecteur"]];
+for(const [sr,fx] of SYNX){ const alts=sr.split('|'); for(const k of fx.split('|')) SYN[k]=[...new Set([...(SYN[k]||[]),...alts,k])]; }
 let VOC=null;
 function vocab(){ if(VOC) return VOC; VOC=new Map(); for(const x of X) for(const w of x.low.split(/[^a-z0-9]+/)) if(w.length>=4&&w.length<=24) VOC.set(w,(VOC.get(w)||0)+1); return VOC; }
 function near(a,b,max){ if(Math.abs(a.length-b.length)>max) return false; let pp=null, p=Array.from({length:b.length+1},(_,j)=>j);
@@ -805,10 +815,51 @@ function specPanel(){ const el=document.getElementById('specp'); if(!el) return;
 function sortOptions(){ const s=document.getElementById('so'); if(!s) return;
   s.innerHTML=Object.keys(SDEF).filter(k=>k!=='ppu'||S.ppu).map(k=>`<option value="${k}" ${S.sort===k?'selected':''}>${k==='ppu'?t('ppuSort')(t('PU')[S.ppu]||SPK[S.ppu].u):t('sorts')[k]}</option>`).join(''); }
 const ppuTxt=x=>{ if(cur!=='search'||!S.ppu) return ''; const v=specs(x)[S.ppu]; return v?`<div class="meta num">${nf(Math.round(x.r[3]/v))} ${t('x.cur')}/${t('PU')[S.ppu]||SPK[S.ppu].u}</div>`:''; };
+// ---- suggestions while typing: product types, brands and articles (arrow keys + Enter, Esc closes)
+const AC=(()=>{ let box=null, inp=null, items=[], sel=-1, tm=null, BR=null, TP=null;
+  const idx=()=>{ if(BR) return; BR=new Map(); TP=new Map();
+    for(const x of X){ if(x.brand&&x.brand.length>1) BR.set(x.brand,(BR.get(x.brand)||0)+1); if(x.tip&&x.tip!=='ost/ost') TP.set(x.tip,(TP.get(x.tip)||0)+1); } };
+  const close=()=>{ if(box) box.hidden=true; items=[]; sel=-1; };
+  function find(v){ idx(); const ts=qTokens(v); if(!ts.length) return []; const f=fold(lat(v)).trim(), w0=ts[0].w, out=[];
+    // product types: the label, or the Serbian words a (foreign) query stands for
+    const words=[...new Set(ts.flatMap(t=>t.alt))].filter(z=>z.length>=3);
+    const tp=[...TP].map(([k,n])=>{ const L=fold(TXL(k)); return [k,n,L.includes(f)||words.some(z=>L.includes(z))]; }).filter(z=>z[2]).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    for(const [k,n] of tp) out.push({k:'tip',v:k,l:TXL(k),n});
+    if(ts.length===1&&w0.length>=2){ const br=[...BR].filter(([b])=>fold(b).startsWith(w0)).sort((a,b)=>b[1]-a[1]).slice(0,3); for(const [b,n] of br) out.push({k:'brand',v:b,l:b,n}); }
+    const hits=[]; for(const x of X){ if(ts.every(t=>hit(x,t))){ hits.push(x); if(hits.length>=400) break; } }
+    hits.sort((a,b)=>(a.vg==='real'?0:1)-(b.vg==='real'?0:1)||a.r[2].length-b.r[2].length);
+    const seen=new Set(); for(const x of hits){ const key=fold(x.r[2]); if(seen.has(key)) continue; seen.add(key); out.push({k:'item',v:x.i,l:x.r[2],p:x.r[3],s:x.r[0]}); if(seen.size>=5) break; }
+    return out; }
+  function paint(){ if(!items.length){ close(); return; }
+    box.innerHTML=items.map((it,i)=>`<button type="button" role="option" class="${i===sel?'on':''}" data-i="${i}" aria-selected="${i===sel}"><span class="k">${esc(t('ac.'+it.k))}</span><span class="l">${esc(it.l)}</span>${it.k==='item'?`<span class="p num">${money(it.p)}</span>`:`<span class="n num">${nf(it.n)}</span>`}</button>`).join('');
+    box.hidden=false; }
+  function pick(it){ close(); if(!it) return;
+    if(it.k==='item'){ openItem(it.v); if(typeof TRK==='function') TRK('suggest',{data:{k:'item'}}); return; }
+    S[it.k]=[it.v]; S.q=''; inp.value=''; S.page=0; if(typeof TRK==='function') TRK('suggest',{data:{k:it.k,v:it.v}}); afterChange(it.k); refreshTool(); results(); setHash(); }
+  function bind(q){ inp=q; box=document.createElement('div'); box.className='acl'; box.id='acl'; box.setAttribute('role','listbox'); box.hidden=true; q.parentNode.appendChild(box);
+    q.setAttribute('role','combobox'); q.setAttribute('aria-controls','acl'); q.setAttribute('aria-autocomplete','list');
+    q.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(()=>{ const v=q.value.trim(); if(fold(lat(v)).length<2){ close(); return; } items=find(v); sel=-1; paint(); },120); });
+    q.addEventListener('keydown',e=>{ if(box.hidden) return;
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); sel=(sel+(e.key==='ArrowDown'?1:-1)+items.length+1)%(items.length+1)-(0); if(sel===items.length) sel=-1; paint(); }
+      else if(e.key==='Enter'){ if(sel>=0){ e.preventDefault(); pick(items[sel]); } else close(); }
+      else if(e.key==='Escape'){ e.stopPropagation(); close(); } });
+    box.addEventListener('pointerdown',e=>{ const b=e.target.closest('button[data-i]'); if(!b) return; e.preventDefault(); pick(items[+b.dataset.i]); });
+    q.addEventListener('blur',()=>setTimeout(close,150)); }
+  return {bind,close}; })();
+// ---- similar products under a short result list: same product type, similar price, not already shown
+function simHTML(rs){ if(!S.q||!rs.length||rs.length>=12||C.tx==null) return '';
+  const c={}; for(const x of rs) if(x.tip&&!/\/ost$/.test(x.tip)) c[x.tip]=(c[x.tip]||0)+1; const tip=Object.keys(c).sort((a,b)=>c[b]-c[a])[0]; if(!tip) return '';
+  const ps=rs.filter(x=>x.tip===tip).map(x=>x.r[3]).sort((a,b)=>a-b), med=ps[ps.length>>1], have=new Set(rs.map(x=>x.i)), br=new Set(rs.map(x=>x.brand));
+  const cand=X.filter(x=>x.tip===tip&&!have.has(x.i)&&x.r[3]>=med*0.6&&x.r[3]<=med*1.6&&(!S.store.length||S.store.includes(x.r[0])));
+  cand.sort((a,b)=>(br.has(b.brand)-br.has(a.brand))||((b.vg==='real')-(a.vg==='real'))||Math.abs(a.r[3]-med)-Math.abs(b.r[3]-med));
+  const seen=new Set(), out=[]; for(const x of cand){ const k=fold(x.r[2]); if(seen.has(k)) continue; seen.add(k); out.push(x); if(out.length>=8) break; }
+  if(!out.length) return '';
+  return `<div class="sec simb"><h3>${esc(t('simH')(TXL(tip)))}</h3><div class="cmp">${out.map(x=>`<a onclick="openItem(${x.i})"><span><span class="nm">${esc(x.r[2])}</span><div class="meta">${st(x.r[0])}</div></span><span class="pr num">${money(x.r[3])}</span></a>`).join('')}</div></div>`; }
 function results(){ if(!document.getElementById('res')) return; sortOptions(); specPanel();
   let rs=sortRows(filtered(),SC,S); if(S.approx) rs.sort((a,b)=>b._sc-a._sc); const pages=Math.max(1,Math.ceil(rs.length/S.per)); if(S.page>=pages) S.page=pages-1;
   cnt.textContent=t('found')(rs.length.toLocaleString(loc()))+(S.approx?' · '+t('approx'):S.fixed?' · '+t('fixed')(S.fixed):''); mbf.textContent=t('filters')+(nF()?` (${nF()})`:''); mbs.textContent=t('sort');
   const pg_=rs.slice(S.page*S.per,(S.page+1)*S.per);
+  const sm=document.getElementById('sim'); if(sm) sm.innerHTML=simHTML(rs);
   res.innerHTML=!rs.length?`<div class="list empty">${t('none')}</div>`:isM()?`<div class="list m">${pg_.map(row).join('')}</div>`:tableHTML(pg_,SC.filter(c=>c.k!=='ppu'),S,'srt');
   pg.innerHTML=pages>1?`<button class="btn" ${S.page?'':'disabled'} onclick="S.page--;results();scrollTo({top:0})">${t('prev')}</button><span class="num">${t('page')(S.page+1,pages)}</span><button class="btn" ${S.page<pages-1?'':'disabled'} onclick="S.page++;results();scrollTo({top:0})">${t('next')}</button>`:''; }
 function tableHTML(rows,cols,s,fn){ return `<div class="list"><table>${thead(cols,s,fn)}<tbody>${rows.map(x=>{ const r=x.r; return `<tr onclick="openItem(${x.i})">
