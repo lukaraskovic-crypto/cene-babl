@@ -70,6 +70,14 @@ FULL_ONLY = ["full_pcpractic", "full_eurotehna", "full_tehnomedia", "full_inelek
 import catalog as _cat
 for _k, _n in _cat.GEN_KEYS.items():
     STORE_KEYS[_k] = ["full_" + _k]; STORE_NAME[_k] = _n; FULL_ONLY.append("full_" + _k)
+# shops we do not crawl, shown only with the prices they list on pametno.rs (offers on the pametno pages looked up for OUR products;
+# today's lookups only, linked to the pametno page). Tehnomanija, Bazzar, DOTmarket and ANT block GitHub's servers; the others
+# are not tested yet. A shop that later gets its own crawler leaves this list.
+PAMETNO_SHOPS = {"mobilnisvet": "Mobilni Svet", "frog": "Frog", "atomcomputers": "Atom Computers", "novacomputers": "Nova Computers",
+                 "listcomputers": "List Computers", "microsystems": "Microsystems", "tehnomax": "Tehnomax", "tehnomanija": "Tehnomanija",
+                 "bazzar": "Bazzar", "dotmarket": "DOTmarket", "antshop": "Ant Shop"}
+for _k, _n in PAMETNO_SHOPS.items():
+    STORE_KEYS[_k] = ["full_" + _k]; STORE_NAME[_k] = _n; FULL_ONLY.append("full_" + _k)
 LOW_DAYS = CFG.get("low30_cache_days", 5)       # re-read a product page's 30-day low at least this often
 PM_DAYS = CFG.get("pametno_cache_days", 8)      # pametno.rs results are reused for this many days
 PM_RECHECK = CFG.get("pametno_recheck_days", 7)  # …and looked up again after this many days, or sooner when our price moved >3%
@@ -662,6 +670,12 @@ def main():
         old = [x for x in last_known_items(st_) if x["u"] not in have]
         raw["full_" + k_] = ext + cur + old
         log(f"{st_}: shop blocks automated visits – {len(ext)} prices from the external source + {len(cur)} from pametno.rs today + {len(old)} last-known prices (shown with their date)")
+    pmc_ = dict(sload("pametno_cache.json", {}) or {}); pmc_.update(pm_fresh if a.combine else {})
+    for k_, st_ in PAMETNO_SHOPS.items():   # shops we don't crawl: the prices they list on pametno.rs today
+        if raw.get("full_" + k_): continue
+        raw["full_" + k_] = pametno_store_items(st_, pmc_)
+    n_pm = {st_: len(raw["full_" + k_]) for k_, st_ in PAMETNO_SHOPS.items()}
+    log("pametno.rs-only shops: " + ", ".join(f"{st_} {n}" for st_, n in n_pm.items()))
     items, all_items, drops, counts, all_full = assemble(raw)
     try:    # product photos (shown on the website only when a visitor turns photos on): url -> image url, kept for today's articles
         old_im = sload("images.json", {}) or {}; cur = {x.get("u") for x in all_items if x.get("u")}; im = {u: v for u, v in old_im.items() if u in cur}
@@ -764,6 +778,7 @@ def health_check(counts, light_counts, fails, refresh=False):
     out = []
     if refresh and light_counts is not None:
         for k, st in active.items():
+            if k in PAMETNO_SHOPS: continue
             if not light_counts.get("full_" + k):   # the morning catalogue is shown instead – a note, not a failed run
                 WARNINGS.append(f"{st}: the refresh crawl returned no articles (showing the morning prices)"); log("WARNING:", WARNINGS[-1])
     elif not refresh:
@@ -772,12 +787,13 @@ def health_check(counts, light_counts, fails, refresh=False):
         for k, st in active.items():
             n = counts.get(st, 0)
             if n == 0:
+                if k in PAMETNO_SHOPS: continue   # pametno.rs-only shop: none of today's lookups listed it – normal
                 if k in _cat.GEN_KEYS:   # one small shop empty for a run (menu not served, site down) – a note, not a failed run; big shops still fail
                     WARNINGS.append(f"{st}: 0 articles crawled this run (small shop – retried next run)"); log("WARNING:", WARNINGS[-1])
                 else: out.append(f"{st}: 0 articles crawled")
             elif prev.get(st) and n < prev[st] * (1 - drop):
                 msg = f"{st}: {n:,} articles, {prev[st]:,} last time (−{(1 - n / prev[st]) * 100:.0f}%)"
-                if k in _cat.GEN_KEYS:   # small shops' catalogues swing a lot between runs – a note in the report, not a failed run
+                if k in _cat.GEN_KEYS or k in PAMETNO_SHOPS:   # small shops' catalogues swing a lot between runs – a note in the report, not a failed run
                     WARNINGS.append(msg); log("WARNING:", msg)
                 else: out.append(msg)
         ssave("counts.json", {st: (counts.get(st) or prev.get(st) or 0) for st in active.values()})
@@ -935,6 +951,7 @@ def combine_parts(dirs, fails, refresh=False):
     for k in ["gigatron", "winwin", "bigbang", "ananas_all", "full_gigatron", "full_winwin", "full_bigbang", "full_ananas"] + FULL_ONLY:
         if k not in raw:
             raw[k] = []
+            if k.replace("full_", "") in PAMETNO_SHOPS: continue      # no crawl job of their own (pametno.rs prices, added after the merge)
             skipped = [x.lower().replace(" ", "") for x in CFG.get("skip_stores", [])]
             if k.replace("full_", "").replace("_all", "") not in skipped: fails.append(f"{k}: no data from its job")
     for k in ["gigatron_search", "winwin_search", "bigbang_search", "ananas_search"]: raw.setdefault(k, {})
