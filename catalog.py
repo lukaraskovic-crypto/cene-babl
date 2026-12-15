@@ -576,7 +576,8 @@ true;"""
 
 # shops found on kupiti.rs that GitHub's servers can read (Dec 2026); eklik.rs, ekupi.rs (bot protection) and ant.rs (403) are not
 # name -> (key, home). Checked from GitHub's servers on 5 Dec 2026 (2 pages per category). Not included, because their category pages
-# are built by JavaScript or give no clean name/price: Overnight, Elbraco, PinShop, Studio SM, Neodata, Mi Srbija (Kliklak and Stamteh: see MP_SHOPS).
+# are built by JavaScript or give no clean name/price: PinShop, Mi Srbija; Overnight and Neodata (robots.txt forbids the category pages).
+# Elbraco: see MP_SHOPS; Studio SM: see RENDER.
 GEN_LIST = {
     "Shopi": ("shopi", "https://shopi.rs"), "Next Computers": ("nextcomputers", "https://nextcomputers.rs"),
     "VD Soft": ("vdsoft", "https://vdsoft.rs"), "ISCom": ("iscom", "https://www.iscom.rs"), "Soping": ("soping", "https://soping.rs"),
@@ -599,6 +600,8 @@ GEN_LIST = {
     "Kliklak": ("kliklak", "https://www.kliklak.rs"), "Stamteh": ("stamteh", "https://www.stamteh.rs"), "eHome": ("ehome", "https://www.ehome.rs"),
     # shop scout find, tested from GitHub's servers on 15 Dec 2026 (test_crawl run #9: 227 products in 31 categories, 2 pages each)
     "Games.rs": ("gamesrs", "https://www.games.rs"),
+    # category pages built by JavaScript (jsprobe run #10); Elbraco runs on the cdnmp platform like Kliklak (test run #11: 167 products, 2 pages/cat)
+    "Elbraco": ("elbraco", "https://www.elbraco.rs"),
 }
 WOO_API = {"Superfon", "Shoppingspot"}
 MP_SHOPS = {"Kliklak", "Stamteh", "eHome", "Elbraco"}
@@ -692,7 +695,7 @@ def _full_render(br, store, home, log, max_pages, exclude, max_cats):
     try: rp.read()
     except Exception: rp = None
     allowed = lambda path: rp is None or rp.can_fetch("*", home.rstrip("/") + path)
-    br.page.evaluate(GEN_JS)
+    br.page.evaluate(JS_CAT); br.page.evaluate(GEN_JS)
     cats = br.js("async()=>{ try{ return await gCats(); }catch(e){ return []; } }") or []
     cats = br.js("([c,ex])=>leavesOf(c.map(p=>p.replace(/\\/$/,''))).filter(p=>notExcluded(p,ex))", [cats, list(exclude)])
     cats = [c for c in cats if allowed(c)][:max_cats]

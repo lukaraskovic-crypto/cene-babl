@@ -9,7 +9,7 @@ from bf_watch import Browser, log
 key = sys.argv[1]; light = "--light" in sys.argv
 # shops eponuda.com lists for tech that we don't crawl yet (Dec 2026); a few possible addresses each, the first that works wins
 CAND = {   # JavaScript shops, second trial (jsprobe run #10, 15 Dec 2026): Studio SM read from drawn pages, Elbraco on the cdnmp crawler
-    "Studio SM": ["https://www.studiosm.rs"], "Elbraco": ["https://www.elbraco.rs"]}
+    "Studio SM": ["https://www.studiosm.rs"]}
 # shops whose category pages are built by JavaScript: which honest way in works? (public platform API, the JSON the page itself
 # loads, or the page as the browser draws it). robots.txt is asked first for every path; a "no" is reported, never worked around.
 JS_CAND = {"Overnight": ["https://www.overnight.rs", "https://overnight.rs"], "Elbraco": ["https://www.elbraco.rs", "https://elbraco.rs"],
