@@ -39,10 +39,17 @@ holds the rules and the workflow every session follows.
   the site's "Vrsta" filter uses it. Name words decide first (first 4 words, then the whole name; accessories before devices),
   then the shop category (word stems). Wrong placement found on the site → fix the rule and add a case to `test_taxonomy_examples`.
 
+## Shop scout (shop_scout.py, weekly)
+- GitHub Actions `Shop scout`, Mondays 05:23 UTC: candidates from `shop_scout_seeds.txt` + the Tranco top list (European country
+  domains, Serbia and the region first); per shop robots.txt → home page → sitemap → one product page, our own user agent, ≤ ~6 requests.
+- Status in Supabase `shop_scout`: ready (can be added) · needs_work · blocked · robots_disallow · not_tech · not_shop · unreachable.
+  Blocked and robots "no" are only recorded, never worked around. Weekly e-mail lists the new candidates; shop_scout.csv is the artifact.
+- Adding a "ready" shop: Serbian → a crawler in bf_watch/catalog; abroad → a `map` entry in `abroad.SOURCES`.
+
 ## Committing from a Cowork session
 `gh`/git push are blocked in the cloud sandbox. Commit through the GitHub upload page in Luka's Chrome:
 verify origin/main's hash first, upload the changed files on `upload/main[/subdir]`, set the commit summary, commit, then
-re-check the raw file hashes. Run `python -m pytest -q test_abroad.py test_core.py` before every commit.
+re-check the raw file hashes. Run `python -m pytest -q test_abroad.py test_core.py test_scout.py` before every commit.
 From Claude Code on Luka's Mac, normal git works.
 
 ## Monitoring

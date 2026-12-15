@@ -1,0 +1,75 @@
+# Shops the weekly scout (shop_scout.py) always checks, besides the Tranco top list. One domain per line; a country code after a
+# space when the domain is not a country domain (.com, .net, .eu …). Add any tech shop you hear of; the scout decides what it can read.
+# Kosovo is part of Serbia: shops there are RS.
+
+# Serbia – shops the generic crawler could not read on 8 Dec 2026
+kliklak.rs
+lirsshop.rs
+stamteh.rs
+ehome.rs
+metalac.com RS
+imikom.com RS
+elektroterm.rs
+shopnet.rs
+superfon.rs
+laptop.rs
+info-graf.rs
+virtikom.com RS
+skycomit.rs
+dijaspora.shop RS
+shoppingspot.rs
+voltio.rs
+euroline.co.rs
+
+# Region and EU – earlier probes found no readable price or no model codes in the addresses (rechecked every 2 weeks while "needs work")
+ekupi.hr
+ekupi.ba
+ekupi.me
+elipso.hr
+domod.ba
+tehnomax.me
+bestbyte.hu
+expert.de
+unieuro.it
+ozone.bg
+ldlc.com FR
+rueducommerce.fr
+topachat.com FR
+cdiscount.com FR
+materiel.net FR
+
+# Refused GitHub's servers before (403, 429 or a bot check). Rechecked every 60 days by asking normally – never worked around.
+emag.ro
+emag.hu
+emag.bg
+alza.hu
+edigital.hu
+altex.ro
+cel.ro
+pcgarage.ro
+flanco.ro
+evomag.ro
+technopolis.bg
+ardes.bg
+plesio.bg
+anhoch.com MK
+ddstore.mk
+cyberport.de
+conrad.de
+euronics.de
+proshop.de
+computeruniverse.net DE
+galaxus.de
+fnac.com FR
+darty.com FR
+boulanger.com FR
+pccomponentes.com ES
+worten.pt
+elcorteingles.es
+eprice.it
+yeppon.it
+x-kom.pl
+komputronik.pl
+mediaexpert.pl
+e-tec.at
+brack.ch

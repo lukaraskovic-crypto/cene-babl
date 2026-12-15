@@ -449,7 +449,7 @@ const PH=(()=>{ const K='babl_img', I=D.img||{}; let on=false, ready=false, load
   const btn=()=>{ const b=document.getElementById('imgb'); if(!b) return; if(!I.n){ b.hidden=true; return; } b.hidden=false; b.textContent=(on?'✓ ':'')+(LBL[lang]||LBL.sr); b.setAttribute('aria-pressed',on?'true':'false'); b.classList.toggle('on',on); };
   const redraw=()=>{ try{ FN[cur](); }catch(e){} };
   const load=()=>{ if(ready||loading||!I.n) return; loading=true; let left=I.n; const P=I.pfx||[''], ch=I.ch||15000;
-    for(let k=0;k<I.n;k++){ const sc=document.createElement('script'); sc.src='img-'+k+'.js';
+    for(let k=0;k<I.n;k++){ const sc=document.createElement('script'); sc.src='img-'+k+'.js?v='+encodeURIComponent(D.updated||'');
       sc.onload=sc.onerror=()=>{ if(--left) return; (window.IMGS||[]).forEach((a,c)=>(a||[]).forEach((u,j)=>{ if(u){ const q=u.indexOf(':'); M[c*ch+j]=P[+u.slice(0,q)]+u.slice(q+1); } }));
         ready=true; loading=false; redraw(); }; document.head.appendChild(sc); } };
   const th=(i,big)=>{ if(!on||!ready) return ''; const u=M[i]; if(!u) return big?'':'<span class="tth"></span>';

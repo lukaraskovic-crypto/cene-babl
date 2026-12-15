@@ -241,7 +241,8 @@ def build(run_dir, date):
     except Exception: excl = {}
     cats = {STORE_OF[k[5:]]: v for k, v in raw.items() if k.startswith("cats_") and k[5:] in STORE_OF}
     (SITE / "cats.js").write_text("window.CATS=" + json.dumps({"found": cats, "exclude": excl}, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
-    page = PAGE.replace("<!--DATA-->", '<script src="data.js"></script>' + "".join(f'<script src="data-{k}.js"></script>' for k in range(len(parts))) + '<script src="cats.js"></script>')
+    v = now.strftime("%Y%m%d%H%M")      # a new address per build: browsers and Cloudflare keep .js files for hours, the page for minutes
+    page = PAGE.replace("<!--DATA-->", f'<script src="data.js?v={v}"></script>' + "".join(f'<script src="data-{k}.js?v={v}"></script>' for k in range(len(parts))) + f'<script src="cats.js?v={v}"></script>')
     (SITE / "index.html").write_text(page, encoding="utf-8")
     import shutil   # interface translations (loaded by the page on demand)
     (SITE / "i18n").mkdir(exist_ok=True)
