@@ -46,3 +46,34 @@ def test_product_sitemap_respects_robots():
              "https://ok.rs/": (200, "https://ok.rs/", HOME_TECH), "https://ok.rs/sitemap_index.xml": (200, "", SITEMAP_IDX),
              "https://ok.rs/product-sitemap.xml": (200, "", SITEMAP_P)}, "ok.rs")
     assert r["status"] == "robots_disallow" and not r["sample_url"]     # product pages are off-limits, so none is opened
+
+
+# what a shop sells, judged from its product addresses (the false "tech shops" of the first run were sports, book, furniture shops)
+TECH_RS = ["https://t.rs/televizori/lg-oled65c41la-televizor-4k", "https://t.rs/proizvod/samsung-galaxy-s24-256gb-crni", "https://t.rs/ves-masine/gorenje-wnei84aps",
+           "https://t.rs/laptop-racunari/lenovo-ideapad-slim-3-15irh8", "https://t.rs/proizvod/sony-wh-1000xm5-bezicne-slusalice", "https://t.rs/frizideri/beko-rcna406i40wn",
+           "https://t.rs/proizvod/philips-ep2231-aparat-za-espresso", "https://t.rs/monitori/asus-tuf-vg27aq", "https://t.rs/proizvod/maska-za-iphone-15-crna"]
+TECH_DE = ["https://t.de/de/Samsung-QE55Q60D-Fernseher/html/product/100", "https://t.de/Waschmaschine-Bosch-WGG24400/p/2", "https://t.de/Notebook-Acer-Aspire-5/p/3",
+           "https://t.de/Kuehlschrank-Liebherr-CNd-5203/p/4", "https://t.de/Grafikkarte-MSI-GeForce-RTX-4070/p/5", "https://t.de/Kopfhoerer-JBL-Tune-520BT/p/6"]
+SPORT = ["https://s.rs/patike/nike-air-max-90-bele", "https://s.rs/duksevi/adidas-essentials-hoodie", "https://s.rs/lopte/fudbalska-lopta-select",
+         "https://s.rs/jakne/the-north-face-nuptse", "https://s.rs/carape/puma-sport-3-para", "https://s.rs/rancevi/jansport-superbreak", "https://s.rs/trenerke/nike-club-fleece"]
+BOOKS = ["https://k.rs/knjiga/na-drini-cuprija-ivo-andric", "https://k.rs/knjiga/hari-poter-i-kamen-mudrosti", "https://k.rs/knjiga/zlocin-i-kazna",
+         "https://k.rs/knjiga/mali-princ", "https://k.rs/knjiga/derviš-i-smrt-mesa-selimovic", "https://k.rs/knjiga/sto-godina-samoce"]
+FURNITURE = ["https://f.rs/sofe/ugaona-garnitura-milano-siva", "https://f.rs/kreveti/bracni-krevet-160x200-hrast", "https://f.rs/stolice/trpezarijska-stolica-oslo",
+             "https://f.rs/ormari/plakar-3-vrata-beli", "https://f.rs/tepisi/tepih-gilmore-160x230", "https://f.rs/lampe/stona-lampa-nordic"]
+
+def test_tech_share():
+    for urls, tech in ((TECH_RS * 3, True), (TECH_DE * 4, True), (SPORT * 3, False), (BOOKS * 4, False), (FURNITURE * 4, False)):
+        n, share = s.tech_share(urls)
+        assert n >= 20 and (share >= s.MIN_SHARE) == tech, (urls[0], share)
+
+def test_sports_shop_is_not_tech():
+    sm = "<urlset>" + "".join(f"<url><loc>{u}-{i}</loc></url>" for i, u in enumerate(SPORT * 30)) + "</urlset>"
+    r = run({"https://s.rs/robots.txt": (200, "", "Sitemap: https://s.rs/product-sitemap.xml"),
+             "https://s.rs/": (200, "https://s.rs/", HOME_TECH), "https://s.rs/product-sitemap.xml": (200, "", sm)}, "s.rs")
+    assert r["status"] == "not_tech" and "sampled products are tech" in r["note"]
+
+def test_product_ids_only_never_ready():
+    sm = "<urlset>" + "".join(f"<url><loc>https://i.rs/p/{1000 + i}</loc></url>" for i in range(300)) + "</urlset>"
+    r = run({"https://i.rs/robots.txt": (200, "", "Sitemap: https://i.rs/product-sitemap.xml"), "https://i.rs/": (200, "https://i.rs/", HOME_TECH),
+             "https://i.rs/product-sitemap.xml": (200, "", sm), "https://i.rs/p/1000": (200, "", PRODUCT)}, "i.rs")
+    assert r["status"] == "needs_work" and r["tech_share"] is None

@@ -14,7 +14,7 @@ Status
   blocked      403/429/bot check · robots_disallow · not_tech · not_shop · unreachable
 Output: Supabase table shop_scout, the job summary, shop_scout.csv (artifact) and a weekly e-mail with the new candidates.
 """
-import csv, datetime as dt, gzip, io, json, os, re, sys, time, unicodedata, urllib.error, urllib.request, urllib.robotparser, zipfile
+import csv, datetime as dt, gzip, io, json, os, re, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request, urllib.robotparser, zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -107,12 +107,40 @@ def sitemap_products(base, rp, listed):
             continue
         good = [u for u in locs if PRODUCT_SM.search(sm.rsplit("/", 1)[-1]) or (re.search(r"/[^/]*\d[^/]*$", u) and u.count("-") >= 2)]
         urls += good
-        if len(urls) >= 200: break
-    return len(urls), urls[:50]
+        if len(urls) >= 3000: break
+    step = max(1, len(urls) // 300)                     # an even spread, not just the first (often one category's) addresses
+    return len(urls), urls[::step][:300]
+
+# what the shop sells: its product addresses, sorted with the site's own category tree (taxonomy.py), tech brands and
+# product words in other languages. A tech shop has at least MIN_SHARE of its sampled products in tech.
+TECH_GROUPS = {"tv", "pc", "tel", "game", "bt", "mka", "klima"}
+MIN_SHARE, MIN_SAMPLE = 0.40, 20
+BRANDS = re.compile(r"\b(samsung|lg|sony|philips|panasonic|bosch|siemens|gorenje|beko|whirlpool|electrolux|aeg|candy|hisense|tcl|xiaomi|redmi|apple|"
+                    r"iphone|ipad|macbook|huawei|honor|oppo|realme|motorola|nokia|lenovo|asus|acer|hp|dell|msi|gigabyte|logitech|razer|corsair|kingston|"
+                    r"sandisk|seagate|canon|nikon|epson|brother|tefal|rowenta|krups|delonghi|dyson|braun|jbl|marshall|garmin|amd|intel|nvidia|geforce|"
+                    r"radeon|tp link|tplink|ubiquiti|playstation|xbox|nintendo|vivax|tesla|fox|hyundai|midea|haier|liebherr|miele|sencor|eta)\b")
+FOREIGN = re.compile(r"laptop|notebook|fernseher|televis|telewizor|smartphone|waschmaschine|geschirrsp|kuhlschrank|staubsauger|kopfhorer|monitor|drucker|"
+                     r"tastatur|grafikkart|prozessor|mainboard|lodowk|pralk|zmywark|odkurzacz|sluchawk|lavatric|lavastovigli|frigorifer|aspirapolver|"
+                     r"lavadora|frigorific|aspirador|lave linge|refrigerateur|aspirateur|mosogep|hutoszekreny|porszivo|frigider|televizor|klimatiz")
+_TX = None
+def tech_share(urls):
+    """(products that could be read, share of them that are tech) from product addresses."""
+    global _TX
+    if _TX is None:
+        import importlib.util
+        sp = importlib.util.spec_from_file_location("taxonomy", HERE / "taxonomy.py"); _TX = importlib.util.module_from_spec(sp); sp.loader.exec_module(_TX)
+    n = t = 0
+    for u in urls:
+        p = fold(urllib.parse.unquote(re.sub(r"^https?://[^/]+", "", u)))
+        words = re.sub(r"\b\d+\b", " ", re.sub(r"[-_/.+%]+|\b(html?|php|aspx?)\b", " ", p))
+        if len(re.findall(r"[a-z]{3,}", words)) < 2: continue        # an address of numbers only says nothing
+        n += 1
+        if _TX.classify(words, "").split("/")[0] in TECH_GROUPS or BRANDS.search(words) or FOREIGN.search(words): t += 1
+    return n, (t / n if n else 0.0)
 
 def check(domain, country, source, rank=None):
     out = {"domain": domain, "country": country, "source": source, "rank": rank, "status": "unreachable", "platform": "", "tech_score": 0,
-           "products": 0, "sample_url": "", "price_found": False, "codes_found": False, "note": ""}
+           "products": 0, "tech_share": None, "sample_url": "", "price_found": False, "codes_found": False, "note": ""}
     base = "https://" + domain
     rp, sitemaps, rst = robots_for(base)
     if rst == 0:
@@ -134,6 +162,11 @@ def check(domain, country, source, rank=None):
     time.sleep(1)
     n, sample = sitemap_products(base, rp, sitemaps)
     out["products"] = n
+    tn, share = tech_share(sample)
+    if tn >= MIN_SAMPLE:
+        out["tech_share"] = round(share, 2)
+        if share < MIN_SHARE:
+            out.update(status="not_tech", note=f"{share:.0%} of {tn} sampled products are tech"); return out
     page = next((u for u in sample if rp.can_fetch(UA, u)), "")
     if n and not page:
         out.update(status="robots_disallow", note="robots.txt does not allow product pages"); return out
@@ -144,10 +177,12 @@ def check(domain, country, source, rank=None):
             out.update(status="blocked", sample_url=page, note=f"product page answered {pst}"); return out
         if pst == 200:
             out.update(sample_url=page, price_found=bool(PRICE_RX.search(phtml)), codes_found=bool(CODE_RX.search(phtml)))
-    if n >= CFG["min_products"] and out["price_found"]: out["status"] = "ready"
+    if out["tech_share"] is None:                  # what it sells could not be read from its products: never "ready"
+        out.update(status="needs_work", note="no product sitemap" if not n else "products could not be identified from their addresses")
+    elif n >= CFG["min_products"] and out["price_found"]: out["status"] = "ready"
     else:
         out["status"] = "needs_work"
-        out["note"] = "no product sitemap" if not n else ("price only after JavaScript" if page and not out["price_found"] else "few products in sitemap")
+        out["note"] = "price only after JavaScript" if page and not out["price_found"] else "few products in sitemap"
     return out
 
 # ---------------------------------------------------------------- candidates
@@ -242,11 +277,11 @@ def main():
         for k in range(0, len(rows), 500): db.upsert("shop_scout", rows[k:k + 500], ["domain"])
     cnt = {}
     for r in rows: cnt[r["status"]] = cnt.get(r["status"], 0) + 1
-    new = sorted([r for r in rows if r["status"] in ("ready", "needs_work") and not r["known"] and r["status_since"] == today.isoformat()],
+    new = sorted([r for r in rows if r["status"] in ("ready", "needs_work") and (r.get("tech_share") or 0) >= MIN_SHARE and not r["known"] and r["status_since"] == today.isoformat()],
                  key=lambda r: (r["status"] != "ready", r["country"] not in REGION.values(), r["country"], -(r["products"] or 0)))
     log("statuses: " + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())) + f"; new candidates {len(new)}")
     with open(HERE / "shop_scout.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, ["domain", "country", "status", "platform", "products", "price_found", "codes_found", "tech_score", "sample_url", "note", "source", "rank", "known"], extrasaction="ignore")
+        w = csv.DictWriter(f, ["domain", "country", "status", "tech_share", "platform", "products", "price_found", "codes_found", "tech_score", "sample_url", "note", "source", "rank", "known"], extrasaction="ignore")
         w.writeheader(); w.writerows(sorted(rows, key=lambda r: (r["status"], r["country"] or "", r["domain"])))
     md = [f"## Shop scout {today}", "", "| status | shops |", "|---|---|"] + [f"| {k} | {v} |" for k, v in sorted(cnt.items())] + ["",
           f"### New candidates ({len(new)})", "", "| shop | country | status | products in sitemap | price in HTML | EAN/MPN | platform | note |", "|---|---|---|---|---|---|---|---|"]
@@ -261,13 +296,13 @@ def send_mail(db, today, cnt, new, log):
     to = os.environ.get("REPORT_EMAIL") or senders[0]["email"]
     e = db._esc
     rows = "".join(f'<tr><td style="padding:4px 8px"><a href="https://{e(r["domain"])}">{e(r["domain"])}</a></td><td>{e(r["country"])}</td><td><b style="color:{"#16a34a" if r["status"] == "ready" else "#b45309"}">'
-                   f'{"spremno" if r["status"] == "ready" else "treba rada"}</b></td><td style="text-align:right">{r["products"]}</td><td>{"da" if r["price_found"] else "ne"}</td><td>{"da" if r["codes_found"] else "ne"}</td>'
+                   f'{"spremno" if r["status"] == "ready" else "treba rada"}</b></td><td style="text-align:right">{round((r.get("tech_share") or 0) * 100)}%</td><td style="text-align:right">{r["products"]}</td><td>{"da" if r["price_found"] else "ne"}</td><td>{"da" if r["codes_found"] else "ne"}</td>'
                    f'<td>{e(r["platform"])}</td><td style="color:#6b7280">{e(r["note"])}</td></tr>' for r in new[:150])
     summary = ", ".join(f"{k}: {v}" for k, v in sorted(cnt.items()))
     html = (f'<div style="font:14px/1.45 Arial;max-width:900px"><p style="font:700 20px Arial;margin:0">babl <span style="color:#16a34a">cene</span> · nove prodavnice tehnike</p>'
             f'<p>Ove nedelje proverene prodavnice: {e(summary)}.</p>'
             + (f'<p><b>{len(new)} novih prodavnica tehnike koje dozvoljavaju čitanje</b> („spremno“ = mapa sajta sa proizvodima i cena u HTML-u; „treba rada“ = dozvoljeno, ali bez mape proizvoda ili sa cenom tek posle JavaScript-a).</p>'
-               '<table style="border-collapse:collapse;font-size:13px"><tr style="text-align:left;color:#6b7280"><th style="padding:4px 8px">prodavnica</th><th>zemlja</th><th>stanje</th><th>proizvoda u mapi</th><th>cena u HTML</th><th>EAN/MPN</th><th>platforma</th><th>napomena</th></tr>'
+               '<table style="border-collapse:collapse;font-size:13px"><tr style="text-align:left;color:#6b7280"><th style="padding:4px 8px">prodavnica</th><th>zemlja</th><th>stanje</th><th>tehnika</th><th>proizvoda u mapi</th><th>cena u HTML</th><th>EAN/MPN</th><th>platforma</th><th>napomena</th></tr>'
                + rows + "</table>" if new else "<p>Nema novih prodavnica ove nedelje.</p>")
             + '<p style="font-size:12px;color:#9ca3af">Proverava se samo ono što prodavnica dozvoljava (robots.txt); prodavnice koje odbiju posetu se ne zaobilaze. Cela lista: tabela shop_scout u Supabase-u i shop_scout.csv u GitHub Actions.</p></div>')
     db._brevo("POST", "smtp/email", {"sender": {"name": "babl cene", "email": senders[0]["email"]}, "to": [{"email": to}],
