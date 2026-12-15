@@ -606,6 +606,9 @@ GEN_LIST = {
     "Elbraco": ("elbraco", "https://www.elbraco.rs"),
     # read from the drawn pages (RENDER; test run #13: 126 products in 20 categories, 2 pages each)
     "Studio SM": ("studiosm", "https://www.studiosm.rs"),
+    # pametno.rs shops with their own readers (test run #15, 15 Dec 2026: Frog 4,403 in 4 min, Nova 415, Atom 1,111, Mobilni Svet 2,338)
+    "Frog": ("frog", "https://frog.rs"), "Nova Computers": ("novacomputers", "https://www.nova.co.rs"),
+    "Atom Computers": ("atomcomputers", "https://www.atom.rs"), "Mobilni Svet": ("mobilnisvet", "https://www.mobilnisvet.net"),
 }
 WOO_API = {"Superfon", "Shoppingspot"}
 MP_SHOPS = {"Kliklak", "Stamteh", "eHome", "Elbraco"}
@@ -802,7 +805,9 @@ def _full_nova(br, store, home, log, max_pages, exclude):
           const d=new DOMParser().parseFromString(t,'text/html'); const m=(d.body.textContent.match(/\[(\d+) stranic/)||[])[1]; if(p===1&&m) last=+m;
           const cards=[...d.querySelectorAll('.product-thumb')]; if(!cards.length) break;
           cards.forEach(cd=>{ const a=cd.querySelector('p.naslov a[href], .caption a[href], a[href]'); if(!a) return; const img=cd.querySelector('img');
-            const n=[img&&img.getAttribute('alt'), img&&img.getAttribute('title'), a.getAttribute('title'), a.textContent].map(x=>String(x||'').trim().replace(/\s+/g,' ')).sort((x,y)=>y.length-x.length)[0];
+            let n=[img&&img.getAttribute('alt'), img&&img.getAttribute('title'), a.getAttribute('title'), a.textContent].map(x=>String(x||'').trim().replace(/\s+/g,' ')).sort((x,y)=>y.length-x.length)[0];
+            const slug=decodeURIComponent(new URL(a.getAttribute('href'),location.origin).pathname.split('/').pop()).replace(/-+/g,' ').trim();   // the listing cuts long names; the address has them whole
+            if(slug.length>(n||'').replace(/[\s.-]+$/,'').length+3) n=slug;
             const pe=cd.querySelector('p.price, .price'); if(!pe) return; const pc=pe.cloneNode(true); pc.querySelectorAll('.price-tax, .price-old').forEach(e=>e.remove());
             const nw=pe.querySelector('.price-new'); const od=pe.querySelector('.price-old'); const pr=pN((nw||pc).textContent); let o=od?pN(od.textContent):null; if(o&&pr&&o<=pr) o=null;
             const u=new URL(a.getAttribute('href'),location.origin).href.split('?')[0];

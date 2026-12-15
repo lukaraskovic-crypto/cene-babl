@@ -72,9 +72,11 @@ for _k, _n in _cat.GEN_KEYS.items():
     STORE_KEYS[_k] = ["full_" + _k]; STORE_NAME[_k] = _n; FULL_ONLY.append("full_" + _k)
 # shops we do not crawl, shown only with the prices they list on pametno.rs (offers on the pametno pages looked up for OUR products;
 # today's lookups only, linked to the pametno page). Tehnomanija, Bazzar, DOTmarket and ANT block GitHub's servers; the others
-# are not tested yet. A shop that later gets its own crawler leaves this list.
-PAMETNO_SHOPS = {"mobilnisvet": "Mobilni Svet", "frog": "Frog", "atomcomputers": "Atom Computers", "novacomputers": "Nova Computers",
-                 "listcomputers": "List Computers", "microsystems": "Microsystems", "tehnomax": "Tehnomax", "tehnomanija": "Tehnomanija",
+# could not be crawled (see below). A shop that later gets its own crawler leaves this list.
+# Frog, Nova Computers, Atom Computers and Mobilni Svet got their own readers (catalog.GEN_LIST) on 15 Dec 2026. Left here:
+# List Computers (list.rs does not answer GitHub's servers), Microsystems (racunari.net did not load), Tehnomax (robots.txt forbids
+# /api/, which its pages need), and the four that block GitHub's servers.
+PAMETNO_SHOPS = {"listcomputers": "List Computers", "microsystems": "Microsystems", "tehnomax": "Tehnomax", "tehnomanija": "Tehnomanija",
                  "bazzar": "Bazzar", "dotmarket": "DOTmarket", "antshop": "Ant Shop"}
 for _k, _n in PAMETNO_SHOPS.items():
     STORE_KEYS[_k] = ["full_" + _k]; STORE_NAME[_k] = _n; FULL_ONLY.append("full_" + _k)
