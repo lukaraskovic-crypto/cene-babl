@@ -157,23 +157,27 @@ def year_dates(hist, today):
         out.append((dt.date(y, m, dd), p))
     return out
 
-def svg(hist, S):
+def svg(hist, S, low=None, good=None):
+    """The babl signature: the price as a step line, a dashed line at the lowest price of the 30 days before the sale (low),
+    and a dot on today's price – green when it is below that line (good=True), red when it is not."""
     if len(hist) < 2: return ""
-    ps = [p for _, p in hist]; mn, mx = min(ps) * 0.97, max(ps) * 1.03; W, H, L, B = 640, 180, 64, 22
+    ps = [p for _, p in hist] + ([low] if low else []); mn, mx = min(ps) * 0.97, max(ps) * 1.03; W, H, L, B = 640, 180, 64, 22
     x = lambda i: L + i / (len(hist) - 1) * (W - L - 8); y = lambda p: H - B - (p - mn) / ((mx - mn) or 1) * (H - B - 8)
     d = f"M{x(0):.1f},{y(hist[0][1]):.1f}" + "".join(f" H{x(i):.1f} V{y(hist[i][1]):.1f}" for i in range(1, len(hist)))
     grid = "".join(f'<text x="0" y="{y(v) + 4:.1f}">{nf(v)}</text><line x1="{L}" x2="{W}" y1="{y(v):.1f}" y2="{y(v):.1f}"/>' for v in (mn, (mn + mx) / 2, mx))
     a, b = dshort(S, hist[0][0]), dshort(S, hist[-1][0])
-    return (f'<svg class="ch" viewBox="0 0 {W} {H}" role="img" aria-label="{e(F(S["chart_aria"], a=a, b=b))}" direction="ltr">{grid}'
-            f'<path d="{d}"/><text x="{L}" y="{H - 4}">{e(a)}</text><text x="{W - 8}" y="{H - 4}" text-anchor="end">{e(b)}</text></svg>')
+    lo = (f'<line class="lo" x1="{L}" x2="{W - 8}" y1="{y(low):.1f}" y2="{y(low):.1f}"/>') if low else ""
+    dot = f'<circle class="now {"g" if good else "b" if good is not None else ""}" cx="{x(len(hist) - 1):.1f}" cy="{y(hist[-1][1]):.1f}" r="5.5"/>'
+    return (f'<svg class="ch" viewBox="0 0 {W} {H}" role="img" aria-label="{e(F(S["chart_aria"], a=a, b=b))}" direction="ltr">{grid}{lo}'
+            f'<path d="{d}"/>{dot}<text x="{L}" y="{H - 4}">{e(a)}</text><text x="{W - 8}" y="{H - 4}" text-anchor="end">{e(b)}</text></svg>')
 
 CSS = """:root{--bg:#F6F7F3;--s:#fff;--t:#13201A;--m:#5B6B62;--p:#1F6B45;--b:#DCE3DD;--good:#1F6B45;--goodbg:#E3F3EA;--bad:#B3261E;--badbg:#FBEAE8;--warn:#8A5A00;--warnbg:#FBF1DC}
 @media (prefers-color-scheme:dark){:root{--bg:#0E1512;--s:#17211C;--t:#E8F0EA;--m:#9AACA1;--p:#5CC48A;--b:#28362E;--good:#5CC48A;--goodbg:#173326;--bad:#F2B8B5;--badbg:#3A1D1B;--warn:#E8C27A;--warnbg:#33290F}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:var(--p)}.w{max-width:880px;margin:0 auto;padding:0 16px}header{background:var(--s);border-bottom:1px solid var(--b)}
-header .w{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;min-height:56px;padding-top:8px;padding-bottom:8px}.wm{font-weight:800;font-size:20px;color:var(--t);text-decoration:none;white-space:nowrap}.wm b{color:var(--p)}
+header .w{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;min-height:56px;padding-top:8px;padding-bottom:8px}.wm{font-weight:800;font-size:21px;letter-spacing:-.03em;color:var(--t);text-decoration:none;white-space:nowrap;display:flex;align-items:baseline;gap:6px}.wm b{color:var(--p)}.wm span{font-weight:500;color:var(--m)}.wm .mk{font:800 15px/26px Manrope,sans-serif;font-style:normal;width:26px;height:26px;border-radius:7px;background:var(--p);color:#CDEBD9;text-align:center;align-self:center;margin-right:2px}
 header nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}header nav a{white-space:nowrap}main{padding:22px 0 40px}.bc{font-size:13px;color:var(--m)}.bc a{color:var(--m)}
-h1{font-size:26px;line-height:1.25;margin:8px 0 12px}h2{font-size:18px;margin:28px 0 10px}.pr{font-size:34px;font-weight:800;color:var(--p)}.was{color:var(--m);text-decoration:line-through;margin-left:10px}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:8px 0 12px}h2{font-size:18px;margin:28px 0 10px}.pr{font-size:40px;font-weight:800;letter-spacing:-.02em;color:var(--t)}.pr,.p,td,dd,.was{font-variant-numeric:tabular-nums}.hero{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}.hero .pimg{width:100%;height:auto}.hero:not(:has(.pic img:not([hidden]))){grid-template-columns:1fr}@media(max-width:700px){.hero{grid-template-columns:1fr}.hero>.pic{order:2}}.ch .lo{stroke:var(--m);stroke-dasharray:5 5;stroke-width:1.5}.ch .now{fill:var(--m)}.ch .now.g{fill:var(--good)}.ch .now.b{fill:var(--bad)}.was{color:var(--m);text-decoration:line-through;margin-left:10px}
 .tag{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:3px 10px;margin:6px 6px 0 0}.good{color:var(--good);background:var(--goodbg)}.bad{color:var(--bad);background:var(--badbg)}.warn{color:var(--warn);background:var(--warnbg)}
 .box{background:var(--s);border:1px solid var(--b);border-radius:12px;padding:14px 16px;margin:14px 0}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0}dt{font-size:13px;color:var(--m)}dd{margin:0;font-weight:700}
 .btn{display:inline-block;padding:9px 16px;border-radius:99px;border:1px solid var(--b);background:var(--s);text-decoration:none;font-weight:700;margin:6px 8px 0 0}.btn.pri{background:var(--p);color:var(--s);border-color:var(--p)}
@@ -216,6 +220,8 @@ document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="http"]
   if(h&&!/babl\.cc$/.test(h)) send([{sid,ev:'out',store:h.replace(/^www\./,''),item:(document.querySelector('h1')||{}).textContent?.slice(0,150),lang:'sr',mobile:m,data:{from:kind}}]); },true); })();"""
 
 
+BF_SEASON = dt.date.today().month == 11   # "Crni petak" in the menu only in November
+
 VCLS = {"real": "good", "raised": "bad", "fake": "bad", "nochange": "warn"}
 
 def fit_title(fmt, name, limit=70):
@@ -256,8 +262,8 @@ def page(l, S, title, desc, path, body, crumbs=(), ld=None, og_type="website", a
     return f"""<!doctype html><html lang="{HREFLANG.get(l, l)}" dir="{'rtl' if l in RTL else 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}">{hl}{'' if l in INDEX_LANGS else '<meta name="robots" content="noindex,follow">'}
 <meta property="og:type" content="{og_type}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}"><meta property="og:site_name" content="babl cene"><meta property="og:locale" content="{OGLOC.get(l, 'sr_RS')}">{f'<meta property="og:image" content="{e(image)}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">' if image else '<meta name="twitter:card" content="summary">'}<meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(desc)}">
-<meta name="theme-color" content="#1F6B45"><link rel="alternate" type="application/rss+xml" title="babl cene" href="/rss.xml"><link rel="stylesheet" href="/seo.css">{ldh}<script defer src="/t.js"></script><script defer src="/img.js"></script><script defer src="https://www.rampify.dev/tracker.js" data-site-id="a0cb7aa7-e5cc-4c3c-9c50-e163821917ab"></script></head><body>
-<header><div class="w"><a class="wm" href="{home(l)}" dir="ltr">babl <b>cene</b></a><nav><a href="/{p}top10.html">{e(S["nav_top10"])}</a><a href="/{p}popusti.html">{e(S["nav_real"])}</a><a href="/{p}crni-petak.html">{e(S["nav_bf"])}</a><button id="imgsw" type="button" hidden aria-pressed="false">{e(IMGBTN.get(l, IMGBTN["en"]))}</button></nav></div></header>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"><meta name="theme-color" content="#1F6B45"><link rel="alternate" type="application/rss+xml" title="babl cene" href="/rss.xml"><link rel="stylesheet" href="/seo.css">{ldh}<script defer src="/t.js"></script><script defer src="/img.js"></script><script defer src="https://www.rampify.dev/tracker.js" data-site-id="a0cb7aa7-e5cc-4c3c-9c50-e163821917ab"></script></head><body>
+<header><div class="w"><a class="wm" href="{home(l)}" dir="ltr"><i class="mk">b</i><b>babl</b><span>cene</span></a><nav><a href="/{p}top10.html">{e(S["nav_top10"])}</a><a href="/{p}popusti.html">{e(S["nav_real"])}</a>{('<a href="/' + p + 'crni-petak.html">' + e(S["nav_bf"]) + "</a>") if BF_SEASON else ""}<button id="imgsw" type="button" hidden aria-pressed="false">{e(IMGBTN.get(l, IMGBTN["en"]))}</button></nav></div></header>
 <main class="w">{bc}{body}</main><footer class="w">{e(S["note"])}{(" " + e(S["auto"])) if S.get("auto") else ""} <a href="{home(l)}">{e(S["foot_search"])}</a> · <a href="/sitemap.xml">{e(S["foot_sitemap"])}</a>{_GL if l == "sr" else ""}{(' · <a href="/' + p + 'podaci.html">' + e(S["foot_press"]) + "</a>") if l in ("sr", "en") else ""}{(' · <a href="/' + p + 'kako-radimo.html">' + e(HOW[l]["foot"]) + "</a>") if l in HOW else ""}{sw}</footer></body></html>"""
 
 def li(a, l, S, own=None):
@@ -308,14 +314,14 @@ def diverse(items, n, per_store=3, per_cat=2):
 # ------------------------------------------------------------------ "Kako radimo": how the site works + share of confirmed discounts per store
 HOW = {
  "sr": dict(title="Kako radimo – izvori cena, pravila i provereni popusti po prodavnicama", crumb="Kako radimo",
-   desc="Odakle babl cene uzima cene, kako proverava popuste, kako poredi cene u inostranstvu i koliki je udeo potvrđenih popusta u svakoj prodavnici.",
+   desc="Odakle babl cene uzima cene, kako proverava popuste, kako poredi cene u inostranstvu i koliki je udeo pravih sniženja u svakoj prodavnici.",
    h1="Kako radimo",
    intro="babl cene je nezavisan pregled cena elektronike i bele tehnike u Srbiji. Ovde je sve što radimo, bez sitnih slova.",
    sec=[("Odakle su cene", ["Cene preuzimamo sa javnih stranica {n} prodavnica u Srbiji, svakog jutra u 4:00 i još tri puta dnevno (10:40, 14:40 i 18:40).",
                             "Uzimamo samo ono što prodavnica javno objavljuje. Sajt koji nas blokira ili ne dozvoljava preuzimanje (robots.txt, provera da niste robot) ne zaobilazimo – takvu prodavnicu izostavljamo.",
                             "Svaku promenu cene čuvamo, pa za svaki artikal vidite istoriju cene."]),
         ("Kako proveravamo popust", ["Kad prodavnica oglasi popust, mora da navede najnižu cenu iz prethodnih 30 dana. Tu cenu poredimo sa današnjom.",
-                            "Bar 5 % niže = potvrđen popust. Isto = nije ispod 30-dnevnog minimuma. Više = cena iznad 30-dnevnog minimuma.",
+                            "Bar 5 % niže = pravo sniženje. Isto = nije ispod 30-dnevnog minimuma. Više = cena iznad 30-dnevnog minimuma.",
                             "Kada prodavnica tu cenu ne objavi ili je očigledno pogrešna, koristimo našu istoriju cena pre sniženja. Ako je istorija kraća od 7 dana, artikal ne ocenjujemo."]),
         ("Isti proizvod u drugim prodavnicama i u inostranstvu", ["Isti model prepoznajemo po marki i šifri modela. Gde šifre nema, poredimo naziv (marka, sve reči naziva i vrsta proizvoda, i na stranim jezicima) – takvi rezultati su posebno označeni.",
                             "Cene u inostranstvu ({a} prodavnica u susednim zemljama i EU) preračunavamo u dinare i dodajemo procenu troškova uvoza: dostava, 10 % carine na iznos preko 50 €, 20 % PDV i 3 € poštanskih troškova.",
@@ -323,10 +329,10 @@ HOW = {
         ("Šta ne radimo", ["Nijedna prodavnica ne plaća za mesto u rezultatima, za ocenu ili za redosled.",
                             "Ne prodajemo ništa i ne primamo porudžbine – kupujete direktno u prodavnici.",
                             "Ocene samo porede objavljene cene. Nisu tvrdnja o namerama prodavnice niti pravna ocena. Podaci mogu kasniti ili imati greške – proverite cenu u prodavnici pre kupovine."])],
-   idx_h="Udeo potvrđenih popusta po prodavnicama", idx_p="Među današnjim oglašenim popustima koje možemo da proverimo: koliki deo je stvarno ispod najniže cene iz prethodnih 30 dana. Prikazane su prodavnice sa bar {m} proverenih popusta. Stanje: {d}.",
-   cols=("Prodavnica", "Provereno", "Potvrđeno", "Nije ispod minimuma", "Iznad minimuma"),
+   idx_h="Udeo pravih sniženja po prodavnicama", idx_p="Među današnjim oglašenim popustima koje možemo da proverimo: koliki deo je stvarno ispod najniže cene iz prethodnih 30 dana. Prikazane su prodavnice sa bar {m} proverenih popusta. Stanje: {d}.",
+   cols=("Prodavnica", "Provereno", "Pravo sniženje", "Nije ispod minimuma", "Iznad minimuma"),
    ext_h="Dodatak za Chrome", ext_p="Dok gledaš proizvod u nekoj od prodavnica koje pratimo, dodatak u uglu ekrana pokaže da li je popust stvaran. Adresu stranice ne šalje nikome – proverava je u tvom pregledaču.", ext_a="Dodaj u Chrome", ext_priv="Privatnost dodatka",
-   store_line="Od {n} oglašenih popusta koje smo danas proverili: {r} potvrđeno, {f} nije ispod 30-dnevnog minimuma, {x} iznad njega.", more="Kako proveravamo", foot="Kako radimo"),
+   store_line="Od {n} oglašenih popusta koje smo danas proverili: {r} pravih sniženja, {f} nije ispod 30-dnevnog minimuma, {x} iznad njega.", more="Kako proveravamo", foot="Kako radimo"),
  "en": dict(title="How we work – price sources, rules and confirmed discounts by store", crumb="How we work",
    desc="Where babl cene gets its prices, how discounts are checked, how prices abroad are compared and the share of confirmed discounts at each store.",
    h1="How we work",
@@ -536,20 +542,23 @@ def build(site, log=print):
             tbl = "".join(f"<tr><td>{e(dfmt(S, d))}</td><td>{nf(x)} {e(cur)}</td></tr>" for d, x in reversed(hist[-12:]))
             catl = f"/{p}k/{ck}.html" if ck in CAT[l] else (f"/k/{ck}.html" if ck in cats else "")
             SUM = ((cyr(x) if l == "cir" else x) if guides and l in INDEX_LANGS and (x := guides.summary(a, hist, today, l == "en")) else "")
-            body = (f"<h1>{e(a['name'])}</h1>{ph(a.get('img'), 'pimg', a['name'], a.get('img_alts') or ())}<div>{e(a['store'])}{(' · ' + e(a['cat'])) if a['cat'] else ''}</div>"
+            hc = hist + ([(today, a["price"])] if not hist or hist[-1][1] != a["price"] else [])
+            body = (f"<h1>{e(a['name'])}</h1><div class=\"hero\"><div><div>{e(a['store'])}{(' · ' + e(a['cat'])) if a['cat'] else ''}</div>"
                     f'<div style="margin:12px 0"><span class="pr">{nf(a["price"])} {e(cur)}</span>'
                     + (f'<span class="was">{nf(a["old"])} {e(cur)}</span> <b style="color:var(--bad)">−{round(a["claimed"] * 100)}%</b>' if a["claimed"] else "") + f"<br>{tag}</div>"
-                    + (f'<p class="sum">{e(SUM)}</p>' if SUM else "")
                     + (f'<div class="box"><b>{e(S["art_why"])}</b><br>{e(w)}</div>' if w else "")
+                    + f'<p><a class="btn pri" href="{app(l, a["id"])}">{e(S["art_track"])}</a>' + (f'<a class="btn" href="{e(a["url"])}" rel="nofollow noopener" target="_blank">{e(S["art_shop"])}</a>' if a["url"] else "") + "</p></div>"
+                    + f'<div class="pic">{ph(a.get("img"), "pimg", a["name"], a.get("img_alts") or ())}</div></div>'
+                    + (f"{svg(hc, S, a['low30'] or None, (a['price'] < a['low30']) if a['low30'] else None)}" if len(hc) > 1 else "")
+                    + (f'<p class="sum">{e(SUM)}</p>' if SUM else "")
                     + '<div class="box"><dl>' + "".join(f"<div><dt>{e(k)}</dt><dd>{v}</dd></div>" for k, v in fig) + "</dl></div>"
-                    + f'<p><a class="btn pri" href="{app(l, a["id"])}">{e(S["art_track"])}</a>' + (f'<a class="btn" href="{e(a["url"])}" rel="nofollow noopener" target="_blank">{e(S["art_shop"])}</a>' if a["url"] else "") + "</p>"
                     + (f"<h2>{e(OFF_H.get(l, OFF_H['en']))}</h2><table class='offers'>" + "".join(
                         f"<tr><td>{e(b['store'])}</td><td><b>{nf(b['price'])} {e(cur)}</b>" + (f" <s>{nf(b['old'])}</s>" if b['old'] > b['price'] else "")
                         + (f' <span class="tag {VCLS[b["g"]]}">{e(S["verdict"][b["g"]])}</span>' if b["g"] in VCLS else "") + "</td><td>"
                         + (f'<a href="{e(b["url"])}" rel="nofollow noopener" target="_blank">{e(S["art_shop"])}</a>' if b["url"] else "") + "</td></tr>"
                         for b in a["offers"]) + "</table>" if len(a["offers"]) > 1 else "")
                     + ABR(a, l)
-                    + (f"<h2>{e(S['art_hist'])}</h2>{svg(hist, S)}<table>{tbl}</table>" if len(hist) > 1 else "")
+                    + (f"<h2>{e(S['art_hist'])}</h2><table>{tbl}</table>" if len(hist) > 1 else "")
                     + (f"<h2>{e(S['art_spec'])}</h2><table>{spec}</table>" if spec else "")
                     + (f'<h2>{e(F(S["art_similar"], cat=a["cat"]))}</h2><ul class="l">' + "".join(L_(b) for b in same) + "</ul>"
                        + (f'<p><a href="{catl}">{e(F(S["art_allcat"], cat=a["cat"]))}</a></p>' if catl else "") if same else "")
@@ -633,7 +642,7 @@ def build(site, log=print):
         f"<description>{e(why(a, S))}</description><pubDate>{dt.datetime.now(dt.timezone.utc).strftime('%a, %d %b %Y %H:%M:%S +0000')}</pubDate></item>" for a in top_deals(arts, today, 20))
     (site / "rss.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>{e(S["rss_title"])}</title>'
                                   f'<link>{BASE}/</link><description>{e(S["rss_desc"])}</description><language>sr</language>{items_xml}</channel></rss>', encoding="utf-8")
-    (site / "top10.json").write_text(json.dumps([{k: a[k] for k in ("store", "name", "price", "low30", "url", "id")} | {"path": a.get("path", "")} for a in top], ensure_ascii=False), encoding="utf-8")
+    (site / "top10.json").write_text(json.dumps([{k: a[k] for k in ("store", "name", "price", "low30", "url", "id")} | {"path": a.get("path", ""), "img": a.get("img") or ""} for a in top], ensure_ascii=False), encoding="utf-8")
     try:       # material for the daily social videos (social/daily/make_daily.py): deal of the day + "fake discount of the day"
         def inflated(x):
             """The shop's claimed discount vs. the real one by our own record: claimed = 1 - price/old, real = 1 - price/(our highest price in the last 30 days)."""
@@ -650,7 +659,7 @@ def build(site, log=print):
             fakes.append(x | {"story": s})
         fakes.sort(key=lambda x: (-(x["claimed"] - x["story"]["real"]), -x["price"]))
         fakes = diverse(fakes, 30, per_store=4, per_cat=1)      # different shops and kinds of products to choose from (make_daily.py rotates)
-        _pk = lambda x: {k: x[k] for k in ("store", "name", "price", "old", "low30", "cat", "id", "claimed")} | {"path": x.get("path", ""), "hist": x["hist"][-40:], "story": x.get("story")}
+        _pk = lambda x: {k: x[k] for k in ("store", "name", "price", "old", "low30", "cat", "id", "claimed")} | {"path": x.get("path", ""), "hist": x["hist"][-40:], "story": x.get("story"), "img": x.get("img") or ""}
         n_real = sum(1 for x in arts if x["g"] == "real"); n_bad = sum(1 for x in arts if x["g"] in ("raised", "fake", "nochange"))
         (site / "share").mkdir(exist_ok=True)
         (site / "share" / "daily.json").write_text(json.dumps({"date": today.isoformat(), "n_articles": len(arts), "n_real": n_real, "n_not_real": n_bad,

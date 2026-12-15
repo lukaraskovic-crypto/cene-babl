@@ -21,6 +21,8 @@ read (network error, not a 404), nothing is posted and today's date is written, 
 (at worst one day is skipped). The dated story copy is only kept for the current day (the site is rebuilt every run).
 """
 import datetime as dt, html, json, os, re, shutil, sys, urllib.error, urllib.request, uuid
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
+import brand
 from pathlib import Path
 
 SITE_URL = (os.environ.get("SITE_URL") or "https://cene.babl.cc").rstrip("/")
@@ -55,41 +57,42 @@ def data_date(site):
 
 CSS = """
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:%(W)dpx;height:%(H)dpx;background:#F6F7F3;color:#13201A;font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-.bar{position:absolute;left:0;top:0;width:100%%;height:14px;background:#1F6B45}
+html,body{width:%(W)dpx;height:%(H)dpx;background:#F6F7F3;color:#13201A;font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 .safe{position:absolute;left:72px;right:72px;top:%(T)dpx;bottom:%(B)dpx;display:flex;flex-direction:column}
-.wm{font-weight:800;font-size:%(wm)dpx;letter-spacing:-.02em;line-height:1}.wm b{color:#1F6B45}
-h1{font-weight:800;font-size:%(h1)dpx;line-height:1.15;letter-spacing:-.02em;margin:%(h1m)dpx 0 %(gap)dpx}
-h1 span{color:#1F6B45;white-space:nowrap}
+h1{font-weight:800;font-size:%(h1)dpx;line-height:1.1;letter-spacing:-.025em;margin:%(h1m)dpx 0 %(gap)dpx}
 .list{display:flex;flex-direction:column;gap:%(gap)dpx;flex:1;min-height:0}
-.it{background:#fff;border-radius:28px;padding:%(pad)dpx 30px;display:flex;align-items:center;gap:26px;flex:1;min-height:0}
+.it{background:#fff;border-radius:24px;padding:%(pad)dpx 26px;display:flex;align-items:center;gap:24px;flex:1;min-height:0}
+.ph{flex:none;width:%(phw)dpx;height:%(phw)dpx;border-radius:16px;background:#fff center/contain no-repeat}
 .n{flex:none;width:%(nw)dpx;height:%(nw)dpx;border-radius:50%%;background:#E3F3EA;color:#1F6B45;font-weight:800;font-size:%(nf)dpx;display:flex;align-items:center;justify-content:center}
 .mid{flex:1;min-width:0}
 .nm{font-weight:700;font-size:%(nm)dpx;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.st{color:#5B6B62;font-weight:700;font-size:%(st)dpx;line-height:1.1;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
-.pr{margin-top:6px;font-size:%(st)dpx;line-height:1.2;color:#5B6B62;font-weight:600;white-space:nowrap}
-.pr b{color:#13201A;font-weight:800;font-size:%(pr)dpx;margin-right:14px}
+.st{color:#5B6B62;font-weight:600;font-size:%(st)dpx;line-height:1.1;margin-bottom:6px}
+.pr{margin-top:8px;font-size:%(st)dpx;line-height:1.2;color:#5B6B62;font-weight:600;white-space:nowrap}
+.pr b{color:#13201A;font-weight:800;font-size:%(pr)dpx;margin-right:14px;letter-spacing:-.02em}
 .pr s{text-decoration-thickness:3px}
-.pc{flex:none;background:#1F6B45;color:#fff;font-weight:800;font-size:%(pc)dpx;border-radius:999px;padding:12px 22px;white-space:nowrap}
-.ft{margin-top:%(gap)dpx;font-size:%(ft)dpx;color:#5B6B62;font-weight:600;line-height:1.35}
+.stamp{flex:none;background:#CDEBD9;color:#1F6B45;border-radius:18px;padding:12px 18px;text-align:center;white-space:nowrap}
+.stamp b{display:block;font-weight:800;font-size:%(pc)dpx;line-height:1.05;letter-spacing:-.02em}.stamp span{display:block;font-weight:700;font-size:%(sp)dpx;margin-top:4px}
+.ft{margin-top:%(gap)dpx;font-size:%(ft)dpx;color:#5B6B62;font-weight:600;line-height:1.4}.ft span{display:block}.ft span+span{font-size:.85em;font-weight:500}
 .ft b{color:#1F6B45;font-weight:800}
-"""
+""" + brand.lockup_css(46)
 
 
 def page(items, day, W, H, top, bottom, sz):
-    rows = "".join(
-        f'<div class="it"><div class="n">{i}</div><div class="mid"><div class="st">{html.escape(a["store"])}</div>'
-        f'<div class="nm">{html.escape(short(a["name"]))}</div>'
-        f'<div class="pr"><b>{nf(a["price"])} din</b>umesto <s>{nf(a["low30"])}</s></div></div>'
-        f'<div class="pc">−{pct(a)}%</div></div>' for i, a in enumerate(items, 1))
+    def row(i, a):
+        im = a.get("img") or ""
+        lead = f'<div class="ph" style="background-image:url(\'{html.escape(im)}\')"></div>' if im else f'<div class="n">{i}</div>'
+        return (f'<div class="it">{lead}<div class="mid"><div class="st">{html.escape(a["store"])}</div>'
+                f'<div class="nm">{html.escape(short(brand.clean_name(a["name"])))}</div>'
+                f'<div class="pr"><b>{nf(a["price"])} din</b>umesto <s>{nf(a["low30"])}</s></div></div>'
+                f'<div class="stamp"><b>−{nf(a["low30"] - a["price"])}</b><span>din · −{pct(a)}%</span></div></div>')
+    rows = "".join(row(i, a) for i, a in enumerate(items, 1))
     css = CSS % dict(W=W, H=H, T=top, B=bottom, **sz)
     return (f'<!doctype html><html lang="sr"><head><meta charset="utf-8">'
-            f'<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&display=block" rel="stylesheet">'
-            f'<style>{css}</style></head><body><div class="bar"></div><div class="safe">'
-            f'<div class="wm">babl <b>cene</b></div>'
-            f'<h1>Top 10 stvarnih sniženja – <span>{day.day}. {MON[day.month - 1]}</span></h1>'
+            f'<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=block" rel="stylesheet">'
+            f'<style>{css}</style></head><body><div class="safe">{brand.LOCKUP}'
+            f'<h1>{len(items)} pravih sniženja danas – {day.day}. {MON[day.month - 1]}</h1>'
             f'<div class="list">{rows}</div>'
-            f'<div class="ft"><b>cene.babl.cc</b> · {FOOT}</div></div></body></html>')
+            f'<div class="ft"><span><b>cene.babl.cc</b> · {brand.SLOGAN}</span><span>{FOOT}</span></div></div></body></html>')
 
 
 def render(out_png, doc, W, H):
@@ -135,10 +138,10 @@ def stories(share):
 
 
 def caption(top, day):
-    lines = [f"🔥 Top 10 stvarnih sniženja – {day.day}. {MON[day.month - 1]}"]
+    lines = [f"🔥 Prava sniženja tehnike danas – {day.day}. {MON[day.month - 1]}"]
     for i, a in enumerate(top[:3], 1):
-        lines.append(f"{i}. {short(a['name'])} – {nf(a['price'])} din umesto {nf(a['low30'])} (−{pct(a)}%, {a['store']})")
-    lines.append(f"Svih 10: {LINK} · {FOOT}")
+        lines.append(f"{i}. {short(brand.clean_name(a['name']))} – {nf(a['price'])} din umesto {nf(a['low30'])} (−{nf(a['low30'] - a['price'])} din, {a['store']})")
+    lines += ["", f"Proverili smo: svaka cena je ispod najniže cene iz poslednjih 30 dana. {brand.SLOGAN}", f"Svih 10: {LINK}", FOOT, "", "#tehnika #pravosnizenje #popusti #akcije #srbija #babl"]
     return "\n".join(lines) + "\n"
 
 
@@ -199,14 +202,14 @@ def main():
     (share / "caption.txt").write_text(cap, encoding="utf-8")
     try:
         render(story, page(top[:5], day, 1080, 1920, 250, 300,
-                           dict(wm=56, h1=58, h1m=28, gap=22, pad=18, nw=68, nf=34, nm=36, st=24, pr=42, pc=40, ft=24)), 1080, 1920)
+                           dict(h1=60, h1m=34, gap=22, pad=18, nw=68, nf=34, phw=150, nm=34, st=25, pr=44, pc=40, sp=22, ft=24)), 1080, 1920)
         shutil.copy(story, share / f"top10-story-{day.isoformat()}.png")
         render(share / "top10-story.jpg", page(top[:5], day, 1080, 1920, 250, 300,
-                                               dict(wm=56, h1=58, h1m=28, gap=22, pad=18, nw=68, nf=34, nm=36, st=24, pr=42, pc=40, ft=24)), 1080, 1920)
+                                               dict(h1=60, h1m=34, gap=22, pad=18, nw=68, nf=34, phw=150, nm=34, st=25, pr=44, pc=40, sp=22, ft=24)), 1080, 1920)
         render(share / "top10-square.png", page(top[:5], day, 1080, 1350, 64, 56,
-                                                dict(wm=46, h1=58, h1m=22, gap=16, pad=16, nw=60, nf=30, nm=33, st=23, pr=38, pc=36, ft=25)), 1080, 1350)
+                                                dict(h1=54, h1m=26, gap=16, pad=14, nw=60, nf=30, phw=128, nm=31, st=23, pr=38, pc=34, sp=20, ft=22)), 1080, 1350)
         render(share / "top10-square.jpg", page(top[:5], day, 1080, 1350, 64, 56,      # feed post as JPEG (Instagram API)
-                                                dict(wm=46, h1=58, h1m=22, gap=16, pad=16, nw=60, nf=30, nm=33, st=23, pr=38, pc=36, ft=25)), 1080, 1350)
+                                                dict(h1=54, h1m=26, gap=16, pad=14, nw=60, nf=30, phw=128, nm=31, st=23, pr=38, pc=34, sp=20, ft=22)), 1080, 1350)
         print(f"share_top10: wrote {share}/top10-story.png, top10-square.png, caption.txt ({day})")
     except Exception as e:
         print(f"share_top10: rendering failed: {type(e).__name__}: {e}")

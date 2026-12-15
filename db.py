@@ -321,7 +321,7 @@ def owner_extras(day):
         out.append(f'<p style="color:#6b7280">Prijavljeni korisnici: nije dostupno ({esc(e)})</p>')
     top = _top10()[:5]
     if top:
-        lines = ["Stvarna sniženja danas (proverili smo cene iz 30 dana pre akcije):"]
+        lines = ["Prava sniženja danas (proverili smo cene iz 30 dana pre akcije):"]
         for a in top:
             pct = round((1 - a["price"] / a["low30"]) * 100) if a.get("low30") else 0
             lines.append(f"• {a['name'][:70]} – {_nf(a['price'])} din umesto {_nf(a['low30'])} (−{pct}%), {a['store']}")
@@ -336,7 +336,7 @@ def owner_extras(day):
     out.append("</div>")
     return "".join(out)
 
-WEEK_TXT = {"sr": dict(subj="babl cene · 10 stvarnih sniženja ove nedelje", hi="Deset najvećih popusta koji su zaista ispod najniže cene iz 30 dana pre akcije:",
+WEEK_TXT = {"sr": dict(subj="babl cene · 10 pravih sniženja ove nedelje", hi="Deset najvećih popusta koji su zaista ispod najniže cene iz 30 dana pre akcije:",
                        btn="Svi stvarni popusti", foot="Ovaj nedeljni pregled ste uključili na cene.babl.cc (kartica „Sačuvano”). Isključite ga tamo, jednim klikom. Cene se menjaju – proverite cenu kod prodavca pre kupovine."),
             "en": dict(subj="babl cene · 10 real reductions this week", hi="The ten biggest discounts that are really below the lowest price of the 30 days before the sale:",
                        btn="All real discounts", foot="You turned on this weekly summary on cene.babl.cc (“Saved” tab). Turn it off there with one click. Prices change – check the price with the store before buying.")}
