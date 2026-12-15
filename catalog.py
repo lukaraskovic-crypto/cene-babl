@@ -695,7 +695,7 @@ def _full_render(br, store, home, log, max_pages, exclude, max_cats):
     try: rp.read()
     except Exception: rp = None
     allowed = lambda path: rp is None or rp.can_fetch("*", home.rstrip("/") + path)
-    br.page.evaluate(JS_CAT); br.page.evaluate(GEN_JS)
+    br.page.evaluate(JS_CAT); br.page.evaluate(JS_SEL); br.page.evaluate(GEN_JS)
     cats = br.js("async()=>{ try{ return await gCats(); }catch(e){ return []; } }") or []
     cats = br.js("([c,ex])=>leavesOf(c.map(p=>p.replace(/\\/$/,''))).filter(p=>notExcluded(p,ex))", [cats, list(exclude)])
     cats = [c for c in cats if allowed(c)][:max_cats]
