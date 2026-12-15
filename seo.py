@@ -258,7 +258,7 @@ def page(l, S, title, desc, path, body, crumbs=(), ld=None, og_type="website", a
 <meta property="og:type" content="{og_type}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}"><meta property="og:site_name" content="babl cene"><meta property="og:locale" content="{OGLOC.get(l, 'sr_RS')}">{f'<meta property="og:image" content="{e(image)}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">' if image else '<meta name="twitter:card" content="summary">'}<meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(desc)}">
 <meta name="theme-color" content="#1F6B45"><link rel="alternate" type="application/rss+xml" title="babl cene" href="/rss.xml"><link rel="stylesheet" href="/seo.css">{ldh}<script defer src="/t.js"></script><script defer src="/img.js"></script><script defer src="https://www.rampify.dev/tracker.js" data-site-id="a0cb7aa7-e5cc-4c3c-9c50-e163821917ab"></script></head><body>
 <header><div class="w"><a class="wm" href="{home(l)}" dir="ltr">babl <b>cene</b></a><nav><a href="/{p}top10.html">{e(S["nav_top10"])}</a><a href="/{p}popusti.html">{e(S["nav_real"])}</a><a href="/{p}crni-petak.html">{e(S["nav_bf"])}</a><button id="imgsw" type="button" hidden aria-pressed="false">{e(IMGBTN.get(l, IMGBTN["en"]))}</button></nav></div></header>
-<main class="w">{bc}{body}</main><footer class="w">{e(S["note"])}{(" " + e(S["auto"])) if S.get("auto") else ""} <a href="{home(l)}">{e(S["foot_search"])}</a> · <a href="/sitemap.xml">{e(S["foot_sitemap"])}</a>{_GL if l == "sr" else ""}{(' · <a href="/' + p + 'podaci.html">' + e(S["foot_press"]) + "</a>") if l in ("sr", "en") else ""}{sw}</footer></body></html>"""
+<main class="w">{bc}{body}</main><footer class="w">{e(S["note"])}{(" " + e(S["auto"])) if S.get("auto") else ""} <a href="{home(l)}">{e(S["foot_search"])}</a> · <a href="/sitemap.xml">{e(S["foot_sitemap"])}</a>{_GL if l == "sr" else ""}{(' · <a href="/' + p + 'podaci.html">' + e(S["foot_press"]) + "</a>") if l in ("sr", "en") else ""}{(' · <a href="/' + p + 'kako-radimo.html">' + e(HOW[l]["foot"]) + "</a>") if l in HOW else ""}{sw}</footer></body></html>"""
 
 def li(a, l, S, own=None):
     """own: the set of article ids that have a page in this language (others link to the live site)."""
@@ -304,6 +304,77 @@ def diverse(items, n, per_store=3, per_cat=2):
         else: rest.append(a)
         if len(out) >= n: return out
     return out + rest[:n - len(out)]
+
+# ------------------------------------------------------------------ "Kako radimo": how the site works + share of confirmed discounts per store
+HOW = {
+ "sr": dict(title="Kako radimo – izvori cena, pravila i provereni popusti po prodavnicama", crumb="Kako radimo",
+   desc="Odakle babl cene uzima cene, kako proverava popuste, kako poredi cene u inostranstvu i koliki je udeo potvrđenih popusta u svakoj prodavnici.",
+   h1="Kako radimo",
+   intro="babl cene je nezavisan pregled cena elektronike i bele tehnike u Srbiji. Ovde je sve što radimo, bez sitnih slova.",
+   sec=[("Odakle su cene", ["Cene preuzimamo sa javnih stranica {n} prodavnica u Srbiji, svakog jutra u 4:00 i još tri puta dnevno (10:40, 14:40 i 18:40).",
+                            "Uzimamo samo ono što prodavnica javno objavljuje. Sajt koji nas blokira ili ne dozvoljava preuzimanje (robots.txt, provera da niste robot) ne zaobilazimo – takvu prodavnicu izostavljamo.",
+                            "Svaku promenu cene čuvamo, pa za svaki artikal vidite istoriju cene."]),
+        ("Kako proveravamo popust", ["Kad prodavnica oglasi popust, mora da navede najnižu cenu iz prethodnih 30 dana. Tu cenu poredimo sa današnjom.",
+                            "Bar 5 % niže = potvrđen popust. Isto = nije ispod 30-dnevnog minimuma. Više = cena iznad 30-dnevnog minimuma.",
+                            "Kada prodavnica tu cenu ne objavi ili je očigledno pogrešna, koristimo našu istoriju cena pre sniženja. Ako je istorija kraća od 7 dana, artikal ne ocenjujemo."]),
+        ("Isti proizvod u drugim prodavnicama i u inostranstvu", ["Isti model prepoznajemo po marki i šifri modela. Gde šifre nema, poredimo naziv (marka, sve reči naziva i vrsta proizvoda, i na stranim jezicima) – takvi rezultati su posebno označeni.",
+                            "Cene u inostranstvu ({a} prodavnica u susednim zemljama i EU) preračunavamo u dinare i dodajemo procenu troškova uvoza: dostava, 10 % carine na iznos preko 50 €, 20 % PDV i 3 € poštanskih troškova.",
+                            "„Ruke u vis“ označava proizvode koji su u inostranstvu, sa svim tim troškovima, bar 20 % jeftiniji."]),
+        ("Šta ne radimo", ["Nijedna prodavnica ne plaća za mesto u rezultatima, za ocenu ili za redosled.",
+                            "Ne prodajemo ništa i ne primamo porudžbine – kupujete direktno u prodavnici.",
+                            "Ocene samo porede objavljene cene. Nisu tvrdnja o namerama prodavnice niti pravna ocena. Podaci mogu kasniti ili imati greške – proverite cenu u prodavnici pre kupovine."])],
+   idx_h="Udeo potvrđenih popusta po prodavnicama", idx_p="Među današnjim oglašenim popustima koje možemo da proverimo: koliki deo je stvarno ispod najniže cene iz prethodnih 30 dana. Prikazane su prodavnice sa bar {m} proverenih popusta. Stanje: {d}.",
+   cols=("Prodavnica", "Provereno", "Potvrđeno", "Nije ispod minimuma", "Iznad minimuma"),
+   store_line="Od {n} oglašenih popusta koje smo danas proverili: {r} potvrđeno, {f} nije ispod 30-dnevnog minimuma, {x} iznad njega.", more="Kako proveravamo", foot="Kako radimo"),
+ "en": dict(title="How we work – price sources, rules and confirmed discounts by store", crumb="How we work",
+   desc="Where babl cene gets its prices, how discounts are checked, how prices abroad are compared and the share of confirmed discounts at each store.",
+   h1="How we work",
+   intro="babl cene is an independent price check for electronics and appliances in Serbia. This is everything we do, without small print.",
+   sec=[("Where the prices come from", ["We read the public pages of {n} stores in Serbia every morning at 4:00 and three more times a day (10:40, 14:40 and 18:40, Belgrade time).",
+                            "We only take what a store publishes. When a site blocks us or does not allow automated reading (robots.txt, bot checks), we do not work around it – that store is left out.",
+                            "We keep every price change, so each product shows its price history."]),
+        ("How we check a discount", ["A store advertising a discount must state the lowest price of the previous 30 days. We compare that price with today's.",
+                            "At least 5% lower = confirmed discount. The same = not below the 30-day low. Higher = above the 30-day low.",
+                            "When the store does not publish that price, or it is obviously wrong, we use our own price history from before the reduction. With less than 7 days of history we do not rate the product."]),
+        ("The same product at other stores and abroad", ["We recognise the same model by brand and model code. Where there is no code we compare the name (brand, every word and the product type, also in other languages) – such matches are labelled.",
+                            "Prices abroad ({a} stores in neighbouring countries and the EU) are converted to dinars with an estimate of import costs: delivery, 10% duty above 50 EUR, 20% VAT and 3 EUR postal handling.",
+                            "“Ruke u vis” marks products that are at least 20% cheaper abroad with all those costs included."]),
+        ("What we don't do", ["No store pays for a place in the results, for a rating or for the order.",
+                            "We sell nothing and take no orders – you buy directly from the store.",
+                            "Ratings only compare published prices. They are not a claim about a store's intentions or a legal assessment. Data can be delayed or wrong – check the price with the store before buying."])],
+   idx_h="Share of confirmed discounts by store", idx_p="Of today's advertised discounts that we can check: the share that is really below the lowest price of the previous 30 days. Stores with at least {m} checked discounts. As of {d}.",
+   cols=("Store", "Checked", "Confirmed", "Not below the low", "Above the low"),
+   store_line="Of {n} advertised discounts we checked today: {r} confirmed, {f} not below the 30-day low, {x} above it.", more="How we check", foot="How we work"),
+}
+HOW["cir"] = _deep(HOW["sr"], cyr)
+HOW_MIN = 20     # checked discounts a store needs to appear in the table
+
+def disc_share(v):
+    """Advertised discounts with a verdict at one store → (checked, real, not below, raised)."""
+    g = [a["g"] for a in v if a["g"] in ("real", "fake", "nochange", "raised")]
+    return len(g), sum(x == "real" for x in g), sum(x in ("fake", "nochange") for x in g), sum(x == "raised" for x in g)
+
+def how_page(l, S, H, bystore, upd, n_abroad):
+    pc = lambda k, n: f"{round(k * 100 / n)} %" if l != "en" else f"{round(k * 100 / n)}%"
+    rows = sorted(((s_,) + disc_share(v) for s_, v in bystore.items()), key=lambda z: (-(z[2] / z[1]) if z[1] else 0, -z[1]))
+    rows = [z for z in rows if z[1] >= HOW_MIN]
+    p = pre(l)
+    body = f"<h1>{e(H['h1'])}</h1><p>{e(H['intro'])}</p>"
+    for h, ps in H["sec"]:
+        body += f"<h2>{e(h)}</h2>" + "".join(f"<p>{e(F(x, n=len(bystore), a=n_abroad))}</p>" for x in ps)
+    if rows:
+        body += (f'<h2 id="popusti">{e(H["idx_h"])}</h2><p>{e(F(H["idx_p"], m=HOW_MIN, d=upd))}</p><div style="overflow-x:auto"><table><thead><tr>' + "".join(f"<th>{e(c)}</th>" for c in H["cols"]) + "</tr></thead><tbody>"
+                 + "".join(f'<tr><td><a href="/{p}prodavnica/{slug(s_)}.html">{e(s_)}</a></td><td>{n}</td><td><b>{pc(r, n)}</b></td><td>{pc(f, n)}</td><td>{pc(x, n)}</td></tr>' for s_, n, r, f, x in rows)
+                 + "</tbody></table></div>")
+    return page(l, S, H["title"], H["desc"], "kako-radimo.html", body, [(H["crumb"], "")])
+
+def how_line(l, v):
+    H = HOW.get(l)
+    if not H: return ""
+    n, r, f, x = disc_share(v)
+    if n < 5: return ""
+    pc = lambda k: f"{round(k * 100 / n)}%" if l == "en" else f"{round(k * 100 / n)} %"
+    return f'<p class="m">{e(F(H["store_line"], n=n, r=pc(r), f=pc(f), x=pc(x)))} <a href="/{pre(l)}kako-radimo.html#popusti">{e(H["more"])}</a></p>'
 
 def build(site, log=print):
     site = Path(site)
@@ -508,11 +579,17 @@ def build(site, log=print):
             real = sorted([a for a in v if a["g"] == "real"], key=lambda a: a["price"] / (a["low30"] or a["price"]))[:40]
             flag = [a for a in v if a["g"] in ("fake", "raised")]
             sc = sorted({slug(a["cat"], 60) for a in v if a["cat"] and slug(a["cat"], 60) in CAT[l]})
-            body = (f"<h1>{e(F(S['store_h1'], store=s_))}</h1><p>{e(F(S['store_intro'], store=s_, n=nf(len(v)), r=len(real), f=len(flag)))}</p>"
+            body = (f"<h1>{e(F(S['store_h1'], store=s_))}</h1><p>{e(F(S['store_intro'], store=s_, n=nf(len(v)), r=len(real), f=len(flag)))}</p>" + how_line(l, v)
                     + (f'<h2>{e(S["store_real"])}</h2><ul class="l">' + "".join(L_(a) for a in real) + "</ul>" if real else "")
                     + (f'<h2>{e(S["store_cats"])}</h2><div class="cl">' + "".join(f'<a href="/{p}k/{c}.html">{e(catname[c])}</a>' for c in sc) + "</div>" if sc else ""))
             p_ = f"prodavnica/{slug(s_)}.html"
             W(l, p_, page(l, S, F(S["store_title"], store=s_), F(S["store_desc"], store=s_, r=len(real), n=nf(len(v))), p_, body, [(s_, "")], alts=langs))
+        if l in HOW:
+            try:
+                try: import abroad as _abm; n_ab = len(_abm.SOURCES)
+                except Exception: n_ab = 20
+                W(l, "kako-radimo.html", how_page(l, S, HOW[l], bystore, upd, n_ab)); n_pages += 1
+            except Exception as ex: log(f"kako-radimo skipped ({l}): {ex!r}")
 
         if l == "sr":
             for frm, to in redirect.items():

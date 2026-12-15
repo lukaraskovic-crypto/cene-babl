@@ -126,6 +126,10 @@ tbody tr{cursor:pointer}tbody tr:hover td{background:var(--alt)}
 .why{background:var(--alt);border-radius:var(--r);padding:12px 14px;margin:14px 0;font-size:14px}.why b{display:block;margin-bottom:2px}
 dl.kv{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
 dl.kv div{padding:10px 12px;border-right:1px solid var(--border)}dl.kv div:last-child{border-right:0}dl.kv dt{font-size:12px;color:var(--muted);font-weight:600}dl.kv dd{margin:2px 0 0;font-weight:800}
+.hp{margin:0 0 8px}.hp button{padding:5px 12px;font-size:13px}
+.tm{border:1px solid var(--border);border-radius:var(--r);padding:10px 14px;margin:0 0 10px;font-size:14px}.tm.good b{color:var(--good)}.tm.bad b{color:var(--danger)}
+.tmb{position:relative;height:6px;border-radius:3px;margin:10px 0 6px;background:linear-gradient(90deg,var(--good),var(--warn),var(--danger));opacity:.85}.tmb i{position:absolute;top:-4px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:var(--text)}
+.tml{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px}
 .sec{margin-top:22px}.sec h3{font-size:14px;margin:0 0 8px}
 .cmp a{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);color:inherit;text-decoration:none;cursor:pointer}.cmp a:last-child{border-bottom:0}
 .grp{margin-bottom:34px}.bar{height:6px;border-radius:3px;background:var(--alt);overflow:hidden;min-width:80px}.bar i{display:block;height:100%;background:var(--primary)}
@@ -217,7 +221,7 @@ sr:{tabs:{search:'Pretraga',deals:'Akcije',drops:'Pojeftinilo',ruke:'Ruke u vis'
  allStores:'Sve prodavnice',allCats:'Sve kategorije',allBrands:'Svi brendovi',anyVerdict:'Sve ocene',
  tReal:'Ispod 30-dnevnog minimuma',tDisc:'Samo na popustu',tXs:'Jeftinije u drugoj radnji',tNew:'Cena promenjena danas',
  clear:'Obriši sve',filters:'Filteri',sort:'Sortiraj',show:n=>`Prikaži ${n}`,done:'Gotovo',
- found:n=>`${n} artikala`,sortBy:'Poređaj po',page:(a,b)=>`${a} od ${b}`,prev:'Prethodna',next:'Sledeća',none:'Ništa ne odgovara ovoj pretrazi.',
+ found:n=>`${n} artikala`,sortBy:'Poređaj po',page:(a,b)=>`${a} od ${b}`,prev:'Prethodna',next:'Sledeća',none:'Ništa ne odgovara ovoj pretrazi.',approx:'nema tačnog poklapanja, prikazujemo najsličnije',fixed:q=>`prikazujemo rezultate za „${q}“`,
  c:{real:'Stvarno sniženje',store:'Radnja',name:'Proizvod',price:'Cena',claimed:'Navedeni popust',low:'Najniža u 30 dana',save:'Ušteda',verdict:'Ocena',xs:'Drugde',trend:'Kretanje',since:'Cena od'},
  sorts:{real:'Najveće stvarno sniženje (%)',save:'Najveća ušteda',claimed:'Najveći navedeni popust',price:'Cena',since:'Najnovija promena',xs:'Jeftinije drugde',name:'Naziv'},
  k:{items:s=>`artikala u ${s} prodavnica`,real:'potvrđenih sniženja danas',fake:'popusta nije ispod 30-dnevnog minimuma',upd:'poslednje osvežavanje cena'},fb:{btn:'Prijavi grešku',h:'Prijavite grešku',h2:'Predlog ili greška',s:'Cena, popust ili ocena nisu tačni? Napišite šta ste videli u prodavnici – proverićemo i ispraviti.',s2:'Šta biste dodali ili promenili? Svaki predlog čitamo.',ph:'Npr. u prodavnici je cena 49.990, a ne 54.990',send:'Pošalji',thx:'Hvala! Proverićemo.',priv:'Šaljemo samo vašu poruku i naziv artikla – bez e-mail adrese i ličnih podataka.',broT:'B-roba: vraćen, izložbeni ili oštećen artikal – nije nov.'},find:'Upišite naziv…',msMore:n=>`još ${n} – upišite naziv da ih vidite`,specBtn:'Analiza po specifikacijama',specHide:'Sakrij analizu',specT:'Specifikacije u izabranim kategorijama',
@@ -234,7 +238,7 @@ sr:{tabs:{search:'Pretraga',deals:'Akcije',drops:'Pojeftinilo',ruke:'Ruke u vis'
       store:'prema podacima prodavnice',rec:'prema našoj istoriji cena',ours:'Najnižu cenu pre sniženja ovde računamo iz naše istorije cena: pre nego što je važila sadašnja cena zabeležili smo nižu cenu od one koju prodavnica navodi, ili prodavnica tu cenu ne objavljuje.',plain:'Bez ocene: prodavnica trenutno ne ističe popust za ovaj artikal, pa nema šta da se proverava. Pratimo cenu i prikazujemo njenu istoriju.',unrated:'Bez ocene: za ovaj artikal još nemamo dovoljno podataka (prodavnica ne objavljuje 30-dnevni minimum, a naša istorija cena je kraća od 7 dana).',nolow:'Prodavnica ne objavljuje najnižu cenu iz 30 dana pre sniženja, a naša istorija cena još ne pokazuje cenu pre ovog popusta – zato ga još ne ocenjujemo. Uporedite cenu sa drugim prodavnicama ispod.',title:'Zašto ova ocena'},
  MV:{'BUY-WORTHY':'Najbolja ponuda','BEST IN MARKET':'Najjeftinije na tržištu','GOOD':'Dobra cena','OK':'Prosečna cena','SKIP':'Ima jeftinije','SINGLE SELLER':'Samo jedan prodavac','NOT ON PAMETNO':'Nije na pametno.rs','NOT CHECKED':'Nije provereno','LISTED, NO CURRENT OFFERS':'Bez drugih ponuda','MODEL VARIANT DIFFERS':'Druga varijanta','STORAGE DIFFERS':'Druga memorija','UNCERTAIN MATCH':'Nesiguran par','LOOKUP FAILED':'Provera nije uspela'},
  crossed:'Precrtana',low30:'Najniža u 30 dana',mkt:'Najniža na tržištu',since:(d,a)=>a?`Ova cena važi bar od ${d} (od kada pratimo artikal).`:`Ova cena važi od ${d}.`,seen:d=>` Poslednji put viđeno ${d}.`,
- open:'Otvori u prodavnici',hist:'Kretanje cene',noHist:'Istorija se tek skuplja – raste sa svakim osvežavanjem.',same:'Isti model u drugim prodavnicama',
+ open:'Otvori u prodavnici',hist:'Kretanje cene',hd:n=>n+' dana',hdAll:n=>`Sve (${n} dana)`,tm:{low:n=>`Dobar trenutak za kupovinu: cena je na najnižem nivou u poslednjih ${n} dana.`,mid:n=>`Uobičajena cena za poslednjih ${n} dana – ni posebno povoljna ni skupa.`,high:n=>`Bolje sačekajte: cena je iznad proseka poslednjih ${n} dana.`,flat:n=>`Cena se nije menjala u poslednjih ${n} dana.`,lo:'najniža',avg:'prosek',hi:'najviša'},noHist:'Istorija se tek skuplja – raste sa svakim osvežavanjem.',same:'Isti model u drugim prodavnicama',
  deals:{both:'Najbolje ponude',bothS:'Potvrđeno sniženje i najniža cena na tržištu.',real:'Potvrđena sniženja',realS:'Bar 5% ispod najniže cene iz 30 dana pre sniženja.',
         raised:'Iznad 30-dnevnog minimuma',raisedS:'Istaknut popust, a cena je viša od najniže cene iz poslednjih 30 dana.',fake:'Nije niže od 30 dana',fakeS:'Istaknut popust, a cena je ista kao najniža cena iz poslednjih 30 dana.',
         pre:'Podignuto pa sniženo',preS:'Istaknut popust, ali je cena u poslednjih 30 dana prvo podignuta – „akcijska“ cena nije niža od cene pre poskupljenja.',
@@ -277,7 +281,7 @@ en:{tabs:{search:'Search',deals:'Deals',drops:'Price drops',ruke:'Cheaper abroad
  allStores:'All stores',allCats:'All categories',allBrands:'All brands',anyVerdict:'All verdicts',
  tReal:'Below 30-day low',tDisc:'Discounted only',tXs:'Cheaper elsewhere',tNew:'Price changed today',
  clear:'Clear all',filters:'Filters',sort:'Sort',show:n=>`Show ${n}`,done:'Done',
- found:n=>`${n} products`,sortBy:'Sort by',page:(a,b)=>`${a} of ${b}`,prev:'Previous',next:'Next',none:'Nothing matches this search.',
+ found:n=>`${n} products`,sortBy:'Sort by',page:(a,b)=>`${a} of ${b}`,prev:'Previous',next:'Next',none:'Nothing matches this search.',approx:'no exact match, showing the closest',fixed:q=>`showing results for “${q}”`,
  c:{real:'Real reduction',store:'Store',name:'Product',price:'Price',claimed:'Claimed discount',low:'30-day low',save:'Saving',verdict:'Verdict',xs:'Elsewhere',trend:'Trend',since:'Price since'},
  sorts:{real:'Biggest real reduction (%)',save:'Biggest saving',claimed:'Biggest claimed discount',price:'Price',since:'Latest change',xs:'Cheaper elsewhere',name:'Name'},
  k:{items:s=>`products in ${s} stores`,real:'confirmed reductions today',fake:'discounts not below the 30-day low',upd:'last price update'},fb:{btn:'Report a mistake',h:'Report a mistake',h2:'Suggestion or mistake',s:'Is the price, discount or rating wrong? Tell us what you saw at the store – we will check and fix it.',s2:'What would you add or change? We read every suggestion.',ph:'E.g. the store shows 49,990, not 54,990',send:'Send',thx:'Thank you! We will check.',priv:'We only send your message and the product name – no e-mail address or personal data.',broT:'B-roba: returned, display or damaged item – not new.'},find:'Type a name…',msMore:n=>`${n} more – type a name to see them`,specBtn:'Analyse by specs',specHide:'Hide analysis',specT:'Specs in the chosen categories',
@@ -294,7 +298,7 @@ en:{tabs:{search:'Search',deals:'Deals',drops:'Price drops',ruke:'Cheaper abroad
       store:'according to the store',rec:'according to our price history',ours:'Here the lowest price before the reduction comes from our own price history: before the current price began we recorded a lower price than the store states, or the store does not publish one.',plain:'No rating: the store is not advertising a discount on this product, so there is nothing to check. We track the price and show its history.',unrated:'No rating yet: the store does not publish a 30-day low and our own price history is shorter than 7 days.',nolow:"The store doesn't publish its lowest price of the 30 days before the reduction, and our price history does not yet show the price before this discount – so we don't rate it yet. Compare the price with other stores below.",title:'Why this verdict'},
  MV:{'BUY-WORTHY':'Best offer','BEST IN MARKET':'Cheapest in market','GOOD':'Good price','OK':'Average price','SKIP':'Cheaper elsewhere','SINGLE SELLER':'Only one seller','NOT ON PAMETNO':'Not on pametno.rs','NOT CHECKED':'Not checked','LISTED, NO CURRENT OFFERS':'No other offers','MODEL VARIANT DIFFERS':'Other variant','STORAGE DIFFERS':'Other storage','UNCERTAIN MATCH':'Uncertain match','LOOKUP FAILED':'Check failed'},
  crossed:'Crossed-out',low30:'30-day low',mkt:'Market low',since:(d,a)=>a?`This price has applied at least since ${d} (when we started tracking it).`:`This price applies since ${d}.`,seen:d=>` Last seen ${d}.`,
- open:'Open in store',hist:'Price history',noHist:'History is still building up – it grows with every refresh.',same:'Same model at other stores',
+ open:'Open in store',hist:'Price history',hd:n=>n+' days',hdAll:n=>`All (${n} days)`,tm:{low:n=>`A good time to buy: the price is at its lowest of the last ${n} days.`,mid:n=>`A usual price for the last ${n} days – neither a bargain nor expensive.`,high:n=>`Better wait: the price is above its average of the last ${n} days.`,flat:n=>`The price has not changed in the last ${n} days.`,lo:'low',avg:'average',hi:'high'},noHist:'History is still building up – it grows with every refresh.',same:'Same model at other stores',
  deals:{both:'Best offers',bothS:'A confirmed reduction and the lowest price in the market.',real:'Confirmed reductions',realS:'At least 5% below the lowest price of the 30 days before the reduction.',
         raised:'Above 30-day low',raisedS:'A discount is advertised, but the price is above the lowest price of the last 30 days.',fake:'Not below 30-day low',fakeS:'A discount is advertised, but the price equals the lowest price of the last 30 days.',
         pre:'Raised, then cut',preS:'A discount is advertised, but in the last 30 days the price was first raised – the “sale” price is not below the price before the increase.',
@@ -389,15 +393,37 @@ const st=s=>`<span class="st" style="--dot:${DOT[String(s).split(' (')[0]]||'#8a
 function spark(h){ if(!h||h.length<2) return ''; const ps=h.map(x=>x[1]), mn=Math.min(...ps), mx=Math.max(...ps); if(mn===mx) return ''; const W=72,H=20;
   const pts=ps.map((p,i)=>`${(i/(ps.length-1)*W).toFixed(1)},${(H-2-(p-mn)/(mx-mn)*(H-4)).toFixed(1)}`).join(' ');
   return `<svg class="spark" viewBox="0 0 ${W} ${H}"><polyline fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" points="${pts}"/></svg>`; }
-function chart(h){ if(!h||h.length<2) return `<p class="sub">${t('noHist')}</p>`;
-  const ps=h.map(x=>x[1]), mn=Math.min(...ps)*0.97, mx=Math.max(...ps)*1.03, W=680,H=200,Lm=70,B=24;
-  const x=i=>Lm+i/(h.length-1)*(W-Lm-10), y=p=>H-B-(p-mn)/(mx-mn||1)*(H-B-10);
+// price history as [days ago, price] steps (dates are MM-DD, at most a year back)
+function hpts(h){ const o=[]; for(const [d,p] of (h||[])){ const a=TD-DAY(d); if(o.length&&o[o.length-1][0]===a) o[o.length-1]=[a,p]; else o.push([a,p]); } return o; }
+const PERIODS=[30,90,180,365];
+function chart(h,days){ const all=hpts(h); if(all.length<2) return `<p class="sub">${t('noHist')}</p>`;
+  const old=all[0][0]; days=days||PERIODS.find(p=>p>=Math.min(old,90))||90; const span=Math.max(1,Math.min(days,old));
+  let pts=all.filter(z=>z[0]<=span); const before=all.filter(z=>z[0]>span).pop(); if(before) pts.unshift([span,before[1]]);
+  if(pts.length<2) pts.unshift([span,pts[0][1]]);
+  const ps=pts.map(z=>z[1]), mn=Math.min(...ps)*0.97, mx=Math.max(...ps)*1.03, W=680,H=200,Lm=70,B=24;
+  const x=a=>Lm+(span-a)/span*(W-Lm-10), y=p=>H-B-(p-mn)/(mx-mn||1)*(H-B-10);
+  const btns=PERIODS.filter((p,i)=>i===0||old>PERIODS[i-1]).map(p=>`<button type="button" class="${p===days?'on':''}" aria-pressed="${p===days}" onclick="chart.go(this,${p})">${p>old?t('hdAll')(old):t('hd')(p)}</button>`).join('');
+  chart.svg=p=>chart(h,p).replace(/^[\s\S]*?<div class="hc">|<\/div>$/g,'');
   let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;color:var(--muted)">`;
   for(const v of [mn,(mn+mx)/2,mx]) s+=`<text x="0" y="${y(v)+4}" font-size="11" fill="currentColor">${nf(Math.round(v))}</text><line x1="${Lm}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/>`;
-  let d=`M${x(0)},${y(h[0][1])}`; for(let i=1;i<h.length;i++) d+=` H${x(i)} V${y(h[i][1])}`;   // step line: a price holds until it changes
+  let d=`M${x(pts[0][0])},${y(pts[0][1])}`; for(let i=1;i<pts.length;i++) d+=` H${x(pts[i][0])} V${y(pts[i][1])}`;   // step line: a price holds until it changes
   s+=`<path d="${d}" fill="none" stroke="var(--primary)" stroke-width="2.2"/>`;
-  h.forEach((p,i)=>{ if(i===h.length-1||h.length<10) s+=`<circle cx="${x(i)}" cy="${y(p[1])}" r="3.5" fill="var(--primary)"><title>${dm(p[0])}: ${nf(p[1])}</title></circle>`; });
-  s+=`<text x="${Lm}" y="${H-5}" font-size="11" fill="currentColor">${dm(h[0][0])}</text><text x="${W-10}" y="${H-5}" font-size="11" text-anchor="end" fill="currentColor">${dm(h[h.length-1][0])}</text></svg>`; return s; }
+  const ago=a=>{ const z=new Date((TD-a)*864e5); return dmy(String(z.getUTCMonth()+1).padStart(2,'0'),String(z.getUTCDate()).padStart(2,'0')); };
+  pts.forEach((p,i)=>{ if(i===pts.length-1||pts.length<10) s+=`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3.5" fill="var(--primary)"><title>${ago(p[0])}: ${nf(p[1])}</title></circle>`; });
+  s+=`<text x="${Lm}" y="${H-5}" font-size="11" fill="currentColor">${ago(span)}</text><text x="${W-10}" y="${H-5}" font-size="11" text-anchor="end" fill="currentColor">${ago(0)}</text></svg>`;
+  return `<div class="hp seg" role="group" aria-label="${esc(t('hist'))}">${btns}</div><div class="hc">${s}</div>`; }
+chart.svg=()=>'';
+chart.go=(b,p)=>{ const sec=b.closest('.sec'); sec.querySelector('.hc').innerHTML=chart.svg(p); sec.querySelectorAll('.hp button').forEach(z=>{ const on=z===b; z.classList.toggle('on',on); z.setAttribute('aria-pressed',on); }); };
+// buy now or wait: today's price against the time-weighted low / average / high of the last 90 days (needs 14+ days of history)
+function timing(x){ const r=x.r, P=r[3], all=hpts(r[C.hist]); if(!all.length) return null; const span=Math.min(90,all[0][0]); if(span<14) return null;
+  let pts=all.filter(z=>z[0]<=span); const before=all.filter(z=>z[0]>span).pop(); if(before) pts.unshift([span,before[1]]); if(!pts.length||pts[0][0]<span) pts.unshift([span,pts.length?pts[0][1]:P]);
+  let sum=0, tot=0; for(let i=0;i<pts.length;i++){ const w=(i+1<pts.length?pts[i][0]-pts[i+1][0]:0)+(i===pts.length-1?1:0); sum+=pts[i][1]*w; tot+=w; }
+  const ps=pts.map(z=>z[1]).concat([P]), lo=Math.min(...ps), hi=Math.max(...ps), avg=tot?sum/tot:P;
+  let k; if(hi<=lo*1.02) k='flat'; else if(P<=lo*1.02) k='low'; else if(P>=avg*1.08||P>=hi*0.98) k='high'; else k='mid';
+  return {k,lo,hi,avg:Math.round(avg),days:span}; }
+function timingBox(x){ const v=timing(x); if(!v) return ''; const pos=v.hi>v.lo?Math.max(0,Math.min(100,(x.r[3]-v.lo)/(v.hi-v.lo)*100)):50;
+  const cls={low:'good',high:'bad',mid:'neu',flat:'neu'}[v.k];
+  return `<div class="tm ${cls}"><b>${esc(t('tm.'+v.k)(v.days))}</b>${v.k==='flat'?'':`<div class="tmb" aria-hidden="true"><i style="left:${pos.toFixed(0)}%"></i></div><div class="tml num"><span>${t('tm.lo')} ${nf(v.lo)}</span><span>${t('tm.avg')} ${nf(v.avg)}</span><span>${t('tm.hi')} ${nf(v.hi)}</span></div>`}</div>`; }
 // model codes only: memory sizes, resolutions, power etc. ("12/256GB", "2560X1600", "3200MHZ", "I7-1355U") are not model codes
 const JUNK=/^(\d+(GB|TB|MB|MAH|W|WH|L|BTU|KG|HZ|MHZ|GHZ|MM|CM|V|PA|K|MP|INCH|RPM|DB)|\d+GB\d+(GB|TB)?|\d+(GB|TB)?\d+(GB|TB)|\d+X\d+|(I[3579]|U[579]|R[3579]|C[357])\d+[A-Z]*|\d+)$/;
 const kc={}; function keyset(n){ if(kc[n]) return kc[n]; return kc[n]=(n.match(/[A-Za-z0-9][A-Za-z0-9\-.+]*/g)||[]).map(z=>z.replace(/[^A-Za-z0-9]/g,'').toUpperCase()).filter(z=>z.length>=6&&/[A-Z]/.test(z)&&/\d/.test(z)&&!JUNK.test(z)); }
@@ -498,7 +524,7 @@ function setTarget(id,v){ const n=Math.round(+v)||0; FAV.target(id,n>0?n:null); 
 function favItem(k){ const x=X[k], id=hid(x.r); if(FAV.has(id)) FAV.del(id); else { FAV.add(x); if(typeof TRK==='function') TRK('fav',{store:x.r[0],item:x.r[2],data:{p:x.r[3]}}); }
   const b=document.getElementById('favb'); if(b){ b.querySelector('span').textContent=FAV.has(id)?t('fv.on'):t('fv.add'); b.classList.toggle('on',FAV.has(id)); } tabs(); if(cur==='fav') fav(); }
 // ---- what the price history says (computed once per article, on demand)
-const DAY=d=>{ const [m,dd]=d.split('-').map(Number); const t=new Date(D.date); let y=t.getFullYear(); if(m>t.getMonth()+1) y--; return Date.UTC(y,m-1,dd)/864e5; };
+const DAY=d=>{ const [m,dd]=d.split('-').map(Number); const y=+D.date.slice(0,4); const v=Date.UTC(y,m-1,dd)/864e5; return v>TD?Date.UTC(y-1,m-1,dd)/864e5:v; };   // MM-DD; up to a year back
 const TD=Date.UTC(+D.date.slice(0,4),+D.date.slice(5,7)-1,+D.date.slice(8,10))/864e5;
 function sig(x){ if(x.sg) return x.sg; const r=x.r, P=r[3]; const h=[]; for(const [d,p] of (r[C.hist]||[])){ if(h.length&&h[h.length-1][0]===d) h[h.length-1]=[d,p]; else h.push([d,p]); }
   let pts=h.map(([d,p])=>[TD-DAY(d),p]);                    // [days ago, price]
@@ -567,7 +593,7 @@ function openItem(k){ const x=X[k], r=x.r; const ks=keyset(r[2]); const hp=(r[C.
   <dl class="kv num"><div><dt>${t('crossed')}</dt><dd>${f(r[4])||'–'}</dd></div><div><dt>${t('low30')}</dt><dd>${f(r[5])||'–'}</dd></div><div><dt>${t('mkt')}</dt><dd>${f(r[8])||'–'}</dd></div><div><dt>${t('fv.minH')}</dt><dd>${hp.length>1?f(minH):'–'}</dd></div></dl>
   <div class="acts">${r[C.url]?`<a class="btn pri" href="${esc(r[C.url])}" target="_blank" rel="noopener">${t('open')}</a>`:''}
    <button class="btn ${FAV.has(hid(r))?'on':''}" id="favb" onclick="favItem(${k})">${IC.star}<span>${FAV.has(hid(r))?t('fv.on'):t('fv.add')}</span></button><button class="btn" onclick="shareItem(${k})">${IC.share}${t('fv.share')}</button><button class="btn" onclick="shareImg(${k})">${IC.img}${t('fv.img')}</button><button class="btn" onclick="feedback(${k})">${IC.warn}${t('fb.btn')}</button>${ACC.can(r[0])?`<button class="btn" onclick="ACC.stock(${k})">${IC.pin}${ACC.t('where')}</button>`:''}</div>
-  <div class="sec"><h3>${t('hist')}</h3>${chart(r[C.hist])}</div>
+  <div class="sec"><h3>${t('hist')}</h3>${timingBox(x)}${chart(r[C.hist])}</div>
   ${same.length?`<div class="sec"><h3>${t('same')}</h3>${(c=>c?`<p class="meta" style="margin:0 0 8px">${esc(t('rv.code')(c))}</p>`:'')(mcode(r[2],same.map(y=>y.r[2])))}<div class="cmp">${same.map(y=>`<a onclick="openItem(${y.i})"><span><span class="nm">${esc(y.r[2])}</span><div class="meta">${st(y.r[0])}</div></span><span class="pr num">${money(y.r[3])}</span></a>`).join('')}</div><p class="meta" style="margin-top:8px"><a href="#" onclick="event.preventDefault();feedback(${k},t('rv.wrongMsg'))">${esc(t('rv.wrong'))}</a></p></div>`:''}
   ${C.ab!=null&&r[C.ab]?`<div class="sec" id="absec"><h3>${t('ab.h')}</h3><p class="meta">${t('ab.load')}</p></div>`:''}`;
   if(C.ab!=null&&r[C.ab]){ const el=document.getElementById('absec'); ABR.fill(r[C.ab],el); }
@@ -709,11 +735,46 @@ function bindApplied(){ ap.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{ co
     S.page=0; afterChange(); refreshTool(); });
   const c=document.getElementById('clr'); if(c) c.onclick=()=>{ Object.assign(S,fresh0(),{q:S.q,sort:S.sort==='ppu'?'save':S.sort,dir:S.sort==='ppu'?-1:S.dir}); afterChange(); refreshTool(); };
   const x=document.getElementById('spx'); if(x) x.onclick=()=>{ SP.open=!SP.open; x.textContent=SP.open?t('specHide'):t('specBtn'); specPanel(); }; }
-function filtered(noSpec){ const w=fold(S.q).split(/\s+/).filter(Boolean); const sp=noSpec?[]:Object.entries(S.spec).filter(e=>e[1].length);
-  return X.filter(x=>(!S.store.length||S.store.includes(x.r[0]))&&(!S.cat.length||S.cat.includes(x.cat))&&(!S.brand.length||S.brand.includes(x.brand))&&(!S.vg.length||S.vg.includes(x.vg))
+// ---- search: Cyrillic → Latin, accents dropped, synonyms; when no article has every word, the closest ones (most words, model
+// codes and numbers count most) instead of nothing; a word no article contains is corrected to the nearest word in the catalogue
+const CYRL={а:'a',б:'b',в:'v',г:'g',д:'d',ђ:'dj',е:'e',ж:'z',з:'z',и:'i',ј:'j',к:'k',л:'l',љ:'lj',м:'m',н:'n',њ:'nj',о:'o',п:'p',р:'r',с:'s',т:'t',ћ:'c',у:'u',ф:'f',х:'h',ц:'c',ч:'c',џ:'dz',ш:'s'};
+const lat=s=>String(s||'').toLowerCase().replace(/[а-яђјљњћџ]/g,c=>CYRL[c]??c);
+const SYN=(()=>{ const g=[['tv','televizor','telka'],['laptop','notebook','prenosni racunar'],['telefon','mobilni','smartphone','mobitel'],['frizider','hladnjak'],['slusalice','bubice','headset','headphones'],
+  ['mis','mouse'],['tastatura','keyboard'],['monitor','ekran'],['racunar','desktop','pc'],['usisivac','vacuum'],['sudomasina','masina za pranje sudova'],['ves masina','masina za pranje vesa'],
+  ['susilica','masina za susenje'],['sporet','stednjak'],['rerna','pecnica'],['klima','klima uredjaj','inverter'],['bojler','grejac vode'],['aparat za kafu','espreso','espresso','kafemat'],
+  ['zvucnik','speaker','bluetooth zvucnik'],['sat','smart watch','smartwatch','pametni sat'],['punjac','charger'],['kabl','kabal','cable'],['stampac','printer'],['ruter','router'],
+  ['konzola','playstation','ps5','xbox'],['tablet','ipad'],['fen','fen za kosu'],['blender','mikser'],['pegla','parna stanica']];
+  const m={}; for(const a of g) for(const w of a) m[w]=[...new Set([...(m[w]||[]),...a])]; return m; })();
+let VOC=null;
+function vocab(){ if(VOC) return VOC; VOC=new Map(); for(const x of X) for(const w of x.low.split(/[^a-z0-9]+/)) if(w.length>=4&&w.length<=24) VOC.set(w,(VOC.get(w)||0)+1); return VOC; }
+function near(a,b,max){ if(Math.abs(a.length-b.length)>max) return false; let pp=null, p=Array.from({length:b.length+1},(_,j)=>j);
+  for(let i=1;i<=a.length;i++){ const c=[i]; let lo=i; for(let j=1;j<=b.length;j++){ c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+    if(pp&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) c[j]=Math.min(c[j],pp[j-2]+1); if(c[j]<lo) lo=c[j]; } if(lo>max) return false; pp=p; p=c; } return p[b.length]<=max; }
+function fix(w){ const max=w.length>=8?2:1; let best=null, bn=0; for(const [v,n] of vocab()) if(n>bn&&v[0]===w[0]&&near(w,v,max)){ best=v; bn=n; } return best; }
+function qTokens(q){ const raw=fold(lat(q)); let ws=raw.split(/\s+/).filter(Boolean);
+  // multi-word synonyms first ("ves masina"), then single words
+  const out=[]; for(let i=0;i<ws.length;i++){ const two=ws[i]+' '+(ws[i+1]||''), three=two+' '+(ws[i+2]||'');
+    if(SYN[three.trim()]&&ws[i+2]){ out.push({w:three,alt:SYN[three]}); i+=2; continue; } if(SYN[two.trim()]&&ws[i+1]){ out.push({w:two,alt:SYN[two]}); i++; continue; }
+    out.push({w:ws[i],alt:SYN[ws[i]]||[ws[i]]}); }
+  for(const t of out) t.wt=/\d/.test(t.w)?3:t.w.length>=4?2:1;
+  return out; }
+const hit=(x,t)=>t.alt.some(z=>x.low.includes(z));
+function filtered(noSpec){ const sp=noSpec?[]:Object.entries(S.spec).filter(e=>e[1].length);
+  const ok=x=>(!S.store.length||S.store.includes(x.r[0]))&&(!S.cat.length||S.cat.includes(x.cat))&&(!S.brand.length||S.brand.includes(x.brand))&&(!S.vg.length||S.vg.includes(x.vg))
     &&(!S.min||x.r[3]>=+S.min)&&(!S.max||x.r[3]<=+S.max)&&(!S.onlyDisc||x.claimed>0)&&(!S.onlyReal||(x.real!=null&&x.real>0))
-    &&(!S.onlyXs||x.xs>0)&&(!S.onlyBest||!x.xs)&&(!S.onlyNew||x.since===TODAY)&&w.every(z=>x.low.includes(z))
-    &&(!sp.length||sp.every(([k,vs])=>{ const v=specs(x)[k]; return v!=null&&vs.includes(String(v)); }))); }
+    &&(!S.onlyXs||x.xs>0)&&(!S.onlyBest||!x.xs)&&(!S.onlyNew||x.since===TODAY)
+    &&(!sp.length||sp.every(([k,vs])=>{ const v=specs(x)[k]; return v!=null&&vs.includes(String(v)); }));
+  S.approx=0; S.fixed='';
+  const ts=qTokens(S.q); if(!ts.length) return X.filter(ok);
+  let r=X.filter(x=>ok(x)&&ts.every(t=>hit(x,t))); if(r.length) return r;
+  // a word nothing contains → the nearest catalogue word (samsnug → samsung)
+  const fx=[]; for(const t of ts) if(t.w.length>=4&&!/\d/.test(t.w)&&!X.some(x=>hit(x,t))){ const b=fix(t.w); if(b){ fx.push(b); t.alt=[b]; t.w=b; } }
+  if(fx.length){ r=X.filter(x=>ok(x)&&ts.every(t=>hit(x,t))); if(r.length){ S.fixed=ts.map(t=>t.w).join(' '); return r; } }
+  if(ts.length<2) return r;
+  // the closest articles: most of the words, model codes and numbers weigh most; at least half the weight and one strong word
+  const tot=ts.reduce((a,t)=>a+t.wt,0), need=Math.max(2,Math.ceil(tot/2));
+  r=[]; for(const x of X){ if(!ok(x)) continue; let sc=0, strong=false; for(const t of ts) if(hit(x,t)){ sc+=t.wt; if(t.wt>=2) strong=true; } if(sc>=need&&strong){ x._sc=sc; r.push(x); } }
+  if(r.length) S.approx=1; return r; }
 // ---- the analysis panel (appears only when a category is chosen)
 function specPanel(){ const el=document.getElementById('specp'); if(!el) return; if(!SP.open||!S.cat.length){ el.innerHTML=''; return; }
   const base=filtered(true); const med=a=>{ const s=a.slice().sort((p,q)=>p-q); const m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; };
@@ -735,8 +796,8 @@ function sortOptions(){ const s=document.getElementById('so'); if(!s) return;
   s.innerHTML=Object.keys(SDEF).filter(k=>k!=='ppu'||S.ppu).map(k=>`<option value="${k}" ${S.sort===k?'selected':''}>${k==='ppu'?t('ppuSort')(t('PU')[S.ppu]||SPK[S.ppu].u):t('sorts')[k]}</option>`).join(''); }
 const ppuTxt=x=>{ if(cur!=='search'||!S.ppu) return ''; const v=specs(x)[S.ppu]; return v?`<div class="meta num">${nf(Math.round(x.r[3]/v))} ${t('x.cur')}/${t('PU')[S.ppu]||SPK[S.ppu].u}</div>`:''; };
 function results(){ if(!document.getElementById('res')) return; sortOptions(); specPanel();
-  let rs=sortRows(filtered(),SC,S); const pages=Math.max(1,Math.ceil(rs.length/S.per)); if(S.page>=pages) S.page=pages-1;
-  cnt.textContent=t('found')(rs.length.toLocaleString(loc())); mbf.textContent=t('filters')+(nF()?` (${nF()})`:''); mbs.textContent=t('sort');
+  let rs=sortRows(filtered(),SC,S); if(S.approx) rs.sort((a,b)=>b._sc-a._sc); const pages=Math.max(1,Math.ceil(rs.length/S.per)); if(S.page>=pages) S.page=pages-1;
+  cnt.textContent=t('found')(rs.length.toLocaleString(loc()))+(S.approx?' · '+t('approx'):S.fixed?' · '+t('fixed')(S.fixed):''); mbf.textContent=t('filters')+(nF()?` (${nF()})`:''); mbs.textContent=t('sort');
   const pg_=rs.slice(S.page*S.per,(S.page+1)*S.per);
   res.innerHTML=!rs.length?`<div class="list empty">${t('none')}</div>`:isM()?`<div class="list m">${pg_.map(row).join('')}</div>`:tableHTML(pg_,SC.filter(c=>c.k!=='ppu'),S,'srt');
   pg.innerHTML=pages>1?`<button class="btn" ${S.page?'':'disabled'} onclick="S.page--;results();scrollTo({top:0})">${t('prev')}</button><span class="num">${t('page')(S.page+1,pages)}</span><button class="btn" ${S.page<pages-1?'':'disabled'} onclick="S.page++;results();scrollTo({top:0})">${t('next')}</button>`:''; }
@@ -893,7 +954,7 @@ function chrome(){ document.documentElement.lang=lang; const [d,h]=D.updated.spl
   const ls=document.getElementById('lsel'); if(ls){ ls.value=['sr','en'].includes(lang)?'':lang; ls.classList.toggle('on',!['sr','en'].includes(lang)); }
   fresh.textContent=t('fresh')(ds,h)+((D.problems||[]).length?' · '+t('prob')(D.problems.length):'');
   { const age=(Date.now()-new Date(D.updated.replace(' ','T')+':00+01:00'))/36e5; if(age>9&&!document.getElementById('stale')){ const b=document.createElement('div'); b.id='stale'; b.className='wrap meta'; b.style.cssText='padding:8px 16px;background:var(--warnbg);color:var(--warn);font-weight:700'; document.querySelector('.hd').after(b); } const sb_=document.getElementById('stale'); if(sb_) sb_.textContent=t('rv.stale'); } fresh.title=(D.problems||[]).join('\n');
-  foot.innerHTML=`<div><h2 class="fh2">${t('foot.h')}</h2><p>${t('foot.p1')}</p><p>${t('foot.p2')}</p></div><div><h2 class="fh2">${t('foot.h2')}</h2><p>${t('foot.p3')}</p><p>babl · ${t('fresh')(ds,h)}</p><p class="meta">${t('x.priv')} <a href="#" onclick="event.preventDefault();trackSwitch()">${(()=>{ let o=false; try{ o=localStorage.getItem('notrack')==='1'; }catch(e){} return o?t('x.statsOn'):t('x.statsOff'); })()}</a></p><p><a href="${lp()}popusti.html">${t('x.today')}</a> · <a href="${lp()}crni-petak.html">${t('x.bf')}</a> · <a href="/sitemap.xml">${t('x.sitemap')}</a> · <a href="#" onclick="event.preventDefault();feedback()">${t('x.suggest')}</a>${t('x.auto')?`<br><span class="meta">${t('x.auto')}</span>`:''}<span id="inst"></span></p></div>`; showInstall();
+  foot.innerHTML=`<div><h2 class="fh2">${t('foot.h')}</h2><p>${t('foot.p1')}</p><p>${t('foot.p2')}</p></div><div><h2 class="fh2">${t('foot.h2')}</h2><p>${t('foot.p3')}</p><p>babl · ${t('fresh')(ds,h)}</p><p class="meta">${t('x.priv')} <a href="#" onclick="event.preventDefault();trackSwitch()">${(()=>{ let o=false; try{ o=localStorage.getItem('notrack')==='1'; }catch(e){} return o?t('x.statsOn'):t('x.statsOff'); })()}</a></p><p><a href="${lang==='en'?'/en/':lang==='cir'?'/cir/':'/'}kako-radimo.html">${lang==='en'?'How we work':lang==='cir'?'Како радимо':'Kako radimo'}</a> · <a href="${lp()}popusti.html">${t('x.today')}</a> · <a href="${lp()}crni-petak.html">${t('x.bf')}</a> · <a href="/sitemap.xml">${t('x.sitemap')}</a> · <a href="#" onclick="event.preventDefault();feedback()">${t('x.suggest')}</a>${t('x.auto')?`<br><span class="meta">${t('x.auto')}</span>`:''}<span id="inst"></span></p></div>`; showInstall();
   document.querySelectorAll('.lng button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang)); A11Y.apply(); }
 document.getElementById('tabs').onclick=e=>{ const k=e.target.closest('button')?.dataset.t; if(k) go(k); };
 async function setLang(l){ if(!LANGS[l]) return; if(!(await needLang(l))) { toast('…'); return; } lang=l; try{ localStorage.setItem('lang',lang); }catch(e){} chrome(); go(cur); if(typeof ACC!=='undefined') ACC.repaint&&ACC.repaint(); if(typeof TRK==='function') TRK('lang',{data:{to:l}}); }

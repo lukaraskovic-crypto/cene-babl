@@ -20,7 +20,7 @@ try:     # the smaller shops read by the generic reader
 except Exception:
     pass
 
-def _history(db_path, days=120):
+def _history(db_path, days=370):   # a year of price changes: the article panel shows 30/90/180/365 days
     if not db_path.exists(): return {}, {}
     import importlib.util
     spec = importlib.util.spec_from_file_location("catalog", HERE / "catalog.py"); cat = importlib.util.module_from_spec(spec); spec.loader.exec_module(cat)
