@@ -1,0 +1,31 @@
+name: Shop scout
+# Weekly: finds tech shops in Serbia and the rest of Europe and checks whether they allow automated reading (shop_scout.py).
+# Results: Supabase table shop_scout, the job summary, shop_scout.csv (artifact) and an e-mail with the new candidates.
+on:
+  schedule:
+    - cron: "23 5 * * 1"          # Mondays 05:23 UTC, after the morning run
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: shop-scout, cancel-in-progress: false }
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+      REPORT_EMAIL: ${{ secrets.REPORT_EMAIL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - name: Scout
+        run: python shop_scout.py 2>&1 | tee job.log; exit ${PIPESTATUS[0]}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: shop-scout, path: shop_scout.csv, retention-days: 90, if-no-files-found: ignore }
+      - name: Report to the database (ops_log)
+        if: always()
+        continue-on-error: true
+        env: { JOB_NAME: shop scout, JOB_STATUS: "${{ job.status }}" }
+        run: python report_job.py job.log
