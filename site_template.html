@@ -197,7 +197,7 @@ td .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;over
 </style><script defer src="https://www.rampify.dev/tracker.js" data-site-id="a0cb7aa7-e5cc-4c3c-9c50-e163821917ab"></script></head><body>
 <a class="skip" href="#main" id="skip">Preskoči na sadržaj</a>
 <header class="hd"><div class="wrap"><h1 class="sr-only" id="h1">babl cene – istorija cena tehnike i provera popusta u Srbiji</h1>
- <div class="row"><a class="wm" href="./"><i class="mk">b</i><b>babl</b><span>cene</span></a><div class="sp"></div><a href="/proveri.html" title="Nalepi link iz prodavnice i proveri popust" style="text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;border:1.5px solid currentColor;margin-right:10px;white-space:nowrap;color:inherit">🔎 Proveri link</a><div class="fresh" id="fresh"></div>
+ <div class="row"><a class="wm" href="./"><i class="mk">b</i><b>babl</b><span>cene</span></a><div class="sp"></div><a id="extb" hidden target="_blank" rel="noopener" style="text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;color:var(--primary);margin-right:6px" title="Dok gledaš proizvod u prodavnici, babl pokaže da li je popust stvaran">🧩 Dodatak za Chrome</a><a href="/proveri.html" title="Nalepi link iz prodavnice i proveri popust" style="text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;border:1.5px solid currentColor;margin-right:10px;white-space:nowrap;color:inherit">🔎 Proveri link</a><div class="fresh" id="fresh"></div>
   <div class="ctl"><button class="a11b" id="a11b" onclick="A11Y.open()" aria-label="Pristupačnost" title="Pristupačnost">Aa</button><select class="a11b cursel" id="curb" onchange="CUR.set(this.value)" hidden><option value="RSD">din</option><option value="EUR">€</option><option value="USD">$</option></select><button class="a11b" id="imgb" onclick="PH.toggle()" aria-pressed="false" hidden></button><button class="acct" id="acct" onclick="ACC.open()"></button><div class="lng"><button data-l="sr">SR</button><button data-l="en">EN</button><select id="lsel" aria-label="Jezik / Language"></select></div></div></div>
  <nav class="tabs" id="tabs"></nav></div></header>
 <main class="wrap" id="main" tabindex="-1"></main>
@@ -1020,6 +1020,8 @@ function chrome(){ document.documentElement.lang=lang; const [d,h]=D.updated.spl
 document.getElementById('tabs').onclick=e=>{ const k=e.target.closest('button')?.dataset.t; if(k) go(k); };
 async function setLang(l){ if(!LANGS[l]) return; if(!(await needLang(l))) { toast('…'); return; } lang=l; try{ localStorage.setItem('lang',lang); }catch(e){} chrome(); go(cur); if(typeof ACC!=='undefined') ACC.repaint&&ACC.repaint(); if(typeof TRK==='function') TRK('lang',{data:{to:l}}); }
 document.querySelectorAll('.lng button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+{ const eb=document.getElementById('extb'), ua=navigator.userAgent;   // the Chrome extension: desktop Chrome/Edge/Opera/Brave only
+  if(eb&&D.ext&&/Chrome\//.test(ua)&&!/Mobile|Android/.test(ua)){ eb.href=D.ext; eb.hidden=false; eb.onclick=()=>{ if(typeof TRK==='function') TRK('ext',{}); }; } }
 { const ls=document.getElementById('lsel'); ls.innerHTML=`<option value="">🌐</option>`+Object.entries(LANGS).filter(([k])=>!['sr','en'].includes(k)).map(([k,v])=>`<option value="${k}" lang="${v[1]}">${v[0]}</option>`).join(''); ls.onchange=()=>{ if(ls.value) setLang(ls.value); }; }
 PH.init();
 window.addEventListener('hashchange',()=>{ if(location.hash==='#admin') go('admin'); else tabs(); });

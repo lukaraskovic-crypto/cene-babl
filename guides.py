@@ -6,6 +6,10 @@ pages():    three Serbian landing pages that answer real searches, rebuilt every
             istorija-cena-tehnike.html, lazni-popusti.html, uporedi-cene.html
 """
 import datetime as dt
+try:      # the Chrome Web Store page of the babl extension (config.json "extension_url"); no button while it is empty
+    import json as _json, pathlib as _pl
+    _EXT = (_json.loads((_pl.Path(__file__).resolve().parent / "config.json").read_text(encoding="utf-8")).get("extension_url") or "").strip()
+except Exception: _EXT = ""
 import html
 
 GUIDES = [("proveri.html", "Proveri link"), ("istorija-cena-tehnike.html", "Istorija cena tehnike"), ("lazni-popusti.html", "Kako prepoznati lažni popust"),
@@ -80,7 +84,8 @@ def pages(W, page, S, arts, cats, catname, bystore, li, upd, log=print):
                 '<button class="btn pri" type="submit" style="border:0;cursor:pointer;font-size:16px">Proveri</button></form><div id="pl-out" aria-live="polite"></div>'
                 f"<h2>Koje prodavnice pokrivamo</h2><p>{e(', '.join(sorted(bystore)))}. Ukupno oko {_nf(len(arts))} artikala tehnike, cene proveravamo svakog dana.</p>"
                 "<h2>Još brže: babl dodatak za Chrome</h2><p>Sa dodatkom ti ne treba ni link: dok gledaš proizvod na sajtu prodavnice, babl u uglu ekrana pokaže da li je popust stvaran.</p>"
-                '<script src="/proveri.js" defer></script>')
+                + (f'<p><a class="btn pri" href="{e(_EXT)}" target="_blank" rel="noopener">Dodaj babl u Chrome – besplatno</a> <a href="/dodatak-privatnost.html">Privatnost dodatka</a></p>' if _EXT else "")
+                + '<script src="/proveri.js" defer></script>')
         W("sr", "proveri.html", page("sr", S, "Proveri link – da li je popust na tehnici stvaran? | babl cene",
           "Nalepi link do proizvoda iz Gigatrona, WinWina, Big Banga, Ananasa i drugih prodavnica i odmah vidi da li je popust stvaran, istoriju cene i gde je isti model jeftiniji.",
           "proveri.html", body, [("Proveri link", "")], alts=["sr"]))

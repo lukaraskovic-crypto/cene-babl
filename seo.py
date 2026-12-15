@@ -325,6 +325,7 @@ HOW = {
                             "Ocene samo porede objavljene cene. Nisu tvrdnja o namerama prodavnice niti pravna ocena. Podaci mogu kasniti ili imati greške – proverite cenu u prodavnici pre kupovine."])],
    idx_h="Udeo potvrđenih popusta po prodavnicama", idx_p="Među današnjim oglašenim popustima koje možemo da proverimo: koliki deo je stvarno ispod najniže cene iz prethodnih 30 dana. Prikazane su prodavnice sa bar {m} proverenih popusta. Stanje: {d}.",
    cols=("Prodavnica", "Provereno", "Potvrđeno", "Nije ispod minimuma", "Iznad minimuma"),
+   ext_h="Dodatak za Chrome", ext_p="Dok gledaš proizvod u nekoj od prodavnica koje pratimo, dodatak u uglu ekrana pokaže da li je popust stvaran. Adresu stranice ne šalje nikome – proverava je u tvom pregledaču.", ext_a="Dodaj u Chrome", ext_priv="Privatnost dodatka",
    store_line="Od {n} oglašenih popusta koje smo danas proverili: {r} potvrđeno, {f} nije ispod 30-dnevnog minimuma, {x} iznad njega.", more="Kako proveravamo", foot="Kako radimo"),
  "en": dict(title="How we work – price sources, rules and confirmed discounts by store", crumb="How we work",
    desc="Where babl cene gets its prices, how discounts are checked, how prices abroad are compared and the share of confirmed discounts at each store.",
@@ -344,6 +345,7 @@ HOW = {
                             "Ratings only compare published prices. They are not a claim about a store's intentions or a legal assessment. Data can be delayed or wrong – check the price with the store before buying."])],
    idx_h="Share of confirmed discounts by store", idx_p="Of today's advertised discounts that we can check: the share that is really below the lowest price of the previous 30 days. Stores with at least {m} checked discounts. As of {d}.",
    cols=("Store", "Checked", "Confirmed", "Not below the low", "Above the low"),
+   ext_h="Chrome extension", ext_p="While you look at a product in one of the stores we track, the extension shows in the corner whether the discount is real. It sends the page address to no one – the check runs in your browser.", ext_a="Add to Chrome", ext_priv="Extension privacy",
    store_line="Of {n} advertised discounts we checked today: {r} confirmed, {f} not below the 30-day low, {x} above it.", more="How we check", foot="How we work"),
 }
 HOW["cir"] = _deep(HOW["sr"], cyr)
@@ -366,6 +368,9 @@ def how_page(l, S, H, bystore, upd, n_abroad):
         body += (f'<h2 id="popusti">{e(H["idx_h"])}</h2><p>{e(F(H["idx_p"], m=HOW_MIN, d=upd))}</p><div style="overflow-x:auto"><table><thead><tr>' + "".join(f"<th>{e(c)}</th>" for c in H["cols"]) + "</tr></thead><tbody>"
                  + "".join(f'<tr><td><a href="/{p}prodavnica/{slug(s_)}.html">{e(s_)}</a></td><td>{n}</td><td><b>{pc(r, n)}</b></td><td>{pc(f, n)}</td><td>{pc(x, n)}</td></tr>' for s_, n, r, f, x in rows)
                  + "</tbody></table></div>")
+    try: ext = (json.loads((HERE / "config.json").read_text(encoding="utf-8")).get("extension_url") or "").strip()
+    except Exception: ext = ""
+    if ext: body += f'<h2>{e(H["ext_h"])}</h2><p>{e(H["ext_p"])} <a href="{e(ext)}" target="_blank" rel="noopener">{e(H["ext_a"])}</a> · <a href="/dodatak-privatnost.html">{e(H["ext_priv"])}</a></p>'
     return page(l, S, H["title"], H["desc"], "kako-radimo.html", body, [(H["crumb"], "")])
 
 def how_line(l, v):
