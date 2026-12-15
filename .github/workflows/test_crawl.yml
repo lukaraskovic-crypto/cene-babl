@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        store: [candidates]
+        store: [jsprobe]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
