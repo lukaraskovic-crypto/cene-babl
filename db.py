@@ -147,14 +147,16 @@ def usage_summary(hours=24):
     """Short text about the website's last `hours`: visitors, searches, most opened articles, clicks to shops."""
     import datetime as _d
     since = (_d.datetime.now(_d.timezone.utc) - _d.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    ev = [e for e in select("events", f"select=sid,ev,tab,q,store,item,mobile,ref&ts=gte.{since}") if not e["sid"].startswith("testsession")]
+    ev = [e for e in select("events", f"select=sid,ev,tab,q,store,item,mobile,ref,data&ts=gte.{since}") if not e["sid"].startswith("testsession")]
     if not ev: return f"Website (last {hours} h): no visitors."
     from collections import Counter
     bots = {e["sid"] for e in ev if e["ev"] == "bot"}
     alls = {e["sid"] for e in ev} - bots
     # A crawler that runs JavaScript loads one page per "session" and does nothing else (Dec 2026: ~3,800 such loads in 4 hours).
     # A person leaves at least one more event (visit, leave, search, tab, click…), so only those sessions count as visitors.
-    sids = {e["sid"] for e in ev if e["ev"] not in ("page", "bot")} - bots
+    # Crawlers also send a 'leave' 1–3 s after the page loads (9–11 Dec 2026), so a bare page + leave counts only after 4+ seconds.
+    sec = lambda e: int((e.get("data") or {}).get("sec") or 0) if str((e.get("data") or {}).get("sec") or "").isdigit() else 0
+    sids = {e["sid"] for e in ev if e["ev"] not in ("page", "bot", "leave") or (e["ev"] == "leave" and sec(e) >= 4)} - bots
     silent = len(alls - sids)
     if not sids: return f"Website (last {hours} h): no visitors ({silent} page loads without any action, {len(bots)} known bots)."
     mob = {e["sid"] for e in ev if e.get("mobile") and e["sid"] in sids}
@@ -210,7 +212,7 @@ def report_html(u, runs=(), x=None):
            ["Akcija po posetiocu (prosek)", "", str(u.get("events_per_user") or "–").replace(".", ",")]]
     peak = sorted(u.get("hours") or [], key=lambda x: -x[1])[:3]
     out = [f'<div style="max-width:660px;margin:0 auto;padding:8px 4px;color:#111827">',
-           f'<h2 style="font:700 20px Arial;margin:0 0 2px">babl cene – dnevni izveštaj</h2><p style="font:13px Arial;color:#6b7280;margin:0 0 14px">Dan: {e(u.get("day"))} (juče) · korisnik = jedna poseta (sesija), bez kolačića</p>',
+           f'<h2 style="font:700 20px Arial;margin:0 0 2px">babl cene – dnevni izveštaj</h2><p style="font:13px Arial;color:#6b7280;margin:0 0 14px">Dan: {e(u.get("day"))} (juče) · korisnik = jedna poseta (sesija) u kojoj je osoba nešto uradila ili ostala 4+ sekunde, bez kolačića · ne računaju se: {nf(u.get("silent_day"))} učitavanja bez ikakve radnje (crawleri) i {nf(u.get("bots_day"))} poznatih botova</p>',
            '<table cellspacing="6" cellpadding="0" style="width:100%;max-width:640px"><tr>' + tile("Juče", nf(d), delta) + tile("Ovaj mesec (MTD)", nf(u.get("users_mtd"))) +
            tile("Ova godina (YTD)", nf(u.get("users_ytd"))) + tile("Klikova ka radnjama", nf(c.get("out")), "juče") + "</tr></table>",
            table("Ponašanje posetilaca (juče)", beh, ["", "Posetilaca", "Udeo"]),
