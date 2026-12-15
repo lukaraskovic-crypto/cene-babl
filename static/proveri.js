@@ -41,8 +41,17 @@
     let r = null, meta = null;
     try { r = (await fetch(BASE + '/share/lk/' + shard(k) + '.json').then(x => x.json()))[k]; } catch (e) {}
     if (!r) {
+      let f = null;     // a foreign shop's product we compare with Serbia (share/lk-ab/, written by abroad.py)
+      try { f = (await fetch(BASE + '/share/lk-ab/' + shard(k) + '.json').then(x => x.json()))[k]; } catch (e) {}
+      if (f) { await foreign(f, out); return; }
       try { meta = await fetch(BASE + '/share/lk/meta.json').then(x => x.json()); } catch (e) {}
       const host = k.split('/')[0], known = meta && meta.hosts.includes(host);
+      let fm = null; if (!known) { try { fm = await fetch(BASE + '/share/lk-ab/meta.json').then(x => x.json()); } catch (e) {} }
+      if (fm && fm.hosts.includes(host)) {
+        out.innerHTML = '<div class="box"><b>Ovu stranu prodavnicu pratimo, ali za ovaj artikal nemamo isti model u Srbiji.</b><br>Poredimo samo proizvode koje prodaju i naše prodavnice, po šifri modela ili po nazivu. Probaj pretragu po nazivu modela.</div>'
+          + `<p><a class="btn pri" href="/#q=${encodeURIComponent(k.split('/')[1].replace(/[-_]+/g, ' ').replace(/\.html$/, '').slice(0, 60))}">Pretraži po nazivu</a></p>`;
+        return;
+      }
       out.innerHTML = `<div class="box"><b>${known ? 'Ovaj artikal još ne pratimo.' : 'Ova prodavnica još nije na babl-u.'}</b><br>`
         + (known ? 'Pratimo samo tehniku, i to artikle koji su na sajtu prodavnice bili vidljivi u poslednjim danima. Probaj pretragu po nazivu modela.' : 'Pratimo: ' + esc((meta ? meta.hosts : []).join(', ')) + '.')
         + `</div><p><a class="btn pri" href="/#q=${encodeURIComponent(k.split('/')[1].replace(/[-_]+/g, ' ').replace(/\.html$/, '').slice(0, 60))}">Pretraži po nazivu</a></p>`;
@@ -57,6 +66,25 @@
       ${chart(r.h, r.p)}
       <p style="margin-top:14px"><a class="btn pri" href="/#a=${encodeURIComponent(r.i)}">🔔 Prati cenu – javićemo ti kad padne</a>${r.u ? `<a class="btn" href="/${esc(r.u)}">Istorija cene</a>` : ''}</p></div>
       <p class="m">Tehniku ne kupuješ svaki dan – zato vredi proveriti pre plaćanja.</p>`;
+  }
+
+  const CC = {HR:'Hrvatska',SI:'Slovenija',BA:'BiH',ME:'Crna Gora',MK:'S. Makedonija',GR:'Grčka',AT:'Austrija',AL:'Albanija',CH:'Švajcarska',NL:'Holandija',BE:'Belgija',HU:'Mađarska',RO:'Rumunija',BG:'Bugarska',DE:'Nemačka',IT:'Italija',US:'SAD',GB:'V. Britanija',CN:'Kina',FR:'Francuska',ES:'Španija',PL:'Poljska'};
+  const money = (p, c) => p.toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' ' + ({ EUR: '€', USD: '$', GBP: '£' }[c] || c);
+  async function foreign(f, out) {
+    let s = null;     // the same model's Serbian listing, for its history and the "follow the price" link
+    if (f.sk) { try { s = (await fetch(BASE + '/share/lk/' + shard(f.sk) + '.json').then(x => x.json()))[f.sk]; } catch (e) {} }
+    const diff = f.l / f.sr - 1, where = (CC[f.cc] || f.cc) + ' · ' + f.s + (f.shop ? ' (' + f.shop + ')' : '');
+    const v = diff <= -0.2 ? ['good', '🙌 Isplati se naručiti', `I sa dostavom, carinom i PDV-om je oko ${pc(-diff)}% jeftinije nego u Srbiji.`]
+      : diff < 0 ? ['warn', '➖ Mala razlika', `Sa dostavom, carinom i PDV-om je samo oko ${pc(-diff)}% jeftinije – uz čekanje i rizik reklamacije, kupovina u Srbiji je obično bolja.`]
+      : ['bad', '🏠 Bolje kupiti u Srbiji', `Kad se dodaju dostava, carina i PDV, ovde je oko ${pc(diff)}% skuplje nego u Srbiji.`];
+    out.innerHTML = `<div class="box"><div class="m">${esc(where)}</div><h2 style="margin:6px 0 8px">${esc(f.t || f.n)}</h2>
+      <div><span class="pr">${money(f.p, f.c)}</span> <span class="m">≈ ${nf(f.r)} din</span></div>
+      <p style="margin:8px 0 0">Sa dostavom${f.sh ? '' : ' (procena)'}, carinom i PDV-om oko <b>${nf(f.l)} din</b>.</p>
+      <p style="margin:12px 0 4px"><span class="tag ${v[0]}">${v[1]}</span></p><p style="margin:4px 0 12px">${v[2]}</p>
+      <p><b>U Srbiji:</b> ${esc(f.n)} – od <b>${nf(f.sr)} din</b> (${esc(f.st)}).${f.m ? ' <span class="m">Prepoznato po nazivu (bez šifre modela) – proveri da je isti model.</span>' : ''}</p>
+      ${s ? chart(s.h, s.p) : ''}
+      ${s ? `<p style="margin-top:14px"><a class="btn pri" href="/#a=${encodeURIComponent(s.i)}">🔔 Prati cenu u Srbiji</a>${s.u ? `<a class="btn" href="/${esc(s.u)}">Istorija cene</a>` : ''}</p>` : ''}</div>
+      <p class="m">Procena uvoza: cena + dostava + 10% carine (na iznos preko 50 €) + 20% PDV + troškovi pošte. Cena u inostranstvu je proverena ${esc(f.d || '')}.</p>`;
   }
 
   window.addEventListener('DOMContentLoaded', () => {
