@@ -8,11 +8,9 @@ from bf_watch import Browser, log
 
 key = sys.argv[1]; light = "--light" in sys.argv
 # shops eponuda.com lists for tech that we don't crawl yet (Dec 2026); a few possible addresses each, the first that works wins
-CAND = {   # shops pametno.rs lists that we don't crawl (15 Dec 2026); addresses guessed, the wrong ones just fail
-    "Mobilni Svet": ["https://www.mobilnisvet.com", "https://www.mobilnisvet.rs"], "Frog": ["https://www.frog.rs"],
-    "Atom Computers": ["https://www.atomcomputers.rs", "https://www.atom.rs"], "Nova Computers": ["https://www.novacomputers.rs"],
-    "List Computers": ["https://www.listcomputers.rs", "https://www.list.rs"], "Microsystems": ["https://www.microsystems.rs"],
-    "Tehnomax": ["https://www.tehnomax.rs"]}
+CAND = {   # shops pametno.rs lists, each with its own reader now (15 Dec 2026); real addresses from pametno's shop links
+    "Frog": ["https://frog.rs"], "Nova Computers": ["https://www.nova.co.rs"], "Atom Computers": ["https://www.atom.rs"],
+    "Mobilni Svet": ["https://www.mobilnisvet.net"]}
 # shops whose category pages are built by JavaScript: which honest way in works? (public platform API, the JSON the page itself
 # loads, or the page as the browser draws it). robots.txt is asked first for every path; a "no" is reported, never worked around.
 JS_CAND = {"Overnight": ["https://www.overnight.rs", "https://overnight.rs"], "Elbraco": ["https://www.elbraco.rs", "https://elbraco.rs"],
@@ -76,7 +74,7 @@ if key == "jsprobe":
 if key == "candidates":
     catalog.GEN_LIST = {}
     for name, homes in CAND.items():
-        for h in homes: catalog.GEN_LIST[name if name in catalog.RENDER | catalog.MP_SHOPS else f"{name} @ {h.split('//')[1]}"] = (name.lower().replace(" ", "").replace(".", ""), h)
+        for h in homes: catalog.GEN_LIST[name if name in catalog.RENDER | catalog.MP_SHOPS | set(catalog.OWN_READERS) | set(catalog.SC_SHOPS) else f"{name} @ {h.split('//')[1]}"] = (name.lower().replace(" ", "").replace(".", ""), h)
     key = "generic"
 if key == "generic":      # every shop of catalog.GEN_LIST, 2 pages per category, one table
     catalog.LIGHT = True; catalog.PAGES = 2; catalog.FULL_MINUTES = 4; catalog.LOW_MIN = 3000

@@ -467,6 +467,8 @@ SC_SHOPS = {
 }
 # G Store: its top categories hold up to ~5.000 articles (more than 100 pages), so it is read by subcategory (from the menu), without
 # consumables, cases and toys
+SC_SHOPS["Mobilni Svet"] = ("https://www.mobilnisvet.net", "{}", ["mobilni-telefoni-i-fiksni", "oprema-za-telefone", "original-apple-dodaci",
+    "tableti-i-oprema", "smart-watch--narukvice", "racunari-i-komponente", "tv-video-audio-i-foto", "kucna-elektronika"], True)   # same platform (pametno.rs find, 15 Dec 2026)
 SC_SKIP = r"(toner|kertridz|ketridz|papir|ribon|maske-i-stakla|zastitne-maske|futrol|figur|igrack|rezervni-delovi|baterije-za|kablovi|adapter|punjac|nosac|torbe|rancev|podloge|tinte|mastil|filament|oprema-za-3d)"
 
 def full_shopcard(br, store, log, max_pages=100, exclude=(), known=None, conc=3):
@@ -724,12 +726,124 @@ def _full_render(br, store, home, log, max_pages, exclude, max_cats):
     log(f"{store} full (drawn pages): {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
     return [dict(store=store, **x) for x in res["items"]], [f"{store} {f}" for f in res["fails"]], _catinfo(res)
 
+# ------------------------------------------------------------------ shops with their own page layout (pametno.rs finds, Dec 2026)
+CRAWL_UA = "Mozilla/5.0 (compatible; babl-cene/1.0; +https://cene.babl.cc)"
+
+def _robots(base):
+    """robots.txt of one host: a parser, None when there is no robots.txt (4xx = everything allowed), or False when it cannot
+    be read at all (then the shop is skipped, as the standard asks)."""
+    import urllib.request, urllib.error, urllib.robotparser
+    try:
+        with urllib.request.urlopen(urllib.request.Request(base.rstrip("/") + "/robots.txt", headers={"User-Agent": CRAWL_UA}), timeout=30) as f:
+            rp = urllib.robotparser.RobotFileParser(); rp.parse(f.read().decode("utf-8", "replace").splitlines()); return rp
+    except urllib.error.HTTPError as e:
+        return None if 400 <= e.code < 500 else False
+    except Exception:
+        return False
+
+def _ok(rp, url):
+    return rp is None or (rp is not False and rp.can_fetch("*", url))
+
+def _done(store, log, items, fails, cats, cnt, how):
+    res = dict(items=list(items.values()), fails=fails[:20], cats=len(cats), cnt=cnt, allCats=list(cats))
+    log(f"{store} full ({how}): {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
+    return [dict(store=store, **x) for x in res["items"]], [f"{store} {f}" for f in res["fails"]], _catinfo(res)
+
+def _full_frog(br, store, home, log, max_pages, exclude):
+    """Frog: its website loads every category from its own public JSON service (api2.frog.rs) – the same calls a visitor's
+    browser makes. Web price = the price; the in-store "MP cena" is a reference price, not a discount."""
+    import urllib.request
+    API = "https://api2.frog.rs"; rp = _robots(API); items, fails, cnt = {}, [], {}
+    if rp is False: return _done(store, log, {}, ["robots.txt of api2.frog.rs unreachable – skipped"], [], {}, "JSON")
+    get = lambda u: json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": CRAWL_UA, "Accept": "application/json"}), timeout=60).read())
+    try: tree = get(API + "/api/v2/categories?main=1&include=all_subcategories")
+    except Exception as e: return _done(store, log, {}, [f"category list failed: {str(e)[:80]}"], [], {}, "JSON")
+    tree = tree if isinstance(tree, list) else tree.get("data", [])
+    leaves = []
+    def walk(c, path):
+        kids = c.get("subcategories") or c.get("all_subcategories") or []
+        if kids:
+            for k in kids: walk(k, path + "/" + c["slug"])
+        else: leaves.append((c["slug"], path + "/" + c["slug"]))
+    for c in tree: walk(c, "")
+    leaves = [(sl, cp) for sl, cp in leaves if not any(cp == e or cp.startswith(e + "/") or "/" + sl == e for e in exclude)]
+    t_end = time.time() + FULL_MINUTES * 60
+    for sl, cp in leaves:
+        for pg in range(1, (max_pages or 40) + 1):
+            if time.time() > t_end: fails.append("time limit"); break
+            u = f"{API}/api/v2/categories/{sl}/products?paginate=32&page={pg}&include=discount,brand,mainImage,mainCategory"
+            if not _ok(rp, u): fails.append(f"{sl}: robots.txt says no"); break
+            try: j = get(u)
+            except Exception as e: fails.append(f"{sl} p{pg} {str(e)[:50]}"); break
+            for x in j.get("data") or []:
+                p = x.get("web_price") or x.get("price")
+                if not p or x.get("active") is False or x.get("visible") is False: continue
+                url = "https://frog.rs/p/" + x["slug"]
+                im = (x.get("main_image") or {}).get("medium") or (x.get("main_image") or {}).get("main") or ""
+                items.setdefault(url, dict(n=" ".join(str(x.get("name", "")).split()), u=url, p=int(round(float(p))), o=None, cat=sl, cp=cp, im=im if str(im).startswith("http") else ""))
+                cnt[cp] = cnt.get(cp, 0) + 1
+            if pg >= ((j.get("meta") or {}).get("last_page") or 1): break
+            time.sleep(0.4)
+    return _done(store, log, items, fails, [cp for _, cp in leaves], cnt, "JSON")
+
+def _full_nova(br, store, home, log, max_pages, exclude):
+    """Nova Computers (nova.co.rs, OpenCart): categories from the menu, server-rendered .product-thumb cards, price with VAT
+    (the "Bez PDV-a" line is dropped). robots.txt forbids ?limit= and sorting, so only ?page=N is used."""
+    rp = _robots(home); br.go(home)
+    if rp is False: return _done(store, log, {}, ["robots.txt unreachable – skipped"], [], {}, "OpenCart")
+    res = _run(br, r"""async ([maxPages,ex])=>{ const fails=[]; const items={}; const cnt={};
+      const menu=[...document.querySelectorAll('#menu a[href], nav a[href], .navbar a[href], .dropdown-menu a[href], [class*=nmd] a[href]')];
+      let cats=[...new Set(menu.map(a=>{ try{ const u=new URL(a.getAttribute('href'),location.origin); return u.origin===location.origin&&!u.search?u.pathname.replace(/\/$/,''):''; }catch(e){ return ''; } }))]
+        .filter(p=>/^\/[a-z0-9-]+\/[A-Za-z0-9-]+$/.test(p) && p.length<70);
+      cats=leavesOf(cats).filter(p=>notExcluded(p,ex)); if(!cats.length) fails.push('no categories in the menu ('+menu.length+' menu links)');
+      const pN=s=>{ s=String(s||'').replace(/[^\d.,]/g,''); if(!s) return null; if(/\.\d{2}$/.test(s)) s=s.replace(/,/g,''); else if(/,\d{2}$/.test(s)) s=s.replace(/\./g,'').replace(',','.'); else s=s.replace(/[.,]/g,''); const v=Math.round(parseFloat(s)); return v>0?v:null; };
+      for(const c of cats){ if(window.__deadline && Date.now()>window.__deadline){ fails.push('time limit'); break; } let last=1;
+        for(let p=1;p<=Math.min(maxPages,last);p++){ const t=await ft2(c+(p>1?'?page='+p:'')); if(!t){ fails.push(c+' p'+p); break; }
+          const d=new DOMParser().parseFromString(t,'text/html'); const m=(d.body.textContent.match(/\[(\d+) stranic/)||[])[1]; if(p===1&&m) last=+m;
+          const cards=[...d.querySelectorAll('.product-thumb')]; if(!cards.length) break;
+          cards.forEach(cd=>{ const a=cd.querySelector('p.naslov a[href], .caption a[href], a[href]'); if(!a) return; const img=cd.querySelector('img');
+            const n=[img&&img.getAttribute('alt'), img&&img.getAttribute('title'), a.getAttribute('title'), a.textContent].map(x=>String(x||'').trim().replace(/\s+/g,' ')).sort((x,y)=>y.length-x.length)[0];
+            const pe=cd.querySelector('p.price, .price'); if(!pe) return; const pc=pe.cloneNode(true); pc.querySelectorAll('.price-tax, .price-old').forEach(e=>e.remove());
+            const nw=pe.querySelector('.price-new'); const od=pe.querySelector('.price-old'); const pr=pN((nw||pc).textContent); let o=od?pN(od.textContent):null; if(o&&pr&&o<=pr) o=null;
+            const u=new URL(a.getAttribute('href'),location.origin).href.split('?')[0];
+            if(pr&&n&&!items[u]){ items[u]={n,u,p:pr,o,cat:c.split('/').pop(),cp:c,im:img?new URL(img.getAttribute('src')||'',location.origin).href:''}; cnt[c]=(cnt[c]||0)+1; } });
+          await sleep(500); } }
+      return {items, fails, cats, cnt}; }""", [max_pages or 40, list(exclude)])
+    res["items"] = {u: x for u, x in res["items"].items() if _ok(rp, u)}
+    return _done(store, log, res["items"], res["fails"], res["cats"], res["cnt"], "OpenCart")
+
+def _full_atom(br, store, home, log, max_pages, exclude):
+    """Atom Computers (atom.rs, an older PHP shop): categories ?gid=N from the catalogue menu, 13 articles per page (&str=N);
+    each article carries its id, name and price in a small order form. A small server – one page at a time, with pauses."""
+    rp = _robots(home); br.go(home)
+    if rp is False: return _done(store, log, {}, ["robots.txt unreachable – skipped"], [], {}, "Atom")
+    res = _run(br, r"""async ([maxPages])=>{ const fails=[]; const items={}; const cnt={};
+      const cats=[...new Map([...document.querySelectorAll('a[href*="gid="]')].map(a=>{ const g=(a.getAttribute('href').match(/gid=(\d+)/)||[])[1]; return [g, a.textContent.trim().replace(/\s+/g,' ')]; })).entries()].filter(([g,t])=>g&&t);
+      if(!cats.length) fails.push('no categories on the home page');
+      for(const [g,name] of cats){ if(window.__deadline && Date.now()>window.__deadline){ fails.push('time limit'); break; } let last=1, seenHere=0;
+        for(let p=1;p<=Math.min(maxPages,last);p++){ const t=await ft2('/?gid='+g+(p>1?'&str='+p:'')); if(!t){ fails.push('gid '+g+' p'+p); break; }
+          const d=new DOMParser().parseFromString(t,'text/html');
+          if(p===1){ const ss=[...d.querySelectorAll('a[href]')].map(a=>(a.getAttribute('href').match(/gid=(\d+)&str=(\d+)/)||[])).filter(m=>m[1]===g).map(m=>+m[2]); last=Math.max(1,...ss); }
+          const forms=[...d.querySelectorAll('form')].filter(f=>f.querySelector('input[name=ProizvodID]')); let added=0; if(forms.length<2) break;   // a menu page (one featured article only)
+          forms.forEach(f=>{ const id=f.querySelector('input[name=ProizvodID]').value; const pr=Math.round(+((f.querySelector('input[name=ProizvodCena]')||{}).value||0));
+            const n=((f.querySelector('input[name=ProizvodNaziv]')||{}).value||'').trim().replace(/\s+/g,' '); const u=location.origin+'/?sid='+id;
+            if(!pr||!n) return; if(!items[u]){ items[u]={n,u,p:pr,o:null,cat:name.toLowerCase(),cp:'/gid-'+g,im:''}; added++; } });
+          if(forms.length>1) seenHere+=added; cnt['/gid-'+g]=(cnt['/gid-'+g]||0)+added; if(!added && p>1) break; await sleep(1200); } }
+      return {items, fails, cats:cats.map(c=>'/gid-'+c[0]), cnt}; }""", [max_pages or 40])
+    res["items"] = {u: x for u, x in res["items"].items() if _ok(rp, u)}
+    return _done(store, log, res["items"], res["fails"], res["cats"], res["cnt"], "Atom")
+
+OWN_READERS = {"Frog": _full_frog, "Nova Computers": _full_nova, "Atom Computers": _full_atom}
+
 def _full_generic(br, store, home, log, max_pages, exclude, known, conc, cats, max_cats):
     max_pages = PAGES or max_pages
     br.go(home)
     if store.split(" @ ")[0] in WOO_API: return _full_woo(br, store, log, max_pages, exclude, known)
     if store.split(" @ ")[0] in MP_SHOPS: br.page.wait_for_timeout(1500); return _full_mp(br, store, log, max_pages, exclude, known)
     if store.split(" @ ")[0] in RENDER: return _full_render(br, store, home, log, max_pages, exclude, max_cats)
+    nm = store.split(" @ ")[0]
+    if nm in SC_SHOPS: return full_shopcard(br, nm, log, max_pages=max_pages, exclude=exclude, known=known)
+    if nm in OWN_READERS: return OWN_READERS[nm](br, store, home, log, max_pages, exclude)
     br.page.evaluate(GEN_JS)
     res = _run(br, r"""async ([maxPages,ex,known,conc,given,maxCats])=>{
       const fails=[]; let cats=given&&given.length?given:await gCats();
