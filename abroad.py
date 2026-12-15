@@ -732,11 +732,34 @@ def site_build(site, allit, groups, log_=print):
     for c, v in out.items(): parts.setdefault(shard(c), {})[c] = v
     for k in range(SHARDS):
         (site / "abroad" / f"{k}.json").write_text(json.dumps(parts.get(k, {}), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    try: _link_index(site, out, prods, allit)
+    except Exception as e: log_("abroad link index failed:", e)
     ruke.sort(key=lambda x: -x["save"])
     (site / "abroad" / "ruke.json").write_text(json.dumps({"date": TODAY, "eur_rsd": EUR_RSD, "items": ruke}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     log_(f"abroad prices: {len(out)} products with a price abroad ({sum(len(v['rows']) for v in out.values())} offers), {len(ruke)} 'Ruke u vis'; "
          f"{len(prods)} products with a model code, cache {len(cache)}")
     return rowcode
+
+
+def _link_index(site, out, prods, allit):
+    """share/lk-ab/<shard>.json for "Proveri link": a pasted link to a foreign shop's product → its price, the delivered
+    estimate and the same model in Serbia (sk = that Serbian listing's key in share/lk/). Same key()/shard() as lookup.py."""
+    import importlib.util
+    sp = importlib.util.spec_from_file_location("lookup", Path(__file__).resolve().parent / "lookup.py"); lk = importlib.util.module_from_spec(sp); sp.loader.exec_module(lk)
+    shards, hosts = {}, set()
+    for c, v in out.items():
+        ser = min(prods[c]["rows"], key=lambda i: allit[i].get("p") or 9e9)
+        sk = lk.key(allit[ser].get("u"))
+        for r in v["rows"]:
+            k = lk.key(r.get("u"))
+            if not k: continue
+            hosts.add(k.split("/")[0])
+            shards.setdefault(lk.shard(k), {})[k] = dict(t=r["t"], s=r["s"], shop=r.get("shop", ""), cc=r["cc"], p=r["p"], c=r["c"], r=r["r"], l=r["l"], sh=r["sh"],
+                                                         d=r["d"], sr=v["sr"], n=v["n"], st=allit[ser]["store"], sk=sk, **({"m": 1} if r.get("m") else {}))
+    d = Path(site) / "share" / "lk-ab"; d.mkdir(parents=True, exist_ok=True)
+    for f in d.glob("*.json"): f.unlink()
+    for sh, m in shards.items(): (d / f"{sh}.json").write_text(json.dumps(m, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (d / "meta.json").write_text(json.dumps({"date": TODAY, "hosts": sorted(hosts), "n": sum(len(m) for m in shards.values())}), encoding="utf-8")
 
 
 # ------------------------------------------------------------------ the block on the product pages (seo.py)

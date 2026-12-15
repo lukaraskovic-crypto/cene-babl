@@ -192,7 +192,7 @@ td .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;over
 <a class="skip" href="#main" id="skip">Preskoči na sadržaj</a>
 <header class="hd"><div class="wrap"><h1 class="sr-only" id="h1">babl cene – istorija cena tehnike i provera popusta u Srbiji</h1>
  <div class="row"><a class="wm" href="./"><i class="mk">b</i><b>babl</b><span>cene</span></a><div class="sp"></div><a href="/proveri.html" title="Nalepi link iz prodavnice i proveri popust" style="text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;border:1.5px solid currentColor;margin-right:10px;white-space:nowrap;color:inherit">🔎 Proveri link</a><div class="fresh" id="fresh"></div>
-  <div class="ctl"><button class="a11b" id="a11b" onclick="A11Y.open()" aria-label="Pristupačnost" title="Pristupačnost">Aa</button><button class="a11b" id="imgb" onclick="PH.toggle()" aria-pressed="false" hidden></button><button class="acct" id="acct" onclick="ACC.open()"></button><div class="lng"><button data-l="sr">SR</button><button data-l="en">EN</button><select id="lsel" aria-label="Jezik / Language"></select></div></div></div>
+  <div class="ctl"><button class="a11b" id="a11b" onclick="A11Y.open()" aria-label="Pristupačnost" title="Pristupačnost">Aa</button><button class="a11b" id="curb" onclick="CUR.toggle()" aria-pressed="false" hidden></button><button class="a11b" id="imgb" onclick="PH.toggle()" aria-pressed="false" hidden></button><button class="acct" id="acct" onclick="ACC.open()"></button><div class="lng"><button data-l="sr">SR</button><button data-l="en">EN</button><select id="lsel" aria-label="Jezik / Language"></select></div></div></div>
  <nav class="tabs" id="tabs"></nav></div></header>
 <main class="wrap" id="main" tabindex="-1"></main>
 <footer><div class="wrap cols" id="foot"></div><noscript><div class="wrap"><a href="/popusti.html">Potvrđena sniženja danas</a> · <a href="/top10.html">Top 10 pravih sniženja tehnike</a> · <a href="/istorija-cena-tehnike.html">Istorija cena tehnike</a> · <a href="/lazni-popusti.html">Kako prepoznati lažni popust</a> · <a href="/uporedi-cene.html">Uporedi cene tehnike</a> · <a href="/crni-petak.html">Crni petak</a> · <a href="/sitemap.xml">Mapa sajta</a></div></noscript></footer>
@@ -268,7 +268,7 @@ sr:{tabs:{search:'Pretraga',deals:'Akcije',drops:'Pojeftinilo',ruke:'Ruke u vis'
   read:'Lakše čitanje',readS:'Font prilagođen disleksiji, veći razmak između slova i redova.',links:'Podvučeni linkovi',linksS:'Svi linkovi su podvučeni.',
   motion:'Bez animacija',motionS:'Isključuje pokrete i prelaze.',big:'Veći dodirni elementi i jasan fokus',bigS:'Veća dugmad i upadljiv okvir pri kretanju tastaturom.',
   speak:'Čitanje naglas',speakS:'Dugme „Pročitaj naglas“ na stranici artikla.',say:'Pročitaj naglas',stop:'Zaustavi',reset:'Vrati podrazumevano',skip:'Preskoči na sadržaj'},
- x:{close:'Zatvori',cur:'din',lang:'Jezik',more:'Još jezika',auto:'',install:'Dodaj na početni ekran telefona',priv:'Privatnost: statistika je anonimna – bez kolačića, bez IP adresa i bez ličnih podataka; pregledač pamti samo datum vaše prve i poslednje posete.',statsOn:'Uključi statistiku',statsOff:'Isključi statistiku',toastOn:'Anonimna statistika je uključena',toastOff:'Anonimna statistika je isključena za ovaj pregledač',today:'Potvrđena sniženja danas',bf:'Crni petak',sitemap:'Mapa sajta',suggest:'Pošaljite predlog ili prijavite grešku'},
+ x:{close:'Zatvori',cur:'din',toEur:'Prikaži cene u evrima',toRsd:'Prikaži cene u dinarima',lang:'Jezik',more:'Još jezika',auto:'',install:'Dodaj na početni ekran telefona',priv:'Privatnost: statistika je anonimna – bez kolačića, bez IP adresa i bez ličnih podataka; pregledač pamti samo datum vaše prve i poslednje posete.',statsOn:'Uključi statistiku',statsOff:'Isključi statistiku',toastOn:'Anonimna statistika je uključena',toastOff:'Anonimna statistika je isključena za ovaj pregledač',today:'Potvrđena sniženja danas',bf:'Crni petak',sitemap:'Mapa sajta',suggest:'Pošaljite predlog ili prijavite grešku'},
  adm:{title:'Kategorije za detaljnu pretragu',intro:'Štikliraj šta ulazi u punu pretragu. Dugme ispod kopira novu listu i otvara GitHub – tamo nalepi (Cmd/Ctrl+A, pa Cmd/Ctrl+V) i klikni „Commit changes". Samo vlasnik repozitorijuma može da sačuva izmenu. Važi od sledećeg pokretanja.',
   filter:'Pronađi kategoriju',all:'Uključi sve',none:'Isključi sve',save:'Kopiraj i otvori GitHub',copied:'Kopirano. Nalepi u GitHub editor i klikni „Commit changes".',excluded:n=>`${n} isključeno`,
   noData:'Lista se pojavljuje posle prvog punog pokretanja.',json:'Novi sadržaj categories.json',notCrawled:'nije pretraživano'}},
@@ -328,7 +328,7 @@ en:{tabs:{search:'Search',deals:'Deals',drops:'Price drops',ruke:'Cheaper abroad
   read:'Easier reading',readS:'A dyslexia-friendly font with more space between letters and lines.',links:'Underlined links',linksS:'All links are underlined.',
   motion:'No animations',motionS:'Turns off movement and transitions.',big:'Bigger touch targets and clear focus',bigS:'Larger buttons and a strong outline when moving with the keyboard.',
   speak:'Read aloud',speakS:'A “Read aloud” button on the article page.',say:'Read aloud',stop:'Stop',reset:'Reset to default',skip:'Skip to content'},
- x:{close:'Close',cur:'RSD',lang:'Language',more:'More languages',auto:'',install:'Add to the home screen',priv:'Privacy: statistics are anonymous – no cookies, no IP addresses, no personal data; your browser only keeps the date of your first and last visit.',statsOn:'Turn statistics on',statsOff:'Turn statistics off',toastOn:'Anonymous statistics on',toastOff:'Anonymous statistics off for this browser',today:'Confirmed reductions today',bf:'Black Friday',sitemap:'Sitemap',suggest:'Send a suggestion or report a mistake'},
+ x:{close:'Close',cur:'RSD',toEur:'Show prices in euros',toRsd:'Show prices in dinars',lang:'Language',more:'More languages',auto:'',install:'Add to the home screen',priv:'Privacy: statistics are anonymous – no cookies, no IP addresses, no personal data; your browser only keeps the date of your first and last visit.',statsOn:'Turn statistics on',statsOff:'Turn statistics off',toastOn:'Anonymous statistics on',toastOff:'Anonymous statistics off for this browser',today:'Confirmed reductions today',bf:'Black Friday',sitemap:'Sitemap',suggest:'Send a suggestion or report a mistake'},
  adm:{title:'Categories in the detailed crawl',intro:'Tick what goes into the full crawl. The button copies the new list and opens GitHub – paste it there (Cmd/Ctrl+A, then Cmd/Ctrl+V) and click "Commit changes". Only the repository owner can save it. Takes effect from the next run.',
   filter:'Find a category',all:'Include all',none:'Exclude all',save:'Copy & open GitHub',copied:'Copied. Paste into the GitHub editor and click "Commit changes".',excluded:n=>`${n} excluded`,
   noData:'The list appears after the first full run.',json:'New content of categories.json',notCrawled:'not crawled'}}};
@@ -377,8 +377,14 @@ const t=k=>{ const v=k.split('.').reduce((o,p)=>o&&o[p],L[lang]||L.sr); return v
 const loc=()=>(LANGS[lang]||LANGS.sr)[1];
 const lp=()=>lang==='sr'?'/':'/'+lang+'/';
 const nf=n=>Number(n).toLocaleString('sr-RS');
-const f=n=>n?nf(n):'';
-const money=n=>n?`${nf(n)}<small>${t('x.cur')}</small>`:'';
+const f=n=>n?pv(n):'';
+// currency: dinars, or euros at the rate the site build uses for prices abroad (remembered per browser)
+const CUR=(()=>{ const K='babl_cur', R=+D.eur||117.2; let e=false; try{ e=localStorage.getItem(K)==='EUR'; }catch(_){}
+  const btn=()=>{ const b=document.getElementById('curb'); if(!b) return; b.hidden=false; b.textContent=e?'din':'€'; b.setAttribute('aria-pressed',e); b.title=b.ariaLabel=e?t('x.toRsd'):t('x.toEur'); };
+  return { R, get eur(){ return e; }, btn, toggle(){ e=!e; try{ localStorage.setItem(K,e?'EUR':'RSD'); }catch(_){} btn(); try{ FN[cur](); }catch(_){}
+    if(ov.style.display==='flex'&&openItem.k!=null){ const y=sheet.scrollTop; openItem(openItem.k); sheet.scrollTop=y; } } }; })();
+const pv=n=>{ if(!CUR.eur) return nf(n); const v=n/CUR.R; return v.toLocaleString('sr-RS',{minimumFractionDigits:v<100?2:0,maximumFractionDigits:v<100?2:0}); };
+const money=n=>n?`${pv(n)}<small>${CUR.eur?'€':t('x.cur')}</small>`:'';
 const pct=x=>Math.round(x*100)+'%';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dmy=(m,d)=>['sr','en','cir'].includes(lang)?`${+d}. ${MON[lang][+m-1]}`:(()=>{ try{ return new Date(Date.UTC(2024,+m-1,+d,12)).toLocaleDateString(loc().split('-u-')[0]+'-u-ca-gregory-nu-latn',{day:'numeric',month:'short',timeZone:'UTC'}); }catch(e){ return `${+d}. ${(MON[lang]||MON.en)[+m-1]}`; } })();
@@ -423,7 +429,7 @@ function timing(x){ const r=x.r, P=r[3], all=hpts(r[C.hist]); if(!all.length) re
   return {k,lo,hi,avg:Math.round(avg),days:span}; }
 function timingBox(x){ const v=timing(x); if(!v) return ''; const pos=v.hi>v.lo?Math.max(0,Math.min(100,(x.r[3]-v.lo)/(v.hi-v.lo)*100)):50;
   const cls={low:'good',high:'bad',mid:'neu',flat:'neu'}[v.k];
-  return `<div class="tm ${cls}"><b>${esc(t('tm.'+v.k)(v.days))}</b>${v.k==='flat'?'':`<div class="tmb" aria-hidden="true"><i style="left:${pos.toFixed(0)}%"></i></div><div class="tml num"><span>${t('tm.lo')} ${nf(v.lo)}</span><span>${t('tm.avg')} ${nf(v.avg)}</span><span>${t('tm.hi')} ${nf(v.hi)}</span></div>`}</div>`; }
+  return `<div class="tm ${cls}"><b>${esc(t('tm.'+v.k)(v.days))}</b>${v.k==='flat'?'':`<div class="tmb" aria-hidden="true"><i style="left:${pos.toFixed(0)}%"></i></div><div class="tml num"><span>${t('tm.lo')} ${f(v.lo)}</span><span>${t('tm.avg')} ${f(v.avg)}</span><span>${t('tm.hi')} ${f(v.hi)}</span></div>`}</div>`; }
 // model codes only: memory sizes, resolutions, power etc. ("12/256GB", "2560X1600", "3200MHZ", "I7-1355U") are not model codes
 const JUNK=/^(\d+(GB|TB|MB|MAH|W|WH|L|BTU|KG|HZ|MHZ|GHZ|MM|CM|V|PA|K|MP|INCH|RPM|DB)|\d+GB\d+(GB|TB)?|\d+(GB|TB)?\d+(GB|TB)|\d+X\d+|(I[3579]|U[579]|R[3579]|C[357])\d+[A-Z]*|\d+)$/;
 const kc={}; function keyset(n){ if(kc[n]) return kc[n]; return kc[n]=(n.match(/[A-Za-z0-9][A-Za-z0-9\-.+]*/g)||[]).map(z=>z.replace(/[^A-Za-z0-9]/g,'').toUpperCase()).filter(z=>z.length>=6&&/[A-Z]/.test(z)&&/\d/.test(z)&&!JUNK.test(z)); }
@@ -580,12 +586,12 @@ function why(x){ const r=x.r, g=x.vg, l=r[5]?nf(r[5])+' '+t('x.cur'):'';
 // the model code two listings were matched by (a token with letters and digits present in both names)
 function mcode(a,others){ const tk=s=>new Set(String(s).toUpperCase().split(/[^A-Z0-9-]+/).filter(w=>w.length>=5&&/\d/.test(w)&&/[A-Z]/.test(w)));
   const A=tk(a); for(const o of others){ for(const w of tk(o)){ for(const v of A){ if(w===v||(w.length>=7&&v.startsWith(w))||(v.length>=7&&w.startsWith(v))) return w.length<=v.length?w:v; } } } return ''; }
-function openItem(k){ const x=X[k], r=x.r; const ks=keyset(r[2]); const hp=(r[C.hist]||[]).map(p=>p[1]).concat([r[3]]); const minH=Math.min(...hp), atMin=hp.length>=3&&r[3]<=minH&&Math.max(...hp)>r[3];
+function openItem(k){ openItem.k=k; const x=X[k], r=x.r; const ks=keyset(r[2]); const hp=(r[C.hist]||[]).map(p=>p[1]).concat([r[3]]); const minH=Math.min(...hp), atMin=hp.length>=3&&r[3]<=minH&&Math.max(...hp)>r[3];
   setHash.a=hid(r); setHash();
   const g=C.mg!=null?r[C.mg]:0;   // match group from the site build (same brand + model code)
   const same=g?(MG[g]||[]).filter(y=>y!==x&&y.r[3]>=r[3]*0.35&&y.r[3]<=r[3]*2.9).sort((a,b)=>a.r[3]-b.r[3]).slice(0,8):[];
   sheet.innerHTML=`<div class="sh"><div><div class="meta" style="margin:0 0 6px">${st(r[0])} &nbsp; ${esc(x.cat)}</div><h2>${esc(r[2])}</h2>${PH.th(x.i,1)}</div><button class="x" onclick="closeS()" aria-label="${t('x.close')}">${IC.x}</button></div>
-  <div class="big"><span class="pr num">${money(r[3])}</span>${r[4]?`<span class="was num">${nf(r[4])}</span> <span class="pct bad">−${pct(x.claimed)}</span>`:''} ${vtag(r[6])} ${mtag(r[7])} ${bro(x)} ${atMin?`<span class="tag good">${t('fv.atMin')}</span>`:''}</div>
+  <div class="big"><span class="pr num">${money(r[3])}</span>${r[4]?`<span class="was num">${pv(r[4])}</span> <span class="pct bad">−${pct(x.claimed)}</span>`:''} ${vtag(r[6])} ${mtag(r[7])} ${bro(x)} ${atMin?`<span class="tag good">${t('fv.atMin')}</span>`:''}</div>
   ${x.claimed&&x.real!=null&&x.vg!=='none'?`<div class="meta num" style="margin:6px 0" title="${esc(t('rv.vsT'))}">${esc(t('rv.vs')(pct(x.claimed),x.real>0.005?'−'+pct(x.real):x.real<-0.005?'+'+pct(-x.real):'0%'))}</div>`:''}
   <div class="meta">${x.since?esc(t('since')(dm(x.since),x.atLeast)):''}${r[C.seen]&&r[C.seen]!==TODAY?esc(t('seen')(dm(r[C.seen]))):''}</div>
   ${(a=>a?`<div class="adv ${a[0]}">${esc(a[1])}</div>`:'')(advice(x))}${A11Y.sayBtn()}
@@ -598,7 +604,7 @@ function openItem(k){ const x=X[k], r=x.r; const ks=keyset(r[2]); const hp=(r[C.
   ${C.ab!=null&&r[C.ab]?`<div class="sec" id="absec"><h3>${t('ab.h')}</h3><p class="meta">${t('ab.load')}</p></div>`:''}`;
   if(C.ab!=null&&r[C.ab]){ const el=document.getElementById('absec'); ABR.fill(r[C.ab],el); }
   ov.style.display='flex'; sheet.scrollTop=0; document.body.style.overflow='hidden'; }
-function closeS(){ if(ov.style.display!=='flex') return; ov.style.display='none'; document.body.style.overflow=''; sheet.removeAttribute('aria-labelledby'); try{ speechSynthesis.cancel(); }catch(e){} setHash.a=''; setHash(); if(closeS.ret&&document.body.contains(closeS.ret)) closeS.ret.focus(); closeS.ret=null; }
+function closeS(){ if(ov.style.display!=='flex') return; openItem.k=null; ov.style.display='none'; document.body.style.overflow=''; sheet.removeAttribute('aria-labelledby'); try{ speechSynthesis.cancel(); }catch(e){} setHash.a=''; setHash(); if(closeS.ret&&document.body.contains(closeS.ret)) closeS.ret.focus(); closeS.ret=null; }
 document.addEventListener('focusin',e=>{ if(ov.style.display==='flex'&&!sheet.contains(e.target)&&!ov.contains(e.target)){ sheet.focus(); } });
 new MutationObserver(()=>{ if(ov.style.display==='flex'&&!closeS.open){ closeS.open=true; closeS.ret=closeS.ret||(document.activeElement!==document.body?document.activeElement:null); setTimeout(()=>{ if(!sheet.contains(document.activeElement)) sheet.focus(); },0); } if(ov.style.display!=='flex') closeS.open=false; }).observe(ov,{attributes:true,attributeFilter:['style']});
 ov.onclick=e=>{ if(e.target===ov) closeS(); }; document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeS(); closeF(); } });
@@ -803,13 +809,13 @@ function results(){ if(!document.getElementById('res')) return; sortOptions(); s
   pg.innerHTML=pages>1?`<button class="btn" ${S.page?'':'disabled'} onclick="S.page--;results();scrollTo({top:0})">${t('prev')}</button><span class="num">${t('page')(S.page+1,pages)}</span><button class="btn" ${S.page<pages-1?'':'disabled'} onclick="S.page++;results();scrollTo({top:0})">${t('next')}</button>`:''; }
 function tableHTML(rows,cols,s,fn){ return `<div class="list"><table>${thead(cols,s,fn)}<tbody>${rows.map(x=>{ const r=x.r; return `<tr onclick="openItem(${x.i})">
   <td>${st(r[0])}</td><td>${PH.th(x.i)}<div class="nm">${esc(r[2])}</div><div class="meta">${esc(x.cat)}${nlTxt(r)}</div></td>
-  <td class="r"><div class="pr num">${money(r[3])}</div>${r[4]?`<div class="was num">${nf(r[4])}</div>`:''}${ppuTxt(x)}</td>
+  <td class="r"><div class="pr num">${money(r[3])}</div>${r[4]?`<div class="was num">${pv(r[4])}</div>`:''}${ppuTxt(x)}</td>
   <td class="r">${x.claimed?`<span class="pct bad num">−${pct(x.claimed)}</span>`:''}</td><td class="r hm num">${f(r[5])}</td>
   <td class="r num">${x.save?`<span class="save" title="${esc(t('rv.saveT'))}">−${nf(x.save)}</span>`:''}</td><td class="r hm num">${x.vg==='real'&&x.real!=null?`<span class="save">−${pct(x.real)}</span>`:''}</td><td>${vtag(r[6])} ${advTag(x)}</td>
   <td class="r">${x.xs?`<div class="pr num" style="font-size:14px">${money(x.xs)}</div><div class="meta">${esc(r[11])}</div>`:''}</td>
   <td class="r hm">${spark(r[C.hist])}</td><td class="r">${dateTag(x)}</td></tr>`; }).join('')}</tbody></table></div>`; }
 function row(x){ const r=x.r; return `<div class="it" onclick="openItem(${x.i})"><div class="top"><div>${PH.th(x.i)}<div class="nm">${esc(r[2])}</div><div class="meta">${st(r[0])}${nlTxt(r)}</div></div>
-  <div class="r"><div class="pr num">${money(r[3])}</div>${r[4]?`<div class="was num">${nf(r[4])}</div>`:''}${ppuTxt(x)}</div></div>
+  <div class="r"><div class="pr num">${money(r[3])}</div>${r[4]?`<div class="was num">${pv(r[4])}</div>`:''}${ppuTxt(x)}</div></div>
   <div class="bot">${vtag(r[6])}${advTag(x)}${x.save?`<span class="save num" style="font-size:13px" title="${esc(t('rv.saveT'))}">${esc(t('rv.save')(nf(x.save),t('x.cur')))}</span>`:x.claimed?`<span class="pct bad num" style="font-size:13px">−${pct(x.claimed)}</span>`:''}${x.xs?`<span class="meta" style="margin:0">${esc(t('rv.cheaper')(r[11],nf(x.xs)))}</span>`:''}<span class="sp"></span>${dateTag(x)}</div>
   ${x.claimed&&x.real!=null&&x.vg!=='none'&&Math.abs(x.claimed-x.real)>=.02?`<div class="meta vs num" title="${esc(t('rv.vsT'))}">${esc(t('rv.vs')(pct(x.claimed),x.real>0.005?'−'+pct(x.real):x.real<-0.005?'+'+pct(-x.real):'0%'))}</div>`:''}</div>`; }
 const dateTag=x=>{ const seen=C.seen!=null&&x.r[C.seen]; if(seen&&seen!==TODAY) return `<span class="dt" title="${esc(t('rv.seenT'))}">${esc(t('rv.seen')(dm(seen)))}</span>`;
@@ -853,9 +859,9 @@ function drops(){ const rs=sortRows(dropList().filter(d=>!PF.store||d[0]===PF.st
   main.innerHTML=`<h2>${t('drops')}</h2><p class="sub">${t('dropsS')}</p>
    <div class="tool" style="margin-bottom:14px"><select class="sel ${PF.store?'set':''}" id="pst" aria-label="${esc(t('store'))}">${opt(uniq(dropList().map(d=>d[0])),PF.store,t('allStores'))}</select></div>
    ${!rs.length?`<div class="list empty">${t('none')}</div>`:isM()?`<div class="list m">${rs.map(d=>`<div class="it" style="cursor:default"><div class="top"><div><div class="nm">${link(d)}</div><div class="meta">${st(d[0])}</div></div>
-     <div class="r"><div class="pr num">${money(d[3])}</div><div class="was num">${nf(d[4])}</div></div></div><div class="bot"><span class="tag good">−${pct(d[5])}</span><span class="save num" style="font-size:13px">−${nf(d[4]-d[3])} ${t('x.cur')}</span></div></div>`).join('')}</div>`
+     <div class="r"><div class="pr num">${money(d[3])}</div><div class="was num">${pv(d[4])}</div></div></div><div class="bot"><span class="tag good">−${pct(d[5])}</span><span class="save num" style="font-size:13px">−${nf(d[4]-d[3])} ${t('x.cur')}</span></div></div>`).join('')}</div>`
    :`<div class="list"><table>${thead(PC,PF,'psrt')}<tbody>${rs.map(d=>`<tr style="cursor:default"><td>${st(d[0])}</td><td><div class="nm">${link(d)}</div><div class="meta">${esc(d[1])}</div></td>
-     <td class="r"><div class="pr num">${money(d[3])}</div><div class="was num">${nf(d[4])}</div></td><td class="r"><span class="save num">−${nf(d[4]-d[3])}</span> <span class="tag good">−${pct(d[5])}</span></td><td class="r hm num">${f(d[8])}</td></tr>`).join('')}</tbody></table></div>`}`;
+     <td class="r"><div class="pr num">${money(d[3])}</div><div class="was num">${pv(d[4])}</div></td><td class="r"><span class="save num">−${nf(d[4]-d[3])}</span> <span class="tag good">−${pct(d[5])}</span></td><td class="r hm num">${f(d[8])}</td></tr>`).join('')}</tbody></table></div>`}`;
   pst.onchange=()=>{ PF.store=pst.value; drops(); }; mbar.style.display='none'; }
 function psrt(k){ setSort(PF,k,['store','name','price'].includes(k)?1:-1); drops(); }
 // "Ruke u vis": products clearly cheaper outside Serbia even with delivery, customs and VAT (abroad/ruke.json)
@@ -871,7 +877,7 @@ function watch(){ const g={}; D.watch.forEach(w=>(g[w[0].slice(0,2)]=g[w[0].slic
   main.innerHTML=order.map(k=>`<section class="grp"><h2>${esc(t('G')[k])}</h2><p class="sub">${esc(t('G')[k+'s'])}</p>
    <div class="list m">${g[k].map(w=>`<div class="it" style="cursor:default"><div class="top"><div><div class="nm">${w[12]?`<a href="${esc(w[12])}" target="_blank" rel="noopener" style="color:inherit">${esc(w[2])}</a>`:esc(w[2])}</div>
     <div class="meta">${st(w[1])}${w[3]&&k!=='G1'?` &nbsp; ${esc(w[3])}`:''}</div></div>
-    <div class="r"><div class="pr num">${money(w[4])}</div>${w[5]?`<div class="was num">${nf(w[5])}</div>`:''}</div></div>
+    <div class="r"><div class="pr num">${money(w[4])}</div>${w[5]?`<div class="was num">${pv(w[5])}</div>`:''}</div></div>
     <div class="bot">${w[7]!==''&&w[7]!=null&&w[7]>=0.05?`<span class="tag good">${t('V.real')} −${pct(w[7])}</span>`:(w[7]!==''&&w[7]<0)?`<span class="tag bad">${t('V.raised')}</span>`:''}${mtag(String(w[11]))}
     ${w[8]?`<span class="meta" style="margin:0">${t('mktBest')}: ${nf(w[8])} (${esc(w[9])})</span>`:''}</div></div>`).join('')}</div></section>`).join('')||`<div class="list empty">${t('noWatch')}</div>`;
   mbar.style.display='none'; }
@@ -955,7 +961,7 @@ function chrome(){ document.documentElement.lang=lang; const [d,h]=D.updated.spl
   fresh.textContent=t('fresh')(ds,h)+((D.problems||[]).length?' · '+t('prob')(D.problems.length):'');
   { const age=(Date.now()-new Date(D.updated.replace(' ','T')+':00+01:00'))/36e5; if(age>9&&!document.getElementById('stale')){ const b=document.createElement('div'); b.id='stale'; b.className='wrap meta'; b.style.cssText='padding:8px 16px;background:var(--warnbg);color:var(--warn);font-weight:700'; document.querySelector('.hd').after(b); } const sb_=document.getElementById('stale'); if(sb_) sb_.textContent=t('rv.stale'); } fresh.title=(D.problems||[]).join('\n');
   foot.innerHTML=`<div><h2 class="fh2">${t('foot.h')}</h2><p>${t('foot.p1')}</p><p>${t('foot.p2')}</p></div><div><h2 class="fh2">${t('foot.h2')}</h2><p>${t('foot.p3')}</p><p>babl · ${t('fresh')(ds,h)}</p><p class="meta">${t('x.priv')} <a href="#" onclick="event.preventDefault();trackSwitch()">${(()=>{ let o=false; try{ o=localStorage.getItem('notrack')==='1'; }catch(e){} return o?t('x.statsOn'):t('x.statsOff'); })()}</a></p><p><a href="${lang==='en'?'/en/':lang==='cir'?'/cir/':'/'}kako-radimo.html">${lang==='en'?'How we work':lang==='cir'?'Како радимо':'Kako radimo'}</a> · <a href="${lp()}popusti.html">${t('x.today')}</a> · <a href="${lp()}crni-petak.html">${t('x.bf')}</a> · <a href="/sitemap.xml">${t('x.sitemap')}</a> · <a href="#" onclick="event.preventDefault();feedback()">${t('x.suggest')}</a>${t('x.auto')?`<br><span class="meta">${t('x.auto')}</span>`:''}<span id="inst"></span></p></div>`; showInstall();
-  document.querySelectorAll('.lng button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang)); A11Y.apply(); }
+  document.querySelectorAll('.lng button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang)); A11Y.apply(); CUR.btn(); }
 document.getElementById('tabs').onclick=e=>{ const k=e.target.closest('button')?.dataset.t; if(k) go(k); };
 async function setLang(l){ if(!LANGS[l]) return; if(!(await needLang(l))) { toast('…'); return; } lang=l; try{ localStorage.setItem('lang',lang); }catch(e){} chrome(); go(cur); if(typeof ACC!=='undefined') ACC.repaint&&ACC.repaint(); if(typeof TRK==='function') TRK('lang',{data:{to:l}}); }
 document.querySelectorAll('.lng button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));

@@ -20,6 +20,10 @@ try:     # the smaller shops read by the generic reader
 except Exception:
     pass
 
+def _eur_rate():
+    try: return float(json.loads((HERE / "config.json").read_text(encoding="utf-8")).get("eur_rsd", 117.2))
+    except Exception: return 117.2
+
 def _history(db_path, days=370):   # a year of price changes: the article panel shows 30/90/180/365 days
     if not db_path.exists(): return {}, {}
     import importlib.util
@@ -189,7 +193,7 @@ def build(run_dir, date):
         print("abroad prices failed:", e); abc = [0] * len(allit)
     for r_, c_ in zip(rows, abc): r_.append(c_)
     now = dt.datetime.now(ZoneInfo("Europe/Belgrade"))
-    data = {"date": date, "updated": now.strftime("%Y-%m-%d %H:%M"), "repo": REPO,
+    data = {"date": date, "updated": now.strftime("%Y-%m-%d %H:%M"), "repo": REPO, "eur": _eur_rate(),
             "summary": extra.get("summary", []), "problems": extra.get("problems", []), "watch": extra.get("watch", []), "drops": extra.get("drops", []),
             "report": (run_dir / "report.txt").read_text(encoding="utf-8") if (run_dir / "report.txt").exists() else "",
             "cols": ["store", "cat", "name", "price", "old", "low30", "verdict", "market_verdict", "market_low", "url", "xs_price", "xs_store", "hist", "since", "seen", "listings", "specs", "mg", "ab"]}
