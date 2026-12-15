@@ -8,9 +8,9 @@ from bf_watch import Browser, log
 
 key = sys.argv[1]; light = "--light" in sys.argv
 # shops eponuda.com lists for tech that we don't crawl yet (Dec 2026); a few possible addresses each, the first that works wins
-CAND = {   # eponuda shops: third pass – WooCommerce API (Superfon, Shoppingspot) and the cdnmp platform (Kliklak, Stamteh, eHome)
-    "Infograf": ["https://www.info-graf.rs"], "Superfon": ["https://www.superfon.rs"], "Shoppingspot": ["https://shoppingspot.rs"],
-    "Kliklak": ["https://www.kliklak.rs"], "Stamteh": ["https://www.stamteh.rs"], "eHome": ["https://www.ehome.rs"]}
+CAND = {   # shop scout finds (15 Dec 2026): tech shops in Serbia that allow reading; the generic crawler runs a browser, so prices built by JavaScript count
+    "Dr Techno": ["https://drtechno.rs"], "Voltio": ["https://voltio.rs"], "Games.rs": ["https://www.games.rs"],
+    "SkyComIT": ["https://www.skycomit.rs"], "Game Centar": ["https://www.gamecentar.rs"]}
 if key == "candidates":
     catalog.GEN_LIST = {}
     for name, homes in CAND.items():
