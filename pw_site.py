@@ -24,6 +24,12 @@ def _eur_rate():
     try: return float(json.loads((HERE / "config.json").read_text(encoding="utf-8")).get("eur_rsd", 117.2))
     except Exception: return 117.2
 
+def _usd_rate():
+    """Dinars per US dollar: the EUR rate over the ECB's USD per EUR (state/abroad_fx.json, fetched by the abroad job)."""
+    try: usd = float(json.loads((HERE / "state" / "abroad_fx.json").read_text(encoding="utf-8")).get("USD") or 0)
+    except Exception: usd = 0
+    return round(_eur_rate() / (usd if 0.8 < usd < 1.6 else 1.10), 2)
+
 def _history(db_path, days=370):   # a year of price changes: the article panel shows 30/90/180/365 days
     if not db_path.exists(): return {}, {}
     import importlib.util
@@ -200,7 +206,7 @@ def build(run_dir, date):
         print("category tree failed:", e); tx_labels = {}
         for r_ in rows: r_.append("")
     now = dt.datetime.now(ZoneInfo("Europe/Belgrade"))
-    data = {"date": date, "updated": now.strftime("%Y-%m-%d %H:%M"), "repo": REPO, "eur": _eur_rate(),
+    data = {"date": date, "updated": now.strftime("%Y-%m-%d %H:%M"), "repo": REPO, "eur": _eur_rate(), "usd": _usd_rate(),
             "summary": extra.get("summary", []), "problems": extra.get("problems", []), "watch": extra.get("watch", []), "drops": extra.get("drops", []),
             "report": (run_dir / "report.txt").read_text(encoding="utf-8") if (run_dir / "report.txt").exists() else "",
             "cols": ["store", "cat", "name", "price", "old", "low30", "verdict", "market_verdict", "market_low", "url", "xs_price", "xs_store", "hist", "since", "seen", "listings", "specs", "mg", "ab", "tx"], "tx": tx_labels}
