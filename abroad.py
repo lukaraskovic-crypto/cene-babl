@@ -52,6 +52,13 @@ SOURCES = [
     dict(id="me", zone="reg", cc="ME", site="tehnoplus.me", kind="map", base="https://tehnoplus.me", cur="EUR", ship=15),
     dict(id="tsb", zone="reg", cc="BA", site="technoshop.ba", kind="map", base="https://www.technoshop.ba", cur="BAM", ship=15),
     dict(id="gjr", zone="reg", cc="AL", site="gjirafa50.com", kind="map", base="https://www.gjirafa50.com", cur="EUR", ship=15),
+    # shop scout finds, probe of 15 Dec 2026 from GitHub: sitemap allowed, our models in it, product pages priced
+    dict(id="dmd", zone="reg", cc="BA", site="domod.ba", kind="map", base="https://domod.ba", cur="BAM", ship=15),
+    dict(id="emb", zone="reg", cc="HU", site="elektromarkabolt.hu", kind="map", base="https://www.elektromarkabolt.hu", cur="HUF", ship=15),
+    dict(id="a2t", zone="reg", cc="RO", site="a2t.ro", kind="map", base="https://www.a2t.ro", cur="RON", ship=15),
+    dict(id="f64", zone="reg", cc="RO", site="f64.ro", kind="map", base="https://www.f64.ro", cur="RON", ship=15),
+    dict(id="pch", zone="reg", cc="RO", site="pchouse.ro", kind="map", base="https://www.pchouse.ro", cur="RON", ship=15),
+    dict(id="knz", zone="reg", cc="SI", site="konzolko.si", kind="map", base="https://www.konzolko.si", cur="EUR", ship=15),
     # the biggest EU countries
     dict(id="de", zone="glob", cc="DE", site="alternate.de", kind="map", base="https://www.alternate.de", cur="EUR", ship=25),
     dict(id="csk", zone="glob", cc="DE", site="caseking.de", kind="map", base="https://www.caseking.de", cur="EUR", ship=25),
@@ -70,8 +77,10 @@ SOURCES = [
 # computeruniverse, galaxus, idealo (all), fnac, darty, boulanger, pccomponentes, worten, el corte ingles, eprice, trovaprezzi, yeppon,
 # x-kom, komputronik, media expert; product pages 403: mediamarkt.de/.hu/.es, saturn, mediaworld, euro.com.pl, ebay.de;
 # sitemaps without our codes in the addresses: ldlc, rueducommerce, otto, topachat, cdiscount, materiel.net, ceneo, amazon.de,
-# aliexpress, temu; pages without a readable price: ekupi.hr/.ba/.me, elipso.hr, domod.ba, tehnomax.me, bestbyte.hu, expert.de,
+# aliexpress, temu; pages without a readable price: ekupi.hr/.ba/.me, elipso.hr, tehnomax.me, bestbyte.hu, expert.de,
 # unieuro.it, ozone.bg. Amazon, eBay and AliExpress have official APIs (accounts needed) – eBay's is wired below.
+# Probe of 15 Dec 2026, left out: smartdiszkont.hu, notebook.hu, interlink.ro, yzzy.ro (product pages without a readable price);
+# powerlaptop.ro (laptop spare parts – our model codes appear on batteries and screens, not the laptops).
 # Removed after the run of 11 Dec 2026 – they refuse GitHub's servers (bot check, 403 or every request failing), never worked around:
 # jeftinije.hr, ceneje.si, idealno.ba, anhoch.com, skroutz.gr, arukereso.hu, compari.ro, pazaruvaj.com, mimovrste.com, mediamarkt.de,
 # e-tec.at, otto.de, brack.ch (connection refused), alternate.de (blocked after 87 searches); hartlauer.at and shpresa.al matched nothing.

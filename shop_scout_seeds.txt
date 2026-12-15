@@ -73,3 +73,13 @@ komputronik.pl
 mediaexpert.pl
 e-tec.at
 brack.ch
+
+# Serbia – known tech shops not in the Tranco list (added 15 Dec 2026); blocked ones are re-checked weekly, never worked around
+emmi.rs
+ctshop.rs
+eklik.rs
+ant.rs
+tehnomanija.rs
+dotmarket.rs
+bazzar.rs
+gamecentar.rs
