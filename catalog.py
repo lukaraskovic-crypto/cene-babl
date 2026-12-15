@@ -601,7 +601,10 @@ GEN_LIST = {
     "Games.rs": ("gamesrs", "https://www.games.rs"),
 }
 WOO_API = {"Superfon", "Shoppingspot"}
-MP_SHOPS = {"Kliklak", "Stamteh", "eHome"}   # cdnmp.net platform: slow, one request at a time (_full_mp)
+MP_SHOPS = {"Kliklak", "Stamteh", "eHome", "Elbraco"}
+# category pages whose products are drawn by JavaScript after the page loads: the browser opens each page like a visitor and
+# reads what it drew (_full_render) – slower, one page at a time. robots.txt is asked first for every category page.
+RENDER = {"Studio SM"}   # cdnmp.net platform: slow, one request at a time (_full_mp)
 MP_MINUTES = 38      # their own time limit: they sit in the last group with three quick WooCommerce/generic shops (< 150 min job)
 GEN_KEYS = {k: name for name, (k, _) in GEN_LIST.items()}
 # the small shops are crawled 6 per GitHub job (fewer jobs = less queueing behind GitHub's ~20 parallel jobs and fewer browser installs)
@@ -680,11 +683,48 @@ def _full_woo(br, store, log, max_pages, exclude, known):
     log(f"{store} full (WooCommerce API): {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
     return [dict(store=store, **x) for x in res["items"]], [f"{store} {f}" for f in res["fails"]], _catinfo(res)
 
+def _full_render(br, store, home, log, max_pages, exclude, max_cats):
+    """Shops whose product lists appear only after JavaScript runs: open each category page in the browser, wait until it is
+    quiet, read the drawn cards (gParse on the live page), then the next page by the shop's own pager. Pages robots.txt
+    disallows are skipped."""
+    import urllib.robotparser
+    rp = urllib.robotparser.RobotFileParser(home.rstrip("/") + "/robots.txt")
+    try: rp.read()
+    except Exception: rp = None
+    allowed = lambda path: rp is None or rp.can_fetch("*", home.rstrip("/") + path)
+    br.page.evaluate(GEN_JS)
+    cats = br.js("async()=>{ try{ return await gCats(); }catch(e){ return []; } }") or []
+    cats = br.js("([c,ex])=>leavesOf(c.map(p=>p.replace(/\\/$/,''))).filter(p=>notExcluded(p,ex))", [cats, list(exclude)])
+    cats = [c for c in cats if allowed(c)][:max_cats]
+    items, fails, cnt, t_end = {}, [], {}, time.time() + FULL_MINUTES * 60
+    if not cats: fails.append("no tech categories (or robots.txt disallows them)")
+    for c in cats:
+        if time.time() > t_end: fails.append("time limit"); break
+        url = home.rstrip("/") + c
+        for p in range(1, max_pages + 1):
+            try:
+                br.page.goto(url, wait_until="networkidle", timeout=60000); br.page.wait_for_timeout(1200); br.page.evaluate(GEN_JS)
+                r = br.js("(c)=>{ const h=document.documentElement.outerHTML; const a=gParse(h, location.href); const pg=gPager(h, c); return {a, next: pg?pg(%d):null}; }" % (p + 1), c)
+            except Exception as e:
+                fails.append(f"{c} p{p} {str(e).splitlines()[0][:50]}"); break
+            new = 0
+            for x in r["a"]:
+                if x.get("p") and x.get("u") and x["u"] not in items:
+                    x["cat"] = c.split("/")[-1]; x["cp"] = c; items[x["u"]] = x; new += 1
+            cnt[c] = cnt.get(c, 0) + len(r["a"])
+            if not new or not r["next"] or not allowed(r["next"]): break
+            url = home.rstrip("/") + r["next"] if r["next"].startswith("/") else r["next"]
+            time.sleep(1)
+    res = dict(items=list(items.values()), fails=fails[:20], cats=len(cats), cnt=cnt, allCats=cats)
+    log(f"{store} full (drawn pages): {len(res['items'])} articles from {res['cats']} categories" + (f" | problems: {res['fails'][:3]}" if res["fails"] else ""))
+    return [dict(store=store, **x) for x in res["items"]], [f"{store} {f}" for f in res["fails"]], _catinfo(res)
+
 def _full_generic(br, store, home, log, max_pages, exclude, known, conc, cats, max_cats):
     max_pages = PAGES or max_pages
     br.go(home)
     if store.split(" @ ")[0] in WOO_API: return _full_woo(br, store, log, max_pages, exclude, known)
     if store.split(" @ ")[0] in MP_SHOPS: br.page.wait_for_timeout(1500); return _full_mp(br, store, log, max_pages, exclude, known)
+    if store.split(" @ ")[0] in RENDER: return _full_render(br, store, home, log, max_pages, exclude, max_cats)
     br.page.evaluate(GEN_JS)
     res = _run(br, r"""async ([maxPages,ex,known,conc,given,maxCats])=>{
       const fails=[]; let cats=given&&given.length?given:await gCats();
