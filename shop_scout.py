@@ -50,6 +50,7 @@ TECH = ["laptop", "notebook", "televiz", "fernseher", "telewizor", "televisor", 
 CHALLENGE = re.compile(r"cf-chl|challenge-platform|just a moment|attention required|captcha|px-captcha|_incapsula_|datadome|access denied|"
                        r"request unsuccessful|bot detection|are you a robot|perimeterx", re.I)
 PRODUCT_SM = re.compile(r"product|proizvod|artikal|artikl|produkt|produit|prodotto|producto|item|catalog|p-\d|sku", re.I)
+PRODUCT_LD = re.compile(r'"@type"\s*:\s*\[?\s*"Product"|itemtype="https?://schema\.org/Product"|property="og:type"\s+content="product', re.I)
 PRICE_RX = re.compile(r'"price"\s*:\s*"?\d|itemprop="price"|property="(?:product|og):price:amount"|"lowPrice"\s*:|data-price="\d', re.I)
 CODE_RX = re.compile(r'"(?:gtin\d*|ean|mpn)"\s*:\s*"?[0-9A-Z]|itemprop="(?:gtin\d*|mpn)"', re.I)
 PLATFORMS = {"woocommerce": r"woocommerce|wp-content", "shopify": r"cdn\.shopify|shopify", "magento": r"mage/cookies|x-magento|magento",
@@ -138,6 +139,13 @@ def tech_share(urls):
         if _TX.classify(words, "").split("/")[0] in TECH_GROUPS or BRANDS.search(words) or FOREIGN.search(words): t += 1
     return n, (t / n if n else 0.0)
 
+def productish(u, base):
+    """A product address: not the home page, a blog or info page, and a last part with at least two words."""
+    path = re.sub(r"^https?://[^/]+", "", u).split("?")[0].rstrip("/")
+    if not path or re.search(r"/(blog|news|vesti|kategorij|category|categories|kontakt|contact|about|o-nama|privatnost|privacy|uslovi|terms)\b", path, re.I): return False
+    last = path.rsplit("/", 1)[-1]
+    return len(re.findall(r"[a-zA-Z]{2,}", last)) >= 2
+
 def check(domain, country, source, rank=None):
     out = {"domain": domain, "country": country, "source": source, "rank": rank, "status": "unreachable", "platform": "", "tech_score": 0,
            "products": 0, "tech_share": None, "sample_url": "", "price_found": False, "codes_found": False, "note": ""}
@@ -167,8 +175,9 @@ def check(domain, country, source, rank=None):
         out["tech_share"] = round(share, 2)
         if share < MIN_SHARE:
             out.update(status="not_tech", note=f"{share:.0%} of {tn} sampled products are tech"); return out
-    page = next((u for u in sample if rp.can_fetch(UA, u)), "")
-    if n and not page:
+    prods = [u for u in sample if productish(u, base)]
+    page = next((u for u in prods if rp.can_fetch(UA, u)), "")
+    if prods and not page:
         out.update(status="robots_disallow", note="robots.txt does not allow product pages"); return out
     if page:
         time.sleep(1)
@@ -176,7 +185,8 @@ def check(domain, country, source, rank=None):
         if pst in (401, 403, 429, 503) or (pst == 200 and CHALLENGE.search(phtml[:20000]) and len(phtml) < 60000):
             out.update(status="blocked", sample_url=page, note=f"product page answered {pst}"); return out
         if pst == 200:
-            out.update(sample_url=page, price_found=bool(PRICE_RX.search(phtml)), codes_found=bool(CODE_RX.search(phtml)))
+            prod = bool(PRODUCT_LD.search(phtml))          # a real product page (not a home, category or blog page)
+            out.update(sample_url=page, price_found=prod and bool(PRICE_RX.search(phtml)), codes_found=prod and bool(CODE_RX.search(phtml)))
     if out["tech_share"] is None:                  # what it sells could not be read from its products: never "ready"
         out.update(status="needs_work", note="no product sitemap" if not n else "products could not be identified from their addresses")
     elif n >= CFG["min_products"] and out["price_found"]: out["status"] = "ready"
@@ -198,6 +208,12 @@ def tranco(top):
             tld = d.rsplit(".", 1)[-1]
             if tld in TLD or d.endswith(".co.uk") or d.endswith(".com.hr") or d.endswith(".co.rs") or d.endswith(".in.rs"): out.append((int(rk), d))
     return out
+
+def excluded():
+    """Domains that are not tech retailers although they sell some tech (phone operators, news, rentals …): shop_scout_exclude.txt."""
+    f = HERE / "shop_scout_exclude.txt"
+    if not f.exists(): return set()
+    return {re.sub(r"^https?://|/.*$|^www\.", "", l.split("#", 1)[0].strip().lower()) for l in f.read_text(encoding="utf-8").splitlines() if l.split("#", 1)[0].strip()}
 
 def seeds():
     out = []
@@ -242,7 +258,8 @@ def plan(prev, today, log):
         cands.append((1 if tld in REGION else 2, d, cc, "tranco", rk))
     for d, p in prev.items():                       # earlier finds that are due again, even if they left the lists
         if d not in seen: seen.add(d); cands.append((1 if p.get("country") in REGION.values() else 2, d, p.get("country") or "", p.get("source") or "seed", p.get("rank")))
-    cands = [c for c in cands if due(c[1])]
+    skip = excluded()
+    cands = [c for c in cands if due(c[1]) and c[1].replace("www.", "") not in skip]
     cands.sort(key=lambda c: (c[0], c[4] or 0))
     return cands[:CFG["max_domains"]]
 

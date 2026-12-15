@@ -1,0 +1,19 @@
+# Sites the weekly shop scout skips: they sell some tech but are not tech retailers we compare (phone operators sell phones
+# mostly with contracts), or are not shops at all. One domain per line. Found in the first scout runs, 15 Dec 2026.
+# phone and internet operators
+a1.rs
+a1.si
+vodafone.ro
+one.hu
+invitel.hu
+digi.hu
+telemach.si
+yettel.rs
+mts.rs
+# news and review sites
+kurir.rs
+blic.rs
+tesztarena.hu
+# spare parts and rentals
+pieseuzcasnic.ro
+telerenta.ro

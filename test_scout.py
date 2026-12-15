@@ -77,3 +77,19 @@ def test_product_ids_only_never_ready():
     r = run({"https://i.rs/robots.txt": (200, "", "Sitemap: https://i.rs/product-sitemap.xml"), "https://i.rs/": (200, "https://i.rs/", HOME_TECH),
              "https://i.rs/product-sitemap.xml": (200, "", sm), "https://i.rs/p/1000": (200, "", PRODUCT)}, "i.rs")
     assert r["status"] == "needs_work" and r["tech_share"] is None
+
+
+def test_home_or_category_page_is_not_a_product_page():
+    assert not s.productish("https://x.rs/", "https://x.rs") and not s.productish("https://x.rs/blog/novi-telefoni", "https://x.rs")
+    assert s.productish("https://x.rs/proizvod/lg-oled65c4-televizor", "https://x.rs") and not s.productish("https://x.rs/p/12345", "https://x.rs")
+    # a page with a price but no Product data (e.g. a category carousel) does not count as "price in HTML"
+    page = '<script type="application/ld+json">{"@type":"ItemList","itemListElement":[{"price":"999"}]}</script>'
+    sm = "<urlset>" + "".join(f"<url><loc>{u}-{i}</loc></url>" for i, u in enumerate(TECH_RS * 30)) + "</urlset>"
+    pages = {"https://q.rs/robots.txt": (200, "", "Sitemap: https://q.rs/product-sitemap.xml"), "https://q.rs/": (200, "https://q.rs/", HOME_TECH),
+             "https://q.rs/product-sitemap.xml": (200, "", sm)}
+    pages.update({f"{u}-{i}": (200, "", page) for i, u in enumerate(TECH_RS * 30)})
+    r = run(pages, "q.rs")
+    assert r["status"] == "needs_work" and not r["price_found"]
+
+def test_excluded_sites_are_skipped():
+    assert "a1.rs" in s.excluded() and "kurir.rs" in s.excluded()
