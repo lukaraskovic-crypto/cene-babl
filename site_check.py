@@ -14,7 +14,7 @@ idx = d / "index.html"
 if not idx.exists(): err.append("index.html missing")
 else:
     html = idx.read_text(encoding="utf-8")
-    if "<!--DATA-->" in html or 'src="data.js"' not in html: err.append("index.html has no data scripts")
+    if "<!--DATA-->" in html or not re.search(r'src="data\.js(\?v=\w+)?"', html): err.append("index.html has no data scripts")   # pw_site adds ?v=<build>
     if len(html) < 20000: err.append(f"index.html too small ({len(html)} bytes)")
 rows = 0
 try:
