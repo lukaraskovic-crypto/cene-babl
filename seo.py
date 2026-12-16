@@ -84,6 +84,17 @@ RTL = {"ar", "fa"}
 _C1 = dict(zip("abvgdđežzijklmnoprstćufhcčšABVGDĐEŽZIJKLMNOPRSTĆUFHCČŠ", "абвгдђежзијклмнопрстћуфхцчшАБВГДЂЕЖЗИЈКЛМНОПРСТЋУФХЦЧШ"))
 _C2 = {"lj": "љ", "nj": "њ", "dž": "џ", "Lj": "Љ", "Nj": "Њ", "Dž": "Џ", "LJ": "Љ", "NJ": "Њ", "DŽ": "Џ"}
 _KEEP = re.compile(r"^(babl|cene\.babl\.cc|pametno\.rs|Gigatron|WinWin|Big|Bang|Ananas|PC|Practic|Eurotehna|Tehnomedia|Inelektronik|Dr|Techno|CT|Shop|Jakov|iSTYLE|Shoppster|Emmezeta|Uspon|Laptop|Centar|G|Store|Tehnomanija|Google|Instagram|Viber|iPad|Air|Max|Xiaomi|OLED\w*|e-mail|email|Top)$", re.I)
+def last_change(a, today):
+    """Sitemap lastmod of a product page = the day its price last changed (not every build's date: Google stops trusting a
+    lastmod that changes daily without the page changing)."""
+    try:
+        since = today                                     # walk back over the run of points at today's price
+        for d, p in reversed(year_dates(a.get("hist") or [], today)):
+            if p != a["price"]: break
+            since = d
+        return min(since, today).isoformat()
+    except Exception: return today.isoformat()
+
 def _cw(w):
     if _KEEP.match(w) or re.search(r"\d", w) or re.search(r"[qwxy]", w, re.I) or (len(w) > 1 and w == w.upper()): return w
     o, i = "", 0
@@ -522,9 +533,9 @@ def build(site, log=print):
         "display": "standalone", "background_color": "#F6F7F3", "theme_color": "#1F6B45", "lang": "sr",
         "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}, ensure_ascii=False), encoding="utf-8")
     urls = [(BASE + "/", data["date"])]
-    def W(l, path, s):
+    def W(l, path, s, mod=None):
         f = site / (pre(l) + path); f.parent.mkdir(parents=True, exist_ok=True); f.write_text(s, encoding="utf-8")
-        if l in INDEX_LANGS: urls.append((BASE + "/" + pre(l) + path, data["date"]))
+        if l in INDEX_LANGS: urls.append((BASE + "/" + pre(l) + path, mod or data["date"]))
     bf = dt.date(today.year, 11, 1); bf += dt.timedelta(days=(4 - bf.weekday()) % 7 + 21)       # 4th Friday of November
     real_all = sorted([a for a in arts if a["g"] == "real" and a["low30"]], key=lambda a: a["price"] / a["low30"])
     top = top_deals(arts, today, 10)
@@ -577,7 +588,7 @@ def build(site, log=print):
                   "image": a.get("img") or None, "offers": offer}
             ld = {k: v for k, v in ld.items() if v is not None}
             crumbs = ([(a["cat"], catl)] if catl else []) + [(a["name"][:60], "")]
-            W(l, a["path"], page(l, S, title, desc, a["path"], body, crumbs, ld, "product", alt_art(a["id"])))
+            W(l, a["path"], page(l, S, title, desc, a["path"], body, crumbs, ld, "product", alt_art(a["id"])), last_change(a, today))
 
         for k in CAT[l]:
             v = cats[k]; nm = catname[k]
