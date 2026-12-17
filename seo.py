@@ -657,20 +657,36 @@ def build(site, log=print):
                                   f'<link>{BASE}/</link><description>{e(S["rss_desc"])}</description><language>sr</language>{items_xml}</channel></rss>', encoding="utf-8")
     (site / "top10.json").write_text(json.dumps([{k: a[k] for k in ("store", "name", "price", "low30", "url", "id")} | {"path": a.get("path", ""), "img": a.get("img") or ""} for a in top], ensure_ascii=False), encoding="utf-8")
     try:       # material for the daily social videos (social/daily/make_daily.py): deal of the day + "fake discount of the day"
-        def inflated(x):
-            """The shop's claimed discount vs. the real one by our own record: claimed = 1 - price/old, real = 1 - price/(our highest price in the last 30 days)."""
-            pts = [(d, p) for d, p in year_dates(x["hist"], today) if 0 <= (today - d).days <= 30]
+        def own_check(x):
+            """Our own proof for "Lažni popust": the price before today's offer started is known for the WHOLE 30 days before it
+            (we tracked the article from before that window), and today's price is NOT lower than the lowest of those 30 days.
+            Returns None when our record can't prove it – then the article is never called a fake discount."""
+            pts = sorted(year_dates(x["hist"], today))
             if len(pts) < 2: return None
-            pk_d, pk = max(pts, key=lambda z: z[1])
-            real = max(0.0, 1 - x["price"] / pk)
-            return dict(peak=pk, peak_date=pk_d.isoformat(), real=round(real, 3), first=pts[0][1], first_date=pts[0][0].isoformat())
+            start = today                                   # the day the current price began (walk back over today's price)
+            for d, p in reversed(pts):
+                if p != x["price"]: break
+                start = d
+            if start <= today - dt.timedelta(days=30):      # same price for 30+ days of our own record: nothing in the window was lower
+                return dict(low=x["price"], low_date=(today - dt.timedelta(days=30)).isoformat(), peak=x["price"], peak_date=start.isoformat(),
+                            since=start.isoformat(), real=0.0, first=x["price"], first_date=(today - dt.timedelta(days=30)).isoformat())
+            w0 = start - dt.timedelta(days=30)
+            before = [(d, p) for d, p in pts if d <= w0]
+            if not before: return None                      # we did not know the price yet at the start of the window → not sure
+            window = [before[-1]] + [(d, p) for d, p in pts if w0 < d < start]
+            lo_d, lo = min(window, key=lambda z: (z[1], z[0]))
+            if x["price"] < lo: return None                 # lower than every price in the 30 days: a real reduction, never "lažni"
+            pk_d, pk = max(window, key=lambda z: z[1])
+            return dict(low=lo, low_date=max(lo_d, w0).isoformat(), peak=pk, peak_date=max(pk_d, w0).isoformat(), since=start.isoformat(),
+                        real=0.0, first=window[0][1], first_date=w0.isoformat())
         fakes = []
         for x in arts:
             if x["price"] < 10000 or x["old"] <= x["price"] or x["claimed"] < 0.25: continue
-            s = inflated(x)
-            if not s or x["claimed"] - s["real"] < 0.20: continue      # e.g. "−60%" claimed, but by our record only −27% (or nothing) in the last 30 days
+            if x["g"] not in ("fake", "raised", "nochange"): continue    # the site's own verdict must say "not below the 30-day low" too
+            s = own_check(x)
+            if not s: continue
             fakes.append(x | {"story": s})
-        fakes.sort(key=lambda x: (-(x["claimed"] - x["story"]["real"]), -x["price"]))
+        fakes.sort(key=lambda x: (-x["claimed"], -x["price"]))
         fakes = diverse(fakes, 30, per_store=4, per_cat=1)      # different shops and kinds of products to choose from (make_daily.py rotates)
         _pk = lambda x: {k: x[k] for k in ("store", "name", "price", "old", "low30", "cat", "id", "claimed")} | {"path": x.get("path", ""), "hist": x["hist"][-40:], "story": x.get("story"), "img": x.get("img") or ""}
         n_real = sum(1 for x in arts if x["g"] == "real"); n_bad = sum(1 for x in arts if x["g"] in ("raised", "fake", "nochange"))
