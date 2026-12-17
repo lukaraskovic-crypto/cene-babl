@@ -147,7 +147,8 @@ def fake_html(item, today):
     history; then claimed vs real; the logo lockup closes. The shop is not named."""
     L = DEVIL; s = item["story"]; claimed = round(item["claimed"] * 100); real = round(s["real"] * 100)
     pts = hist_points(item, today); name = short(brand.clean_name(item['name']))
-    chart = chart_svg([(d.isoformat(), p) for d, p in pts], L["line"], "#ffffff", L["ink"])
+    lo = s.get("low") or item["price"]
+    chart = chart_svg([(d.isoformat(), p) for d, p in pts], L["line"], "#ffffff", L["ink"], low=lo)
     photo = pic(item, "height:620px;background:#fff")
     a_top = "justify-content:flex-start;padding-top:250px" if photo else ""
     body = f"""
@@ -157,8 +158,8 @@ def fake_html(item, today):
 <div><div class="m" style="font-size:40px">na etiketi</div><div style="position:relative"><div class="num hot" id="an" style="font-size:{170 if photo else 220}px">−{claimed}%</div>
 <div id="ax" style="position:absolute;left:-10px;top:48%;height:18px;width:0;background:#fff;transform:rotate(-8deg)"></div></div></div>
 <div style="margin-top:40px"><div class="stamp" id="as" style="background:#ff4a3d;color:#fff;transform:rotate(-4deg)">{brand.FAKE}<small>po našoj istoriji cena</small></div></div></div></div>
-<div class="sc" id="c"><div class="k">Šta kaže naša istorija cena</div><div style="margin-top:40px">{chart}</div>
-<div class="m" id="c1" style="margin-top:26px">Pre {max(1,(today - dt.date.fromisoformat(s['peak_date'])).days)} dana: <b style="color:#fff">{nf(s['peak'])}</b> · danas: <b class="hot">{nf(item['price'])}</b> · „stara” cena na etiketi: <s>{nf(item['old'])}</s></div></div>
+<div class="sc" id="c"><div class="k">Naša istorija cena, poslednjih 30+ dana</div><div style="margin-top:40px">{chart}</div>
+<div class="m" id="c1" style="margin-top:26px">Najniža cena u 30 dana pre ove „akcije”: <b style="color:#fff">{nf(lo)}</b> · danas: <b class="hot">{nf(item['price'])}</b> – nije niže. „Stara” cena na etiketi: <s>{nf(item['old'])}</s></div></div>
 <div class="sc" id="d"><div class="k">Pravi popust</div>
 <div style="display:flex;gap:60px;align-items:flex-end;margin-top:60px;height:640px">
 <div style="flex:1;text-align:center"><div id="bar1" style="height:0;background:#ff4a3d;border-radius:24px 24px 0 0"></div><div class="m" style="margin-top:20px">kažu<br><b style="font-size:72px;color:#fff">−{claimed}%</b></div></div>
@@ -169,7 +170,7 @@ def fake_html(item, today):
     js = """const PL=$('pl').getTotalLength();const C=%d,R=%d;
 window.render=function(t,f){grain(f);
 let l=sc('a',t,0,5.4,.035,false);$('as').style.opacity=E(seg(l,.35,.6));$('as').style.transform=`rotate(-4deg) scale(${1.35-.35*E(seg(l,.35,.75))})`;$('ax').style.width=(E(seg(l,1.4,1.9))*520)+'px';
-l=sc('c',t,5.1,9.8,.02);$('pl').style.strokeDasharray=PL;$('pl').style.strokeDashoffset=PL*(1-EI(seg(l,.2,2.4)));$('dotpk').style.opacity=$('tpk').style.opacity=E(seg(l,1.2,1.6));$('dotnow').style.opacity=$('tnow').style.opacity=E(seg(l,2.3,2.7));$('c1').style.opacity=E(seg(l,2.8,3.4));
+l=sc('c',t,5.1,9.8,.02);$('pl').style.strokeDasharray=PL;if($('lowg'))$('lowg').style.opacity=E(seg(l,.2,.7));$('pl').style.strokeDashoffset=PL*(1-EI(seg(l,.2,2.4)));$('dotpk').style.opacity=$('tpk').style.opacity=E(seg(l,1.2,1.6));$('dotnow').style.opacity=$('tnow').style.opacity=E(seg(l,2.3,2.7));$('c1').style.opacity=E(seg(l,2.8,3.4));
 l=sc('d',t,9.5,12.9,.02);$('bar1').style.height=(EI(seg(l,.3,1.3))*430)+'px';$('bar2').style.height=(EI(seg(l,1.0,2.0))*430*Math.max(R,1)/Math.max(C,1))+'px';
 l=sc('e',t,12.6,16.5,.02);$('e1').style.transform=`translateY(${(1-E(seg(l,.1,.8)))*50}px)`;$('e2').style.opacity=E(seg(l,.8,1.4));$('e3').style.opacity=E(seg(l,1.3,1.9));
 $('wm').style.opacity=1-seg(t,12.5,12.9);document.body.style.opacity=1-seg(t,16.1,16.5)};""" % (claimed, real)
@@ -290,8 +291,8 @@ def main(site):
             render(page_html, T, share / "fake_day.mp4", DEVIL, True, today.toordinal() + 7)
             (share / "fake_day.txt").write_text(
                 f"😈 Lažni popust dana: {short(brand.clean_name(it['name']), 80)}.\n\nNa etiketi piše −{round(it['claimed'] * 100)}%. "
-                f"Po našoj istoriji cena, pre {max(1, (today - dt.date.fromisoformat(it['story']['peak_date'])).days)} dana bio je {nf(it['story']['peak'])} din, danas {nf(it['price'])} din – "
-                + (f"pravi popust je −{round(it['story']['real'] * 100)}%.\n\n" if round(it['story']['real'] * 100) else "cena nije pala ni za dinar.\n\n") + f"Ne nasedaj na crveno. Ista tehnika. Manje para. 👉 https://cene.babl.cc\n\n#laznipopust #tehnika #popusti #akcije #srbija #babl", encoding="utf-8")
+                f"Pratimo ovu cenu duže od 30 dana. Najniža cena u 30 dana pre ove „akcije” bila je {nf(it['story'].get('low') or it['price'])} din, a danas je {nf(it['price'])} din – nije niža.\n\n"
+                + f"Ne nasedaj na crveno. Ista tehnika. Manje para. 👉 https://cene.babl.cc\n\n#laznipopust #tehnika #popusti #akcije #srbija #babl", encoding="utf-8")
             print("make_daily: fake_day ok")
         except Exception as e: print("make_daily: fake_day failed", e)
     try:
