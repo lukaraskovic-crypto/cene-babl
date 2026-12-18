@@ -256,10 +256,16 @@ def fit_desc(d, limit=158):
     cut = d[:limit - 1].rsplit(" ", 1)[0].rstrip(",;:-–")
     return cut + "…"
 
-def page(l, S, title, desc, path, body, crumbs=(), ld=None, og_type="website", alts=(), image=None):
+def og_img(image, size=None):
+    """og:image + Twitter card; size=None when the picture's size isn't known (a shop's product photo)."""
+    wh = f'<meta property="og:image:width" content="{size[0]}"><meta property="og:image:height" content="{size[1]}">' if size else ""
+    return f'<meta property="og:image" content="{e(image)}">{wh}<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{e(image)}">'
+
+def page(l, S, title, desc, path, body, crumbs=(), ld=None, og_type="website", alts=(), image=None, image_size=(1080, 1350)):
     """path is relative to the language root (e.g. "p/x.html"); alts = the languages that also have this page."""
     url = BASE + "/" + pre(l) + path
     desc = fit_desc(desc)
+    if not image: image, image_size = BASE + OG_DEFAULT, (1200, 630)
     bc = (f'<div class="bc"><a href="{home(l)}">babl cene</a>' + "".join(f' › <a href="{e(h)}">{e(t)}</a>' if h else f" › {e(t)}" for t, h in crumbs) + "</div>") if crumbs else ""
     lds = [ld] if ld else []
     if crumbs:
@@ -274,7 +280,7 @@ def page(l, S, title, desc, path, body, crumbs=(), ld=None, og_type="website", a
     p = pre(l)
     return f"""<!doctype html><html lang="{HREFLANG.get(l, l)}" dir="{'rtl' if l in RTL else 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}">{hl}{'' if l in INDEX_LANGS else '<meta name="robots" content="noindex,follow">'}
-<meta property="og:type" content="{og_type}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}"><meta property="og:site_name" content="babl cene"><meta property="og:locale" content="{OGLOC.get(l, 'sr_RS')}">{f'<meta property="og:image" content="{e(image)}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">' if image else '<meta name="twitter:card" content="summary">'}<meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(desc)}">
+<meta property="og:type" content="{og_type}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}"><meta property="og:site_name" content="babl cene"><meta property="og:locale" content="{OGLOC.get(l, 'sr_RS')}">{og_img(image, image_size)}<meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(desc)}">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"><meta name="theme-color" content="#1F6B45"><link rel="alternate" type="application/rss+xml" title="babl cene" href="/rss.xml"><link rel="stylesheet" href="/seo.css?v={CSS_V}">{ldh}<script defer src="/t.js"></script><script defer src="/img.js"></script><script defer src="https://www.rampify.dev/tracker.js" data-site-id="a0cb7aa7-e5cc-4c3c-9c50-e163821917ab"></script></head><body>
 <header><div class="w"><a class="wm" href="{home(l)}" dir="ltr"><i class="mk">b</i><b>babl</b><span>cene</span></a><nav><a href="/{p}top10.html">{e(S["nav_top10"])}</a><a href="/{p}popusti.html">{e(S["nav_real"])}</a>{('<a href="/' + p + 'crni-petak.html">' + e(S["nav_bf"]) + "</a>") if BF_SEASON else ""}<button id="imgsw" type="button" hidden aria-pressed="false">{e(IMGBTN.get(l, IMGBTN["en"]))}</button></nav></div></header>
 <main class="w">{bc}{body}</main><footer class="w">{e(S["note"])}{(" " + e(S["auto"])) if S.get("auto") else ""} <a href="{home(l)}">{e(S["foot_search"])}</a> · <a href="/sitemap.xml">{e(S["foot_sitemap"])}</a>{_GL if l == "sr" else ""}{(' · <a href="/' + p + 'podaci.html">' + e(S["foot_press"]) + "</a>") if l in ("sr", "en") else ""}{(' · <a href="/' + p + 'kako-radimo.html">' + e(HOW[l]["foot"]) + "</a>") if l in HOW else ""}{sw}</footer></body></html>"""
@@ -400,11 +406,69 @@ def how_line(l, v):
     pc = lambda k: f"{round(k * 100 / n)}%" if l == "en" else f"{round(k * 100 / n)} %"
     return f'<p class="m">{e(F(H["store_line"], n=n, r=pc(r), f=pc(f), x=pc(x)))} <a href="/{pre(l)}kako-radimo.html#popusti">{e(H["more"])}</a></p>'
 
+# Shop category names often come without č ć š ž đ ("Slusalice", "Kucista"). The display name gets them back word by word;
+# the address (slug) is unchanged. Only words written without any diacritics are touched.
+_DIA = {"racunari": "računari", "racunar": "računar", "racunara": "računara", "racunarska": "računarska", "racunarske": "računarske",
+        "racunarski": "računarski", "kucni": "kućni", "kucna": "kućna", "kucne": "kućne", "kucista": "kućišta", "kuciste": "kućište",
+        "kuca": "kuća", "kucu": "kuću", "slusalice": "slušalice", "slusalica": "slušalica", "mrezna": "mrežna", "mrezni": "mrežni",
+        "mrezne": "mrežne", "zvucnici": "zvučnici", "zvucnik": "zvučnik", "frizideri": "frižideri", "frizider": "frižider",
+        "usisivaci": "usisivači", "usisivac": "usisivač", "uredjaji": "uređaji", "uredjaja": "uređaja", "uredjaj": "uređaj",
+        "stampaci": "štampači", "stampac": "štampač", "masine": "mašine", "masina": "mašina", "masinice": "mašinice", "ves": "veš",
+        "susilice": "sušilice", "susilica": "sušilica", "misevi": "miševi", "mis": "miš", "punjaci": "punjači", "punjac": "punjač",
+        "maticne": "matične", "ploce": "ploče", "ploca": "ploča", "graficke": "grafičke", "decija": "dečija", "decje": "dečje",
+        "igracke": "igračke", "zastitna": "zaštitna", "zastitne": "zaštitne", "zastita": "zaštita", "nosaci": "nosači", "nosac": "nosač",
+        "cetkice": "četkice", "licna": "lična", "preciscivaci": "prečišćivači", "ovlazivaci": "ovlaživači", "sporeti": "šporeti",
+        "sporet": "šporet", "kertridzi": "kertridži", "rucni": "ručni", "rucna": "ručna", "baste": "bašte", "basta": "bašta",
+        "dzojstici": "džojstici", "cuvanje": "čuvanje", "ciscenje": "čišćenje", "sisanje": "šišanje", "citaci": "čitači", "citac": "čitač",
+        "elektricni": "električni", "elektricne": "električne", "elektricna": "električna", "bezicni": "bežični", "bezicne": "bežične",
+        "bezicna": "bežična", "zamrzivaci": "zamrzivači", "zamrzivac": "zamrzivač", "tasne": "tašne", "kuhinjsko": "kuhinjsko",
+        "grejaci": "grejači", "grejac": "grejač", "skeneri": "skeneri", "mikrotalasne": "mikrotalasne", "rasveta": "rasveta",
+        "pojacala": "pojačala", "pojacalo": "pojačalo", "drzaci": "držači", "drzac": "držač", "hladnjaci": "hladnjaci",
+        "kucnu": "kućnu", "licnu": "ličnu", "negu": "negu", "telefonske": "telefonske", "racunare": "računare"}
+
+def nice_cat(name):
+    """'Laptop racunari' -> 'Laptop računari', 'Klima uredjaji' -> 'Klima uređaji'; names that already have diacritics stay as they are."""
+    def fix(m):
+        w = m.group(0)
+        if fold(w) != w.lower(): return w
+        r = _DIA.get(w.lower())
+        if not r: return w
+        return r.upper() if w.isupper() and len(w) > 1 else (r[0].upper() + r[1:]) if w[0].isupper() else r
+    return re.sub(r"[A-Za-z]+", fix, str(name or ""))
+
+def real_cat(name):
+    """A shop category name worth a page: has a word of at least two letters ('0 0', '-' and bare numbers are dropped)."""
+    return bool(re.search(r"[^\W\d_]{2}", str(name or "")))
+
+def distinct_cats(keys, catname):
+    """Keeps one category per product type for the short link lists ('Laptopovi' and 'Laptop računari' are both laptops):
+    the first, i.e. the biggest, of each taxonomy type. Categories the tree can't place are all kept."""
+    try: import taxonomy
+    except Exception: return list(keys)
+    out, seen = [], set()
+    for k in keys:
+        t = taxonomy.classify(catname[k], catname[k])
+        if t.endswith("/ost"): out.append(k); continue
+        if t in seen: continue
+        seen.add(t); out.append(k)
+    return out
+
+def upd_label(upd):
+    """'2026-12-18 19:32' -> '2026-12-18 19:32 CET' (CEST in summer): the build runs in Belgrade time."""
+    try:
+        from zoneinfo import ZoneInfo
+        t = dt.datetime.strptime(upd, "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo("Europe/Belgrade"))
+        return f"{upd} {t.tzname()}"
+    except Exception: return upd
+
+OG_DEFAULT = "/share/og.png"     # static/og.png, 1200x630 brand card for pages without a picture of their own; under /share/ because
+                                  # Cloudflare lets every link-preview bot (Viber, WhatsApp…) fetch /share/ without a challenge
+
 def build(site, log=print):
     site = Path(site)
     data, rows = load(site)
     C = {c: i for i, c in enumerate(data["cols"])}
-    today = dt.date.fromisoformat(data["date"]); upd = data.get("updated", data["date"])
+    today = dt.date.fromisoformat(data["date"]); upd = upd_label(data.get("updated", data["date"]))
     try: CFG = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
     except Exception: CFG = {}
     N_ART, N_CAT = int(CFG.get("seo_pages_other", 300)), int(CFG.get("seo_cats_other", 120))
@@ -499,9 +563,9 @@ def build(site, log=print):
     pick = pick2
     bycat = {}
     for a in arts:
-        if a["cat"]: bycat.setdefault(slug(a["cat"], 60), []).append(a)
+        if a["cat"] and real_cat(a["cat"]): bycat.setdefault(slug(a["cat"], 60), []).append(a)
     cats = {k: v for k, v in bycat.items() if len(v) >= 15}
-    catname = {k: max({a["cat"] for a in v}, key=lambda c: (sum(1 for a in v if a["cat"] == c), c != fold(c))) for k, v in cats.items()}
+    catname = {k: nice_cat(max({a["cat"] for a in v}, key=lambda c: (sum(1 for a in v if a["cat"] == c), c != fold(c)))) for k, v in cats.items()}
     bystore = {}
     for a in arts: bystore.setdefault(a["store"], []).append(a)
     # what each language gets
@@ -526,6 +590,7 @@ def build(site, log=print):
     (site / "t.js").write_text(TJS, encoding="utf-8")
     (site / "img.js").write_text(IMGJS, encoding="utf-8")
     for f in (HERE / "static").glob("*"): shutil.copy(f, site / f.name)
+    if (HERE / "static" / "og.png").exists(): (site / "share").mkdir(exist_ok=True); shutil.copy(HERE / "static" / "og.png", site / "share" / "og.png")
     (site / "i18n").mkdir(exist_ok=True)
     for f in (HERE / "i18n").glob("*.js"):
         if f.name != "validate.js": shutil.copy(f, site / "i18n" / f.name)
@@ -588,7 +653,8 @@ def build(site, log=print):
                   "image": a.get("img") or None, "offers": offer}
             ld = {k: v for k, v in ld.items() if v is not None}
             crumbs = ([(a["cat"], catl)] if catl else []) + [(a["name"][:60], "")]
-            W(l, a["path"], page(l, S, title, desc, a["path"], body, crumbs, ld, "product", alt_art(a["id"])), last_change(a, today))
+            W(l, a["path"], page(l, S, title, desc, a["path"], body, crumbs, ld, "product", alt_art(a["id"]),
+                             image=a.get("img") or None, image_size=None), last_change(a, today))
 
         for k in CAT[l]:
             v = cats[k]; nm = catname[k]
@@ -631,7 +697,7 @@ def build(site, log=print):
             try: import lookup; lookup.build(site, arts, data["date"], log)
             except Exception as ex: log(f"lookup skipped: {ex!r}")
         body = (f"<h1>{e(S['real_h1'])}</h1><p>{e(F(S['real_intro'], n=nf(len(real_all)), d=upd))}</p><ul class='l'>" + "".join(L_(a) for a in real_all[:120]) + "</ul>"
-                + f'<h2>{e(S["real_bycat"])}</h2><div class="cl">' + "".join(f'<a href="/{p}k/{k}.html">{e(catname[k])}</a>' for k in big if k in CAT[l][:80] or (l == "sr" and k in big[:80])) + "</div>"
+                + f'<h2>{e(S["real_bycat"])}</h2><div class="cl">' + "".join(f'<a href="/{p}k/{k}.html">{e(catname[k])}</a>' for k in distinct_cats([k for k in big if k in CAT[l][:80] or (l == "sr" and k in big[:80])], catname)) + "</div>"
                 + f'<h2>{e(S["real_bystore"])}</h2><div class="cl">' + "".join(f'<a href="/{p}prodavnica/{slug(s_)}.html">{e(s_)}</a>' for s_ in sorted(bystore)) + "</div>")
         W(l, "popusti.html", page(l, S, F(S["real_title"], n=nf(len(real_all))), F(S["real_desc"], n=nf(len(real_all))), "popusti.html", body, [(S["nav_real"], "")], alts=langs))
 

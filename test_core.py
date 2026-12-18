@@ -94,3 +94,16 @@ def test_taxonomy_examples():
     for n, c, want in cases:
         assert t.classify(n, c) == want, (n, c, t.classify(n, c))
     assert all(r[0] in t.LABELS["sr"] and r[0] in t.LABELS["en"] for r in t.RULES)
+
+
+def test_category_display_names():
+    import seo
+    assert seo.nice_cat("Laptop racunari") == "Laptop računari"
+    assert seo.nice_cat("Klima uredjaji") == "Klima uređaji"
+    assert seo.nice_cat("Kucista") == "Kućišta"
+    assert seo.nice_cat("Miševi") == "Miševi"                      # already has diacritics: untouched
+    assert seo.nice_cat("USB punjaci") == "USB punjači"
+    assert not seo.real_cat("0 0") and not seo.real_cat("-") and seo.real_cat("TV")
+    names = {"laptopovi": "Laptopovi", "laptop-racunari": "Laptop računari", "monitori": "Monitori"}
+    assert seo.distinct_cats(list(names), names) == ["laptopovi", "monitori"]   # one link per product type
+    assert seo.upd_label("2026-12-18 19:32") == "2026-12-18 19:32 CET"
