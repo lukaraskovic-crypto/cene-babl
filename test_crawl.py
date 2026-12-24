@@ -12,7 +12,8 @@ if sys.argv[1] == "abroad-probe":      # candidates in abroad_probe_new.json ([{
     import abroad
     for l in abroad.probe(path="abroad_probe_new.json", workers=6): print("::notice title=abroad::" + l[:800].replace("%", "%25"), flush=True)
     sys.exit(0)
-if sys.argv[1].startswith("new-"):         # the shops added on 24 Dec 2026 in this crawl group, exactly as the nightly run reads them
+if sys.argv[1].startswith("new-"):         # the shops added on 24 Dec 2026 in this crawl group, read like the nightly run, but at most 5 minutes each
+    catalog.OPEN_MINUTES = catalog.GEN_MINUTES = 5; catalog.MAP_BUDGET = 200
     catalog.LIGHT = False; catalog.LOW_MIN = 3000; new = catalog.OPEN_SHOPS | catalog.MAP_SHOPS | catalog.WOO_OPEN
     with sync_playwright() as pw:
         for k in catalog.GEN_GROUPS[sys.argv[1][4:]]:
