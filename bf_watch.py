@@ -71,15 +71,24 @@ import catalog as _cat
 for _k, _n in _cat.GEN_KEYS.items():
     STORE_KEYS[_k] = ["full_" + _k]; STORE_NAME[_k] = _n; FULL_ONLY.append("full_" + _k)
 # shops we do not crawl, shown only with the prices they list on pametno.rs (offers on the pametno pages looked up for OUR products;
-# today's lookups only, linked to the pametno page). Tehnomanija, Bazzar, DOTmarket and ANT block GitHub's servers; the others
+# today's lookups only, linked to the pametno page). Tehnomanija, Bazzar and DOTmarket block GitHub's servers; the others
 # could not be crawled (see below). A shop that later gets its own crawler leaves this list.
 # Frog, Nova Computers, Atom Computers and Mobilni Svet got their own readers (catalog.GEN_LIST) on 15 Dec 2026. Left here:
 # List Computers (list.rs does not answer GitHub's servers), Microsystems (racunari.net did not load), Tehnomax (robots.txt forbids
-# /api/, which its pages need), and the four that block GitHub's servers.
+# /api/, which its pages need), and the three that block GitHub's servers.
 PAMETNO_SHOPS = {"listcomputers": "List Computers", "microsystems": "Microsystems", "tehnomax": "Tehnomax", "tehnomanija": "Tehnomanija",
-                 "bazzar": "Bazzar", "dotmarket": "DOTmarket", "antshop": "Ant Shop"}
+                 "bazzar": "Bazzar", "dotmarket": "DOTmarket",
+                 "antshop": "Ant Shop"}      # Ant Shop is also read directly (catalog.WOO_OPEN); pametno.rs is the fallback for days its site does not answer
+# shops that give us their product feed (feeds.py, feeds.json): read once per run by the combine job, no crawl
+import feeds as _feeds
+FEED_SHOPS = {f["key"]: f for f in _feeds.listed()}
+for _k, _f in FEED_SHOPS.items():
+    PAMETNO_SHOPS.pop(_k, None)
+    STORE_KEYS[_k] = ["full_" + _k]; STORE_NAME[_k] = _f["store"]
+    if "full_" + _k not in FULL_ONLY: FULL_ONLY.append("full_" + _k)
 for _k, _n in PAMETNO_SHOPS.items():
-    STORE_KEYS[_k] = ["full_" + _k]; STORE_NAME[_k] = _n; FULL_ONLY.append("full_" + _k)
+    STORE_KEYS[_k] = ["full_" + _k]; STORE_NAME[_k] = _n
+    if "full_" + _k not in FULL_ONLY: FULL_ONLY.append("full_" + _k)
 LOW_DAYS = CFG.get("low30_cache_days", 5)       # re-read a product page's 30-day low at least this often
 PM_DAYS = CFG.get("pametno_cache_days", 8)      # pametno.rs results are reused for this many days
 PM_RECHECK = CFG.get("pametno_recheck_days", 7)  # …and looked up again after this many days, or sooner when our price moved >3%
@@ -799,10 +808,10 @@ def health_check(counts, light_counts, fails, refresh=False):
                     WARNINGS.append(msg); log("WARNING:", msg)
                 else: out.append(msg)
         ssave("counts.json", {st: (counts.get(st) or prev.get(st) or 0) for st in active.values()})
-    small = {k for k in _cat.GEN_KEYS} | {n for n in _cat.GEN_KEYS.values()}
+    small = set(FEED_SHOPS) | {f["store"] for f in FEED_SHOPS.values()} | {k for k in _cat.GEN_KEYS} | {n for n in _cat.GEN_KEYS.values()}
     for f in fails:
         if not re.search(r"crashed|no data from its job|failed", f): continue
-        who = (re.match(r"(?:full_)?([\w .-]+?)(?::| crashed| failed)", f) or [None, ""])[1].strip()
+        who = (re.match(r"(?:full_)?([\w .-]+?)(?: feed)?(?::| crashed| failed)", f) or [None, ""])[1].strip()
         if who in small:   # a small shop down for one run (site offline, connection refused) – a note in the report, not a failed run
             WARNINGS.append(f"{f} (small shop – retried next run)"); log("WARNING:", WARNINGS[-1])
         else: out.append(f)
@@ -931,6 +940,8 @@ def combine_parts(dirs, fails, refresh=False):
             part = json.loads(f_.read_text(encoding="utf-8")); raw.update(part); log(f"merged {f_.parent.name}: {', '.join(sorted(part))}")
         for f_ in d.rglob("lows_*.json"):
             (STATE / f_.name).write_text(f_.read_text(encoding="utf-8"), encoding="utf-8")
+        for f_ in d.rglob("map_*.json"):            # shops read through their sitemap (catalog._full_map): what was read, and when
+            (STATE / f_.name).write_text(f_.read_text(encoding="utf-8"), encoding="utf-8")
         for f_ in d.rglob("specs_new_*.json"):
             specs.update(json.loads(f_.read_text(encoding="utf-8")))
         for f_ in d.rglob("pametno_new.json"):
@@ -948,11 +959,15 @@ def combine_parts(dirs, fails, refresh=False):
         for f_ in d.rglob("run.log"):
             with open(OUT / "run.log", "a", encoding="utf-8") as out: out.write(f"\n---- {f_.parent} ----\n" + f_.read_text(encoding="utf-8"))
     if len(specs) != n_specs: ssave("specs.json", specs); log(f"specifications: {len(specs) - n_specs} new product pages read ({len(specs)} kept)")
+    for k, fd in FEED_SHOPS.items():
+        its, f = _feeds.read(fd, log=log); fails += f
+        if its: raw["full_" + k] = its
     light_counts = {k: len(raw.get(k) or []) for k in FULL_KEYS}
     # a store whose job failed completely: empty placeholders so the rest still works
     for k in ["gigatron", "winwin", "bigbang", "ananas_all", "full_gigatron", "full_winwin", "full_bigbang", "full_ananas"] + FULL_ONLY:
         if k not in raw:
             raw[k] = []
+            if k.replace("full_", "") in FEED_SHOPS: continue         # its feed failed: already noted
             if k.replace("full_", "") in PAMETNO_SHOPS: continue      # no crawl job of their own (pametno.rs prices, added after the merge)
             skipped = [x.lower().replace(" ", "") for x in CFG.get("skip_stores", [])]
             if k.replace("full_", "").replace("_all", "") not in skipped: fails.append(f"{k}: no data from its job")

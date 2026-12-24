@@ -6,6 +6,27 @@ from playwright.sync_api import sync_playwright
 import bf_watch, catalog
 from bf_watch import Browser, log
 
+if sys.argv[1] == "probe":
+    import shop_probe; shop_probe.main(); sys.exit(0)
+if sys.argv[1] == "abroad-probe":      # candidates in abroad_probe_new.json ([{"cc": "HU", "base": "https://…"}]) against our model codes
+    import abroad
+    for l in abroad.probe(path="abroad_probe_new.json", workers=6): print("::notice title=abroad::" + l[:800].replace("%", "%25"), flush=True)
+    sys.exit(0)
+if sys.argv[1].startswith("new-"):         # the shops added on 24 Dec 2026 in this crawl group, read like the nightly run, but at most 5 minutes each
+    catalog.OPEN_MINUTES = catalog.GEN_MINUTES = 5; catalog.MAP_BUDGET = 200
+    catalog.LIGHT = False; catalog.LOW_MIN = 3000; new = catalog.OPEN_SHOPS | catalog.MAP_SHOPS | catalog.WOO_OPEN
+    with sync_playwright() as pw:
+        for k in catalog.GEN_GROUPS[sys.argv[1][4:]]:
+            name = catalog.GEN_KEYS[k]; home = catalog.GEN_LIST[name][1]; t0 = time.time()
+            if name not in new: continue
+            br = Browser(pw, headless=True); catalog.FULL_MINUTES = 60; bf_watch.OUT.mkdir(parents=True, exist_ok=True)
+            try: its, fails, ci = catalog.full_generic(br, name, home, log, known={})
+            except Exception as e: its, fails, ci = [], [repr(e)[:200]], {}
+            br.close(); ex = [x for x in its if x.get("o")][:2] + its[::max(1, len(its) // 4)][:4]
+            line = (f"{name}: {len(its)} articles, {sum(1 for x in its if x.get('o'))} crossed-out, {len(ci)} categories, {time.time() - t0:.0f}s, problems {fails[:4]} | "
+                    + " ; ".join(f"{x['n'][:50]} {x['p']}/{x.get('o') or ''} [{x.get('cat', '')[:22]}]" for x in ex))
+            print("::notice title=new::" + line[:3000].replace("%", "%25"), flush=True)
+    sys.exit(0)
 key = sys.argv[1]; light = "--light" in sys.argv
 # shops eponuda.com lists for tech that we don't crawl yet (Dec 2026); a few possible addresses each, the first that works wins
 CAND = {   # shops pametno.rs lists, each with its own reader now (15 Dec 2026); real addresses from pametno's shop links

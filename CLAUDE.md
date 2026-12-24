@@ -8,6 +8,9 @@ holds the rules and the workflow every session follows.
   or removed, never worked around. No disguised crawlers, no residential proxies, no switching browsers to get past a block.
   Official APIs or partner feeds are the way in.
 - **Kosovo is part of Serbia.** Never show it as a separate country or region. Gjirafa50 is listed under Albania.
+- **Always "vi", never "ti"** in Serbian texts: site, guides, extension, e-mails, captions, videos (Luka, 24 Dec 2026). Short button labels keep the
+  usual command form ("Sačuvaj", "Podeli", "Javi mi kad pojeftini").
+- **The look stays as it is** (DESIGN.md). Luka rejected a redesign on 24 Dec 2026; new parts use the existing styles. Ask before changing the look.
 - Nothing is posted publicly (Instagram, TikTok, Threads, the "Ja se razumem" video, Chrome Web Store) without Luka's OK.
 - Ads, affiliate links and anything that costs money need Luka's OK.
 - Never enter or print passwords, API keys or tokens; secrets live in GitHub Actions secrets and Supabase Vault only.
@@ -44,10 +47,27 @@ holds the rules and the workflow every session follows.
   domains, Serbia and the region first); per shop robots.txt → home page → sitemap → one product page, our own user agent, ≤ ~6 requests.
 - Status in Supabase `shop_scout`: ready (can be added) · needs_work · blocked · robots_disallow · not_tech · not_shop · unreachable.
   Blocked and robots "no" are only recorded, never worked around. Weekly e-mail lists the new candidates; shop_scout.csv is the artifact.
+- Since 24 Dec 2026 the scout opens up to 4 product pages per shop (before, one blog page could wrongly mark a shop "needs_work") and also visits
+  the shops visitors suggest on /proveri.html (`feedback`, kind = shop).
 - Adding a "ready" shop: Serbian → a crawler in bf_watch/catalog; abroad → a `map` entry in `abroad.SOURCES`.
 
-## Committing from a Cowork session
-`gh`/git push are blocked in the cloud sandbox. Commit through the GitHub upload page in Luka's Chrome:
+## Ways to read a Serbian shop (catalog.GEN_LIST)
+- `OPEN_SHOPS` – category pages, `WOO_OPEN` – WooCommerce's public product list, `MAP_SHOPS` – product pages from the sitemap (~1,100 a day,
+  oldest first; `state/map_<shop>.json`). All three ask robots.txt first and use our own name (`CRAWL_UA`), one page a second, no browser.
+  A 401/403/429 or bot check ends the visit. If one of these shops refuses again, leave it out; never change the name or the way in.
+- Shops with their own feed: `feeds.py` + `feeds.json` / secret `SHOP_FEEDS`. Only with the shop's permission. Requests arrive as feedback, kind = partner
+  (/za-prodavnice.html), in the morning e-mail.
+- Try a new shop first: `shop_probe.py` (list at the top), then workflow "Test new shop crawlers" on your branch, matrix `probe` / `new-smallN` / `abroad-probe`.
+  Results are in the run's annotations.
+
+## Website loading
+- `pw_site.first_rows` puts confirmed reductions, drops and other discounts first; `data-0.js` holds the first 6,000 rows and is the only file the page
+  waits for. `LOAD` / `ingest` in site_template.html add the rest in the background (on slow connections only when search, a filter or another tab needs it).
+  Anything computed over all of `X` must cope with a partial catalogue (`LOAD.done`), and totals come from `D.tot`.
+
+## Committing
+Claude Code sessions with the repository attached push normally: work on a branch, open a pull request (`gh api repos/…/pulls`).
+In an old Cowork sandbox `gh`/git push may be blocked. Then commit through the GitHub upload page in Luka's Chrome:
 verify origin/main's hash first, upload the changed files on `upload/main[/subdir]`, set the commit summary, commit, then
 re-check the raw file hashes. Run `python -m pytest -q test_abroad.py test_core.py test_scout.py` before every commit.
 From Claude Code on Luka's Mac, normal git works.

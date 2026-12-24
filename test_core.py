@@ -32,11 +32,11 @@ def test_page_decoder_matches_python():
     node = shutil.which("node")
     if not node: print("  (node not installed – skipped)"); return
     tpl = (ROOT / "site_template.html").read_text(encoding="utf-8")
-    m = re.search(r"\(function decodeRows\(D\)\{.*?\}\)\(window\.DATA\);", tpl, re.S)
+    m = re.search(r"^function decodeRows\(D,rows\)\{.*?^\}", tpl, re.S | re.M)
     assert m, "decodeRows not found in site_template.html"
     enc, rows = sitedata.encode(COLS, ROWS)
-    js = "const window={DATA:" + json.dumps({"cols": COLS, "enc": enc, "rows": rows}) + "};" + m.group(0) + \
-         "process.stdout.write(JSON.stringify(window.DATA.rows));"
+    js = "const D=" + json.dumps({"cols": COLS, "enc": enc, "rows": rows}) + ";" + m.group(0) + \
+         ";decodeRows(D,D.rows.slice(0,2));decodeRows(D,D.rows.slice(2));process.stdout.write(JSON.stringify(D.rows));"      # in two parts, like the page
     out = subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout
     assert json.loads(out) == ROWS, out
 
@@ -94,3 +94,39 @@ def test_taxonomy_examples():
     for n, c, want in cases:
         assert t.classify(n, c) == want, (n, c, t.classify(n, c))
     assert all(r[0] in t.LABELS["sr"] and r[0] in t.LABELS["en"] for r in t.RULES)
+
+
+def test_category_display_names():
+    import seo
+    assert seo.nice_cat("Laptop racunari") == "Laptop računari"
+    assert seo.nice_cat("Klima uredjaji") == "Klima uređaji"
+    assert seo.nice_cat("Kucista") == "Kućišta"
+    assert seo.nice_cat("Miševi") == "Miševi"                      # already has diacritics: untouched
+    assert seo.nice_cat("USB punjaci") == "USB punjači"
+    assert not seo.real_cat("0 0") and not seo.real_cat("-") and seo.real_cat("TV")
+    names = {"laptopovi": "Laptopovi", "laptop-racunari": "Laptop računari", "monitori": "Monitori"}
+    assert seo.distinct_cats(list(names), names) == ["laptopovi", "monitori"]   # one link per product type
+    assert seo.upd_label("2026-12-18 19:32") == "2026-12-18 19:32 CET"
+
+
+def test_texts_address_the_reader_with_vi():
+    """Luka's rule: "vi" everywhere. Second person singular verbs and pronouns that slipped into Serbian texts before."""
+    bad = re.compile(r"\b(kupuješ|gledaš|vidiš|možeš|proveriš|prepoznaš|otvoriš|nalepi link|probaj|potraži model|javićemo ti|kažemo ti|ti kažemo|tvoj\w*|tvom|nasedaj)\b", re.I)
+    for f in ["guides.py", "seo.py", "share_top10.py", "press.py", "db.py", "site_template.html", "static/proveri.js", "static/dodatak-privatnost.html", "extension/popup.html",
+              "extension/content.js", "extension/manifest.json", "social/daily/make_daily.py", "social/stories.html", "i18n/sr.json"]:
+        m = bad.search((ROOT / f).read_text(encoding="utf-8")); assert not m, f"{f}: {m.group(0)!r}"
+
+
+def test_every_shop_is_listed_once():
+    assert len(bf_watch.FULL_ONLY) == len(set(bf_watch.FULL_ONLY)), "a shop listed twice would show every article twice"
+    known = set(catalog.GEN_LIST)
+    assert catalog.OPEN_SHOPS | catalog.WOO_OPEN | catalog.MAP_SHOPS | catalog.WOO_API | catalog.RENDER <= known
+
+
+def test_first_file_holds_the_front_page():
+    import pw_site
+    ik = lambda a: (a["store"], a["u"])
+    a = [dict(store="A", u=str(i), name=f"x{i}", p=1000 + i) for i in range(6)]
+    promo = {ik(a[4]): dict(p=1004, v="REAL CUT -10%"), ik(a[2]): dict(p=1002, v="FAKE"), ik(a[1]): dict(p=999, v="REAL CUT")}      # the last one: the price has changed since
+    assert [x["u"] for x in pw_site.first_rows(a, promo, ik, {ik(a[5])})] == ["4", "5", "2", "0", "1", "3"]
+    assert pw_site.bounds(30000) == [0, 6000, 21000, 30000] and pw_site.bounds(100) == [0, 100]

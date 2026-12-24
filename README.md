@@ -91,6 +91,17 @@ The daily e-mail adds these from the `usage_extra(day)` RPC (service role only).
 * **Target price alert**: in the Saved tab ("Obavesti me kad cena padne ispod … din", `cene_saved.target`), sent with the price-drop e-mails.
 * **Install on phone**: `manifest.webmanifest`, icons in `static/`.
 
+## Reasons to come back
+* **Since your last visit** (front page): saved articles whose price changed, new confirmed reductions. Dates and lists stay in the browser (`babl_lv`, `fav`).
+* **Followed searches**: "Prati ovu pretragu" keeps the words and filters (`babl_follow`); the front page shows how many offers are new and the lowest price.
+* **"Pravi ili ne?"**: five of the day's advertised discounts, the same for everybody (`pw_site.quiz`, kept in `state/quiz.json`), with a streak and a shareable result.
+  `share_top10.py` also draws one question as `/share/quiz-story.jpg` for the daily Instagram / Facebook story (the shop is not named).
+* **Weekly e-mail and price alerts** start from an e-mail field (code by e-mail, no password); Google sign-in is the second choice.
+
+## Shops that give us a feed
+`feeds.py` reads Google Merchant / Facebook / eponuda XML, CSV and TSV. Public addresses go into `feeds.json`, private ones into the secret `SHOP_FEEDS`:
+`[{"store": "Name", "key": "name", "url": "https://…"}]`. Check one with `python feeds.py <address>`. Shops apply on `/za-prodavnice.html`.
+
 ## Languages
 SR and EN are the main languages (buttons in the header); the 🌐 menu adds Serbian Cyrillic (ćirilica, transliterated automatically from SR),
 the minority languages Hungarian, Slovak, Romanian, Rusyn, Albanian, Bosnian, Croatian, Bulgarian, Macedonian, Romani, and the migrant languages

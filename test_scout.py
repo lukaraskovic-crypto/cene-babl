@@ -93,3 +93,19 @@ def test_home_or_category_page_is_not_a_product_page():
 
 def test_excluded_sites_are_skipped():
     assert "a1.rs" in s.excluded() and "kurir.rs" in s.excluded()
+
+
+def test_blog_page_does_not_decide_for_the_shop():
+    """eklik.rs, 24 Dec 2026: the first sitemap address was a brand page; the product pages did show their prices."""
+    sm = "<urlset><url><loc>https://e.rs/dark-project-brend</loc></url>" + "".join(f"<url><loc>{u.replace('t.rs', 'e.rs')}-{i}</loc></url>" for i, u in enumerate(TECH_RS * 30)) + "</urlset>"
+    pages = {"https://e.rs/robots.txt": (200, "", "Sitemap: https://e.rs/product-sitemap.xml"), "https://e.rs/": (200, "https://e.rs/", HOME_TECH),
+             "https://e.rs/product-sitemap.xml": (200, "", sm), "https://e.rs/dark-project-brend": (200, "", "<h1>Brend</h1>")}
+    pages.update({f"{u.replace('t.rs', 'e.rs')}-{i}": (200, "", PRODUCT) for i, u in enumerate(TECH_RS * 30)})
+    r = run(pages, "e.rs")
+    assert r["status"] == "ready" and r["price_found"]
+
+def test_suggested_shops_are_plain_domains():
+    class DB:
+        enabled = staticmethod(lambda: True)
+        select = staticmethod(lambda t, q: [{"store": "www.Novi-Shop.rs"}, {"store": "localhost"}, {"store": "a.rs/../x"}, {"store": None}, {"store": "127.0.0.1"}])
+    assert s.suggested(DB) == [("novi-shop.rs", "RS")]

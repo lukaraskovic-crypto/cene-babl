@@ -9,6 +9,7 @@ Reads site/top10.json (written by seo.py) and the date in site/data.js, and writ
   stories/<id>.jpg           fixed highlight stories from social/stories.html (Top 10, Zakon, Jezici, Pristupačnost)
   top10-story-YYYY-MM-DD.png dated copy of the story
   top10-square.png           1080x1350 (feed / LinkedIn)
+  quiz-story.jpg             one question of the day's quiz (1080x1920), for the daily story
   caption.txt                ready-to-paste Serbian caption with the top 3 and the link
   posted.txt                 date of the last Telegram post (see below)
 Published at https://cene.babl.cc/share/... with the rest of the site. Empty or missing top10.json: exits 0, no images.
@@ -112,6 +113,32 @@ def render(out_png, doc, W, H):
             b.close()
 
 
+def quiz_page(q, W=1080, H=1920):
+    """One question of the day's quiz as a story. The shop is not named; the answer is on the website."""
+    css = CSS % dict(W=W, H=H, T=250, B=300, h1=84, h1m=70, gap=40, pad=18, nw=68, nf=34, phw=150, nm=34, st=25, pr=44, pc=40, sp=22, ft=34)
+    css += """.q{background:#fff;border-radius:24px;padding:52px 48px}.q .nm{font-size:46px;-webkit-line-clamp:3;line-height:1.2}
+.q s{display:block;margin-top:44px;font-size:48px;color:#5B6B62;font-weight:600}.q .p{display:flex;align-items:baseline;gap:28px;font-weight:800;font-size:124px;letter-spacing:-.045em;line-height:1.15;white-space:nowrap}
+.q .p small{font-size:42px;letter-spacing:0;margin-left:-14px}.q .p i{font-style:normal;font-size:58px;letter-spacing:-.02em;color:#B3261E}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px}.yn div{border-radius:24px;padding:44px 10px;text-align:center;font-weight:800;font-size:40px;background:#CDEBD9;color:#1F6B45}.yn div+div{background:#FBEAE8;color:#B3261E}.ft{margin-top:auto}"""
+    return (f'<!doctype html><html lang="sr"><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=block" rel="stylesheet">'
+            f'<style>{css}</style></head><body><div class="safe">{brand.LOCKUP}<h1>Pravi popust ili ne?</h1>'
+            f'<div class="q"><div class="nm">{html.escape(short(brand.clean_name(q["n"]), 80))}</div><s>{nf(q["o"])} din</s><div class="p"><span>{nf(q["p"])}</span><small>din</small><i>−{round((1 - q["p"] / q["o"]) * 100)}%</i></div></div>'
+            '<div class="yn"><div>Stvarno sniženje</div><div>Nije sniženje</div></div>'
+            '<div class="ft"><span>Odgovor i još četiri pitanja: <b>cene.babl.cc</b></span><span>Link je u opisu profila. Nova petorka svakog dana.</span></div></div></body></html>')
+
+
+def quiz_story(site):
+    """share/quiz-story.jpg from the quiz in data.js (pw_site.quiz); no quiz today: no file, so nothing is posted."""
+    try:
+        m = re.match(r"window\.DATA=(\{.*\});window\.DATA\.rows=\[\];$", (site / "data.js").read_text(encoding="utf-8").strip(), re.S)
+        qz = json.loads(m.group(1)).get("quiz") or {}
+        if not qz.get("q"): print("share_top10: no quiz today"); return
+        q = min(qz["q"], key=lambda x: len(x["n"]))          # the shortest name reads best in a story
+        (site / "share").mkdir(parents=True, exist_ok=True)
+        render(site / "share" / "quiz-story.jpg", quiz_page(q), 1080, 1920); print("share_top10: wrote quiz-story.jpg")
+    except Exception as e: print(f"share_top10: quiz story failed: {type(e).__name__}: {e}")
+
+
 def stories(share):
     """Fixed Instagram highlight stories from social/stories.html (one 1080x1920 div.s per story) -> share/stories/<id>.jpg.
     JPEG because the Instagram API only accepts JPEG; the files are public, so a posting tool can use their URLs."""
@@ -190,6 +217,7 @@ def telegram(share, png, cap, day):
 def main():
     site = Path(sys.argv[1] if len(sys.argv) > 1 else "site")
     stories(site / "share")
+    quiz_story(site)
     try: top = json.loads((site / "top10.json").read_text(encoding="utf-8"))
     except Exception: top = []
     top = [a for a in top if a.get("price") and a.get("low30") and a["low30"] > a["price"]]
