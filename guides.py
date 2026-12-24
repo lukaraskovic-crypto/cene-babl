@@ -13,7 +13,7 @@ except Exception: _EXT = ""
 import html
 
 GUIDES = [("proveri.html", "Proveri link"), ("istorija-cena-tehnike.html", "Istorija cena tehnike"), ("lazni-popusti.html", "Kako prepoznati lažni popust"),
-          ("uporedi-cene.html", "Uporedi cene tehnike")]
+          ("uporedi-cene.html", "Uporedi cene tehnike"), ("za-prodavnice.html", "Za prodavnice")]
 
 
 def _nf(n): return f"{int(round(n)):,}".replace(",", ".")
@@ -80,7 +80,7 @@ def pages(W, page, S, arts, cats, catname, bystore, li, upd, log=print):
                 "<p>Nalepi link do proizvoda iz prodavnice tehnike. Za sekund ti kažemo da li je cena stvarno niža od najniže cene iz poslednjih 30 dana, "
                 "kolika je bila istorija cene i da li je isti model jeftiniji u drugoj prodavnici.</p>"
                 '<form id="pl-form" style="display:flex;gap:8px;flex-wrap:wrap;margin:18px 0"><input id="pl-in" type="url" inputmode="url" required '
-                'placeholder="https://gigatron.rs/proizvod/…" aria-label="Link do proizvoda" style="flex:1 1 260px;padding:12px 14px;font-size:16px;border:1.5px solid #ccc;border-radius:10px">'
+                'placeholder="https://gigatron.rs/proizvod/…" aria-label="Link do proizvoda" style="flex:1 1 260px;padding:12px 14px;font-size:16px;border:1.5px solid currentColor;border-radius:6px;background:none;color:inherit">'
                 '<button class="btn pri" type="submit" style="border:0;cursor:pointer;font-size:16px">Proveri</button></form><div id="pl-out" aria-live="polite"></div>'
                 f"<h2>Koje prodavnice pokrivamo</h2><p>{e(', '.join(sorted(bystore)))}. Ukupno oko {_nf(len(arts))} artikala tehnike, cene proveravamo svakog dana.</p>"
                 "<h2>Još brže: babl dodatak za Chrome</h2><p>Sa dodatkom ti ne treba ni link: dok gledaš proizvod na sajtu prodavnice, babl u uglu ekrana pokaže da li je popust stvaran.</p>"
@@ -89,6 +89,25 @@ def pages(W, page, S, arts, cats, catname, bystore, li, upd, log=print):
         W("sr", "proveri.html", page("sr", S, "Proveri link – da li je popust na tehnici stvaran? | babl cene",
           "Nalepi link do proizvoda iz Gigatrona, WinWina, Big Banga, Ananasa i drugih prodavnica i odmah vidi da li je popust stvaran, istoriju cene i gde je isti model jeftiniji.",
           "proveri.html", body, [("Proveri link", "")], alts=["sr"]))
+
+        # 0b. for shops: how to be listed, by feed or by reading the site
+        body = ("<h1>Imate prodavnicu tehnike?</h1>"
+                f"<p>babl cene poredi cene tehnike u {ns} prodavnica u Srbiji i proverava da li su sniženja stvarna. Uvrštavanje je besplatno, a kupac se klikom na cenu šalje pravo na vaš sajt.</p>"
+                "<h2>Najlakše: pošaljite nam fid</h2><p>Ako se oglašavate preko Google Shoppinga ili Facebooka, ili ste na portalu za poređenje cena, već imate XML ili CSV fajl sa svim artiklima. Dovoljan je link do njega. "
+                "Preuzimamo ga najviše četiri puta dnevno, pa vaš sajt nema dodatnih poseta.</p>"
+                "<table><tr><th>Polje</th><th>Google naziv</th><th></th></tr><tr><td>Naziv artikla</td><td>title</td><td>obavezno</td></tr><tr><td>Link do artikla</td><td>link</td><td>obavezno</td></tr>"
+                "<tr><td>Cena u dinarima</td><td>price</td><td>obavezno</td></tr><tr><td>Akcijska cena</td><td>sale_price</td><td>ako je artikal na akciji</td></tr><tr><td>Dostupnost</td><td>availability</td><td>poželjno</td></tr>"
+                "<tr><td>Kategorija, slika</td><td>product_type, image_link</td><td>poželjno</td></tr></table>"
+                "<h2>Bez fida</h2><p>Možemo da čitamo javne stranice sa cenama, ako to dozvoljavate. Naš čitač se predstavlja kao <b>babl-cene</b>, poštuje robots.txt i otvara jednu po jednu stranicu, uglavnom noću. "
+                "Ako vaša zaštita odbija automatske posete, dovoljno je da propustite taj naziv.</p>"
+                "<h2>Ne želite da budete na sajtu?</h2><p>Zabranite nam pristup u robots.txt ili nam pišite kroz formu ispod. Poštujemo i jedno i drugo.</p>"
+                '<form id="zp" style="display:grid;gap:10px;max-width:520px;margin:18px 0"><label>Sajt prodavnice<br><input name="s" required placeholder="vasaprodavnica.rs" style="width:100%;padding:11px 12px;font:inherit;border:1.5px solid currentColor;border-radius:6px;background:none;color:inherit"></label>'
+                '<label>Poruka i kontakt (link do fida, e-mail ili telefon)<br><textarea name="m" required minlength="5" maxlength="900" rows="4" style="width:100%;padding:11px 12px;font:inherit;border:1.5px solid currentColor;border-radius:6px;background:none;color:inherit"></textarea></label>'
+                '<div><button class="btn pri" style="border:0;cursor:pointer;font:inherit;font-weight:700">Pošalji</button> <span id="zpo" role="status"></span></div></form>'
+                """<script>document.getElementById('zp').onsubmit=async e=>{e.preventDefault();const f=e.target,o=document.getElementById('zpo');let ok=false;try{ok=(await fetch('https://hxtdrtsqigvuvhaszxna.supabase.co/rest/v1/rpc/log_feedback',{method:'POST',headers:{apikey:'sb_publishable_DPAXHrrEuhxB1ABfXQ7UrQ_azF6yuZ5','Content-Type':'application/json'},body:JSON.stringify({f:{kind:'partner',store:f.s.value.slice(0,40),url:location.href,msg:f.m.value,lang:'sr',sid:sessionStorage.getItem('sid')||''}})})).ok}catch(_){}o.textContent=ok?'Poslato. Javićemo se.':'Slanje nije uspelo. Pokušajte ponovo.';if(ok)f.reset()}</script>""")
+        W("sr", "za-prodavnice.html", page("sr", S, "Za prodavnice: kako do besplatnog uvrštavanja | babl cene",
+          f"Besplatno uvrstite svoju prodavnicu tehnike među {ns} prodavnica čije cene poredimo: pošaljite link do XML ili CSV fida ili dozvolite čitanje cena.",
+          "za-prodavnice.html", body, [("Za prodavnice", "")], alts=["sr"]))
 
         # 1. istorija cena tehnike
         drops = sorted([a for a in arts if a.get("path") and a.get("drop", 0) >= 0.05], key=lambda a: -a["drop"])[:25]

@@ -204,7 +204,7 @@ header{background:#1F6B45;border:0}@media (prefers-color-scheme:dark){header{bac
 h1{font-size:clamp(26px,5vw,38px);letter-spacing:-.03em;line-height:1.12;margin:14px 0 14px}h2{font-size:22px;letter-spacing:-.02em;margin:36px 0 10px}.pr{font-size:48px;letter-spacing:-.04em;line-height:1.1}
 .tag,.good,.bad,.warn{background:none;padding:0;border-radius:0}.tag.good{background:var(--good);color:var(--bg);padding:1px 8px;border-radius:3px}
 .box{border:0;border-top:3px solid var(--t);border-radius:0;padding:14px 0;background:none}.btn{border-radius:6px}.ch path{stroke:var(--t)}
-.l li{border:0;border-top:1px solid var(--b);border-radius:0;padding:13px 0;margin:0;background:none}footer{border-top:3px solid var(--t);margin-top:40px}"""
+.l li{border:0;border-top:1px solid var(--b);border-radius:0;padding:13px 0;margin:0;background:none}footer{border-top:3px solid var(--t);margin-top:40px;padding-top:18px}main.w{padding-top:22px}"""
 
 # anonymous page-view log for these static pages (same rules as the main site: no cookies, no IPs, no persistent id; DNT/GPC respected)
 IMGBTN = {"sr": "Slike", "cir": "Слике", "bs": "Slike", "hr": "Slike", "rom": "Slike", "mk": "Слики", "bg": "Снимки", "ru": "Фото", "uk": "Фото", "rue": "Фото",

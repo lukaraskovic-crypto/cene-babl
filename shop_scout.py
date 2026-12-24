@@ -3,7 +3,8 @@ whether they let us read them. Nothing here ever works around a refusal: a robot
 and is recorded as such.
 
 Candidates
-  1. shop_scout_seeds.txt – shops added by hand (one domain per line, optional country code after a space)
+  1. shop_scout_seeds.txt – shops added by hand (one domain per line, optional country code after a space), and shops visitors
+     suggested on /proveri.html (table feedback, kind = shop)
   2. the public Tranco list of the 1,000,000 most visited sites (tranco-list.eu), filtered to European country domains
   3. shops already in the table are rechecked on a schedule (ready weekly, blocked every 60 days, not a shop every 180 days)
 Per shop (at most ~12 requests, 1 at a time per shop, our own user agent): robots.txt → home page → sitemap → up to 4 product pages
@@ -251,6 +252,14 @@ def seeds():
             out.append((d, cc))
     return out
 
+def suggested(db, log=print):
+    """Shops visitors proposed on "Proveri link" (table feedback, kind = shop): [(domain, country)]. Only plain public domain names."""
+    if not db.enabled(): return []
+    try: rows = db.select("feedback", "select=store&kind=eq.shop")
+    except Exception as e: log("reading suggested shops failed:", e); return []
+    ds = {re.sub(r"^www\.", "", (r.get("store") or "").strip().lower()) for r in rows}
+    return sorted((d, TLD.get(d.rsplit(".", 1)[-1], "")) for d in ds if re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}", d))
+
 def known_hosts():
     """Shops already on the site (Serbian stores and the shops abroad), read from the site itself."""
     hosts = set()
@@ -261,7 +270,7 @@ def known_hosts():
             except Exception: pass
     return hosts
 
-def plan(prev, today, log):
+def plan(prev, today, log, extra=()):
     """The domains to visit this run, Serbia and the region first, within max_domains."""
     def due(d):
         p = prev.get(d)
@@ -269,7 +278,7 @@ def plan(prev, today, log):
         days = RECHECK.get(p.get("status"), 30)
         return (today - dt.date.fromisoformat(p["last_checked"])).days >= days
     cands, seen = [], set()
-    for d, cc in seeds():
+    for d, cc in list(seeds()) + list(extra):
         if d not in seen: seen.add(d); cands.append((0, d, cc or "", "seed", None))
     try:
         tr = tranco(CFG["tranco_top"]); log(f"tranco: {len(tr)} European country domains in the top {CFG['tranco_top']:,}")
@@ -295,7 +304,7 @@ def main():
         try: prev = {r["domain"]: r for r in db.select("shop_scout", "select=domain,country,source,rank,status,first_seen,status_since,last_checked")}
         except Exception as e: log("reading shop_scout failed:", e)
     known = known_hosts(); log(f"{len(known)} shops already on the site, {len(prev)} in the scout table")
-    todo = plan(prev, today, log); log(f"checking {len(todo)} domains")
+    todo = plan(prev, today, log, suggested(db, log)); log(f"checking {len(todo)} domains")
     rows, deadline = [], t0 + CFG["max_minutes"] * 60
     with ThreadPoolExecutor(CFG["threads"]) as ex:
         futs = {}

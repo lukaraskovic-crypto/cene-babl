@@ -5,3 +5,4 @@ site/
 probe/
 .venv/
 __pycache__/
+state/

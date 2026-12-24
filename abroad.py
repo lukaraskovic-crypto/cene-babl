@@ -59,6 +59,9 @@ SOURCES = [
     dict(id="f64", zone="reg", cc="RO", site="f64.ro", kind="map", base="https://www.f64.ro", cur="RON", ship=15),
     dict(id="pch", zone="reg", cc="RO", site="pchouse.ro", kind="map", base="https://www.pchouse.ro", cur="RON", ship=15),
     dict(id="knz", zone="reg", cc="SI", site="konzolko.si", kind="map", base="https://www.konzolko.si", cur="EUR", ship=15),
+    # probe of 24 Dec 2026: 452 of our models at datacom (4 of 4 pages priced), 104 at preciz (2 of 4)
+    dict(id="dtc", zone="reg", cc="BG", site="datacom.bg", kind="map", base="https://shop.datacom.bg", cur="EUR", ship=15),
+    dict(id="prc", zone="reg", cc="HU", site="preciz.hu", kind="map", base="https://www.preciz.hu", cur="HUF", ship=15),
     # the biggest EU countries
     dict(id="de", zone="glob", cc="DE", site="alternate.de", kind="map", base="https://www.alternate.de", cur="EUR", ship=25),
     dict(id="csk", zone="glob", cc="DE", site="caseking.de", kind="map", base="https://www.caseking.de", cur="EUR", ship=25),
@@ -81,6 +84,8 @@ SOURCES = [
 # unieuro.it, ozone.bg. Amazon, eBay and AliExpress have official APIs (accounts needed) – eBay's is wired below.
 # Probe of 15 Dec 2026, left out: smartdiszkont.hu, notebook.hu, interlink.ro, yzzy.ro (product pages without a readable price);
 # powerlaptop.ro (laptop spare parts – our model codes appear on batteries and screens, not the laptops).
+# Probe of 24 Dec 2026, left out: frigo.hr, technika.bg (298 and 149 of our models, but no readable price on the product pages);
+# mstore.hu, tokgalaxis.hu, tefal.ro, rowenta.ro (only 3–11 of our models each).
 # Removed after the run of 11 Dec 2026 – they refuse GitHub's servers (bot check, 403 or every request failing), never worked around:
 # jeftinije.hr, ceneje.si, idealno.ba, anhoch.com, skroutz.gr, arukereso.hu, compari.ro, pazaruvaj.com, mimovrste.com, mediamarkt.de,
 # e-tec.at, otto.de, brack.ch (connection refused), alternate.de (blocked after 87 searches); hartlauer.at and shpresa.al matched nothing.

@@ -939,8 +939,8 @@ const AC=(()=>{ let box=null, inp=null, items=[], sel=-1, tm=null, BR=null, TP=n
     box.innerHTML=items.map((it,i)=>`<button type="button" role="option" class="${i===sel?'on':''}" data-i="${i}" aria-selected="${i===sel}"><span class="k">${esc(t('ac.'+it.k))}</span><span class="l">${esc(it.l)}</span>${it.k==='item'?`<span class="p num">${money(it.p)}</span>`:`<span class="n num">${nf(it.n)}</span>`}</button>`).join('');
     box.hidden=false; }
   function pick(it){ close(); if(!it) return;
-    if(it.k==='item'){ openItem(it.v); if(typeof TRK==='function') TRK('suggest',{data:{k:'item'}}); return; }
-    S[it.k]=[it.v]; S.q=''; inp.value=''; S.page=0; if(typeof TRK==='function') TRK('suggest',{data:{k:it.k,v:it.v}}); afterChange(it.k); refreshTool(); results(); setHash(); }
+    if(it.k==='item'){ openItem(it.v); if(typeof TRK==='function') TRK('filter',{data:{suggest:'item'}}); return; }
+    S[it.k]=[it.v]; S.q=''; inp.value=''; S.page=0; if(typeof TRK==='function') TRK('filter',{data:{suggest:it.k,v:it.v}}); afterChange(it.k); refreshTool(); results(); setHash(); }
   function bind(q){ inp=q; box=document.createElement('div'); box.className='acl'; box.id='acl'; box.setAttribute('role','listbox'); box.hidden=true; q.parentNode.appendChild(box);
     q.setAttribute('role','combobox'); q.setAttribute('aria-controls','acl'); q.setAttribute('aria-autocomplete','list');
     q.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(()=>{ const v=q.value.trim(); if(fold(lat(v)).length<2){ close(); return; } items=find(v); sel=-1; paint(); },120); });
@@ -1370,7 +1370,7 @@ const ACC=(()=>{
   async function watchNow(id){ if(!byId(id)) await LOAD.all(); const k=X.findIndex(x=>hid(x.r)===id); if(k<0) return;
     if(!FAV.has(id)) FAV.add(X[k]); else if(sb&&user){ const x=X[k]; await sb.from('cene_saved').upsert({id,store:x.r[0],name:x.r[2],url:x.r[C.url]||null,price_saved:x.r[3]}); }
     if(!PREF) await setAlert(true);
-    ev('watch',{store:X[k].r[0],item:X[k].r[2]}); toast(T('watchOn')(user.email||''));
+    ev('alert',{store:X[k].r[0],item:X[k].r[2],data:{watch:1}}); toast(T('watchOn')(user.email||''));
     if(ov.style.display==='flex'&&openItem.k===k) openItem(k); }
   async function watch(k){ const id=hid(X[k].r); try{ await load(); }catch(e){ toast(T('bad')); return; }
     if(user) return watchNow(id);

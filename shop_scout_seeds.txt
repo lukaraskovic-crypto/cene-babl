@@ -83,3 +83,9 @@ tehnomanija.rs
 dotmarket.rs
 bazzar.rs
 gamecentar.rs
+
+# Serbia – probe of 24 Dec 2026: readable, but not cleanly yet (category pages mix in other articles, or articles have numbered addresses)
+computerland.rs
+3gstore.rs
+elektrostar.rs
+maaarket.rs

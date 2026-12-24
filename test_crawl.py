@@ -8,7 +8,7 @@ from bf_watch import Browser, log
 
 if sys.argv[1] == "probe":
     import shop_probe; shop_probe.main(); sys.exit(0)
-if sys.argv[1] == "abroad-probe":      # candidates in abroad_probe_new.json against our model codes
+if sys.argv[1] == "abroad-probe":      # candidates in abroad_probe_new.json ([{"cc": "HU", "base": "https://…"}]) against our model codes
     import abroad
     for l in abroad.probe(path="abroad_probe_new.json", workers=6): print("::notice title=abroad::" + l[:800].replace("%", "%25"), flush=True)
     sys.exit(0)
