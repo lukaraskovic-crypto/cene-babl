@@ -6,7 +6,7 @@ dicts: {store, cat, name, p (price), o (crossed-out/list price or None), l (stor
 The 30-day low is only fetched from product pages for articles that show a discount (o > p),
 because only those need the legal check – this keeps the run to a few hours.
 """
-import re, sqlite3, time, json, datetime as dt
+import re, sqlite3, time, json, urllib.parse, datetime as dt
 from pathlib import Path
 
 # ------------------------------------------------------------------ JS helpers (on top of JS_COMMON)
@@ -838,10 +838,197 @@ def _full_atom(br, store, home, log, max_pages, exclude):
     res["items"] = {u: x for u, x in res["items"].items() if _ok(rp, u)}
     return _done(store, log, res["items"], res["fails"], res["cats"], res["cnt"], "Atom")
 
+# ------------------------------------------------------------------ shops read openly, without a browser (shop scout finds, Dec 2026)
+# The pages are asked for under our own name (CRAWL_UA), one at a time with a pause, after robots.txt. A refusal (401/403/429 or a bot
+# check) ends the shop's crawl for the day. Two ways in: _full_open reads category pages (server-rendered product cards),
+# _full_map reads the product pages listed in the shop's sitemap (schema.org prices) – a few thousand a day, the oldest first.
+OPEN_WALL = re.compile(r"cf-chl|challenge-platform|just a moment|attention required|_incapsula_|datadome|px-captcha", re.I)
+OPEN_PAUSE = 1.0
+
+class Refused(Exception): pass
+
+def _open_get(url, timeout=40, limit=6_000_000):
+    """One GET under our own name → (status, final address, text). Status 403 when the shop answers with a bot check."""
+    import urllib.request, urllib.error, gzip
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": CRAWL_UA, "Accept": "text/html,application/json;q=0.9,*/*;q=0.5", "Accept-Encoding": "gzip", "Accept-Language": "sr,en;q=0.5"})
+        with urllib.request.urlopen(req, timeout=timeout) as f:
+            b = f.read(limit)
+            if b[:2] == b"\x1f\x8b": b = gzip.decompress(b)
+            t = b.decode(f.headers.get_content_charset() or "utf-8", "replace")
+            return (403 if len(t) < 60000 and OPEN_WALL.search(t[:20000]) else f.status), f.geturl(), t
+    except urllib.error.HTTPError as e: return e.code, url, ""
+    except Exception as e: return 0, url, str(e)[:120]
+
+def _open_page(br):
+    """A blank browser page with the generic reader's functions: only used to parse HTML we already have."""
+    pg = getattr(br, "page", br)
+    if pg.evaluate("typeof window.gParse") != "function":
+        pg.goto("about:blank")
+        import bf_watch
+        for js in (bf_watch.JS_COMMON, GEN_JS): pg.evaluate(js)
+    return pg
+
+def _open_parse(br, html, url):
+    return _open_page(br).evaluate("([h,u])=>gParse(h,u)", [html, url])
+
+def _open_cats(br, html, base):
+    """Tech category addresses from the home page's menu, only the deepest ones (a parent's articles are in its children)."""
+    ps = _open_page(br).evaluate(r"""([h,b])=>{ const d=new DOMParser().parseFromString(h,'text/html'); const o=new URL(b).origin; const prods=new Set(gParse(h,b).map(x=>new URL(x.u).pathname));
+      return [...new Set([...d.querySelectorAll('a[href]')].map(a=>{ try{ const u=new URL(a.getAttribute('href'),b); return u.origin===o&&!u.search?u.pathname.replace(/\/$/,''):''; }catch(e){ return ''; } }))]
+        .filter(p=>p.length>2&&!prods.has(p)&&!prods.has(p+'/')&&gTECH.test(p)&&!gSKIP.test(p)&&p.split('/').length<=6); }""", [html, base])
+    stem = lambda p: re.sub(r"\.html?$", "", p)
+    stems = {stem(p) for p in ps}
+    return [p for p in ps if not any(q != stem(p) and q.startswith(stem(p) + "/") for q in stems)]
+
+def _open_next(html, url, n):
+    """The address of page n, only when the page itself links to it."""
+    import html as _h
+    path = re.sub(r"[?#].*$", "", url)
+    for h in re.findall(r"""href=["']([^"']+)["']""", html):
+        h = _h.unescape(h)
+        if not re.search(rf"[?&](?:page|p|strana|stranica|pg)={n}(?:&|$)|/(?:page|strana|stranica)[/-]{n}/?$", h): continue
+        full = urllib.parse.urljoin(url, h)
+        a, b = re.sub(r"\.html?$|/$", "", path), re.sub(r"[?#].*$", "", full)
+        if b.startswith(re.sub(r"/(?:page|strana|stranica)[/-]\d+/?$", "", a)): return full
+    return None
+
+def _full_open(br, store, home, log, max_pages, exclude):
+    rp = _robots(home); items, fails, cnt = {}, [], {}
+    if rp is False: return _done(store, log, {}, ["robots.txt unreachable – skipped"], [], {}, "open")
+    pause = max(OPEN_PAUSE, float((rp and rp.crawl_delay("*")) or 0))
+    def get(u):
+        if not _ok(rp, u): return None
+        st, final, t = _open_get(u); time.sleep(pause)
+        if st in (401, 403, 429): raise Refused(st)
+        return (final, t) if st == 200 else None
+    cats = []
+    try:
+        r = get(home + "/")
+        if not r: return _done(store, log, {}, ["home page did not open"], [], {}, "open")
+        base = re.match(r"https?://[^/]+", r[0]).group(0)
+        cats = [c for c in _open_cats(br, r[1], base) if _ok(rp, base + c) and not any(c == e or c.startswith(e + "/") for e in exclude)][:150]
+        if not cats: fails.append("no tech categories on the home page")
+        t_end = time.time() + FULL_MINUTES * 60
+        for c in cats:
+            if time.time() > t_end: fails.append("time limit"); break
+            url = base + c
+            for p in range(1, (max_pages or 40) + 1):
+                if time.time() > t_end: break
+                r = get(url)
+                if not r: fails.append(f"{c} p{p}"); break
+                got = [x for x in _open_parse(br, r[1], r[0]) if x.get("p") and x["u"] not in items]
+                for x in got: x["cat"] = re.sub(r"\.html?$", "", c.split("/")[-1]); x["cp"] = c; items[x["u"]] = x
+                cnt[c] = cnt.get(c, 0) + len(got)
+                url = _open_next(r[1], r[0], p + 1) if got else None
+                if not url: break
+    except Refused as e: fails.append(f"{store} refused our visit (HTTP {e}) – stopped for today")
+    return _done(store, log, items, fails, cats, cnt, "open")
+
+def _map_products(urls):
+    """Product addresses of a sitemap: at least two words and a digit or three words in the last part; no category, brand, blog or info pages."""
+    out = []
+    for u in dict.fromkeys(urls):
+        path = urllib.parse.unquote(urllib.parse.urlsplit(u).path)
+        if re.search(r"/(blogs?|news|vesti|novosti|brend|brand|brands|kategorij\w*|categor\w*|kontakt|o-nama|uslovi\w*|politika\w*|tag|page|pages|collections|author)(/|$|-)", path, re.I): continue
+        last = re.sub(r"\.html?$", "", path.rstrip("/").rsplit("/", 1)[-1])
+        if re.match(r"(politika|uslovi|o-nama|kontakt|prodaj|servis|akcija|blog)\b", last, re.I): continue
+        w = [x for x in re.split(r"[-_]+", last) if x]
+        if len(w) >= 3 and (any(re.search(r"\d", x) for x in w) or len(w) >= 4): out.append(u)
+    return out
+
+def _rsd(v):
+    s = re.sub(r"[^\d.,]", "", str(v or ""))
+    if re.search(r"[.,]\d{1,2}$", s): s = re.sub(r"[.,](\d{1,2})$", r"#\1", s)
+    try: return int(round(float(re.sub(r"[.,]", "", s).replace("#", ".")))) if s else 0
+    except ValueError: return 0
+
+def _ld_product(html, url):
+    """Name, price, crossed-out price, 30-day low, category and photo from a product page's own markup; None when it is no product in stock."""
+    import html as _h
+    objs = []
+    def walk(o):
+        if isinstance(o, list): [walk(x) for x in o]
+        elif isinstance(o, dict): objs.append(o); [walk(o[k]) for k in ("@graph", "mainEntity", "itemListElement", "item") if k in o]
+    for m in re.finditer(r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", html, re.S | re.I):
+        try: walk(json.loads(m.group(1).strip(), strict=False))
+        except ValueError: pass
+    typ = lambda o: " ".join(o["@type"]) if isinstance(o.get("@type"), list) else str(o.get("@type") or "")
+    pr = next((o for o in objs if re.search(r"\bProduct\b", typ(o))), None)
+    meta = lambda n: _h.unescape((re.search(rf'<meta[^>]+(?:property|name|itemprop)="{n}"[^>]+content="([^"]*)"', html) or re.search(rf'<meta[^>]+content="([^"]*)"[^>]+(?:property|name|itemprop)="{n}"', html) or ["", ""])[1])
+    of = (pr or {}).get("offers") or {}
+    if isinstance(of, list): of = next((o for o in of if isinstance(o, dict)), {})
+    ps = of.get("priceSpecification") or {}; ps = ps[0] if isinstance(ps, list) and ps else ps if isinstance(ps, dict) else {}
+    price = _rsd(of.get("price") or of.get("lowPrice") or ps.get("price") or meta("product:price:amount"))
+    cur = of.get("priceCurrency") or ps.get("priceCurrency") or meta("product:price:currency") or "RSD"
+    name = " ".join(_h.unescape(str((pr or {}).get("name") or (meta("og:title") if meta("og:type").startswith("product") else ""))).split())
+    if not name or not 100 <= price < 5_000_000 or str(cur).upper() not in ("RSD", "DIN", "RSD."): return None
+    if re.search(r"OutOfStock|Discontinued|SoldOut", str(of.get("availability") or "") + meta("product:availability"), re.I): return None
+    m = re.search(r'data-price-amount="([\d.]+)"[^>]*data-price-type="oldPrice"|data-price-type="oldPrice"[^>]*data-price-amount="([\d.]+)"', html)
+    old = _rsd((m.group(1) or m.group(2)) if m else "")
+    low = re.search(r"Najni[žz]a\s+(?:\w+\s+)?cena\s+(?:u|za|iz)\s+(?:prethodnih|poslednjih)\s+30\s+dana\D{0,80}?([\d.]{4,})", re.sub(r"<[^>]+>", " ", html), re.I)
+    bc = next((o for o in objs if typ(o) == "BreadcrumbList"), {}).get("itemListElement") or []
+    names = [str(x.get("name") or (x.get("item") or {}).get("name") if isinstance(x.get("item"), dict) else x.get("name") or "") for x in bc if isinstance(x, dict)]
+    names = [n for n in names if n and n.strip().lower() not in ("početna", "pocetna", "home", name.lower())]
+    c = (pr or {}).get("category"); cat = _h.unescape(names[-1] if names else (c if isinstance(c, str) else "")).split(">")[-1].strip()
+    im = (pr or {}).get("image"); im = im[0] if isinstance(im, list) and im else im; im = im.get("url") if isinstance(im, dict) else im
+    return dict(n=name[:220], u=url.split("?")[0], p=price, o=old if old > price else None, l=_rsd(low.group(1)) if low else None, cat=cat, cp="/" + cat, im=im if str(im or "").startswith("http") else "")
+
+MAP_BUDGET = 1100      # product pages per shop and run (~20 minutes at one a second)
+MAP_KEEP = 7           # a page read this many days ago at most still counts as known (shown with its date, never as today's price)
+
+def _map_plan(prods, seen, today, budget):
+    """Which product pages to read today: never read first, then the longest ago; pages without a product wait 30 days."""
+    age = lambda d: (dt.date.fromisoformat(today) - dt.date.fromisoformat(d)).days
+    due = [(u not in seen, age(seen[u]["d"]) if u in seen else 0, u) for u in prods if u not in seen or age(seen[u]["d"]) >= (1 if seen[u].get("p") else 30)]
+    due.sort(key=lambda z: (not z[0], -z[1]))
+    return [u for _, _, u in due[:budget]]
+
+def _full_map(br, store, home, log, max_pages, exclude):
+    """A shop read through its sitemap. What was read is kept in state/map_<shop>.json, so every article is seen again within days."""
+    import abroad
+    key = GEN_LIST[store][0]; rp = _robots(home); fails = []
+    if rp is False: return _done(store, log, {}, ["robots.txt unreachable – skipped"], [], {}, "sitemap")
+    today = dt.date.today().isoformat(); f = Path(__file__).resolve().parent / "state" / f"map_{key}.json"
+    try: seen = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError): seen = {}
+    if not LIGHT:
+        _, _, maps = abroad.robots(home.rstrip("/"))
+        urls, _ = abroad.sitemap_urls(maps, max_urls=80000, max_files=30, minutes=3)
+        prods = [u for u in _map_products(urls) if _ok(rp, u)]
+        if not prods: fails.append("no product pages in the sitemap")
+        elif len(prods) > 50: seen = {u: v for u, v in seen.items() if u in set(prods)}      # left the shop's sitemap
+        t_end, bad = time.time() + FULL_MINUTES * 60, 0
+        pause = max(OPEN_PAUSE, float((rp and rp.crawl_delay("*")) or 0))
+        for u in _map_plan(prods, seen, today, MAP_BUDGET):
+            if time.time() > t_end: break
+            st, _, t = _open_get(u); time.sleep(pause)
+            if st in (401, 403, 429): fails.append(f"{store} refused our visit (HTTP {st}) – stopped for today"); break
+            if st in (0, 500, 502, 503): bad += 1
+            if bad >= 8: fails.append("the shop does not answer – stopped for today"); break
+            if st in (200, 404, 410): seen[u] = dict(_ld_product(t, u) or {} if st == 200 else {}, d=today)
+    items = {}
+    for u, v in seen.items():
+        if not v.get("p") or (dt.date.fromisoformat(today) - dt.date.fromisoformat(v["d"])).days > MAP_KEEP: continue
+        x = {k: v[k] for k in ("n", "u", "p", "o", "l", "cat", "cp", "im") if k in v}
+        if v["d"] != today: x["asof"] = v["d"]
+        items[u] = x
+    if not LIGHT:
+        import bf_watch
+        (bf_watch.OUT / f"map_{key}.json").write_text(json.dumps(seen, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    cnt = {}
+    for x in items.values(): cnt[x["cp"]] = cnt.get(x["cp"], 0) + 1
+    return _done(store, log, items, fails, list(cnt), cnt, "sitemap")
+
+
+OPEN_SHOPS = set()     # read through category pages (_full_open)
+MAP_SHOPS = set()      # read through the sitemap's product pages (_full_map)
 OWN_READERS = {"Frog": _full_frog, "Nova Computers": _full_nova, "Atom Computers": _full_atom}
 
 def _full_generic(br, store, home, log, max_pages, exclude, known, conc, cats, max_cats):
     max_pages = PAGES or max_pages
+    if store in OPEN_SHOPS: return _full_open(br, store, home, log, max_pages, exclude)      # no browser visit to the shop at all
+    if store in MAP_SHOPS: return _full_map(br, store, home, log, max_pages, exclude)
     br.go(home)
     if store.split(" @ ")[0] in WOO_API: return _full_woo(br, store, log, max_pages, exclude, known)
     if store.split(" @ ")[0] in MP_SHOPS: br.page.wait_for_timeout(1500); return _full_mp(br, store, log, max_pages, exclude, known)

@@ -6,6 +6,8 @@ from playwright.sync_api import sync_playwright
 import bf_watch, catalog
 from bf_watch import Browser, log
 
+if sys.argv[1] == "probe":
+    import shop_probe; shop_probe.main(); sys.exit(0)
 key = sys.argv[1]; light = "--light" in sys.argv
 # shops eponuda.com lists for tech that we don't crawl yet (Dec 2026); a few possible addresses each, the first that works wins
 CAND = {   # shops pametno.rs lists, each with its own reader now (15 Dec 2026); real addresses from pametno's shop links
