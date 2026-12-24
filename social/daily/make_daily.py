@@ -164,7 +164,7 @@ def fake_html(item, today):
 <div style="display:flex;gap:60px;align-items:flex-end;margin-top:60px;height:640px">
 <div style="flex:1;text-align:center"><div id="bar1" style="height:0;background:#ff4a3d;border-radius:24px 24px 0 0"></div><div class="m" style="margin-top:20px">kažu<br><b style="font-size:72px;color:#fff">−{claimed}%</b></div></div>
 <div style="flex:1;text-align:center"><div id="bar2" style="height:0;background:#ffffff;border-radius:24px 24px 0 0"></div><div class="m" style="margin-top:20px">stvarno<br><b style="font-size:72px;color:#fff">{('−' + str(real) + '%') if real else '0 din'}</b></div></div></div></div>
-<div class="sc" id="e" style="text-align:center;align-items:center"><div class="h" id="e1" style="font-size:96px">Ne nasedaj<br><span class="hot">na crveno.</span></div>
+<div class="sc" id="e" style="text-align:center;align-items:center"><div class="h" id="e1" style="font-size:96px">Ne nasedajte<br><span class="hot">na crveno.</span></div>
 <div id="e2" style="margin-top:110px">{brand.LOCKUP.replace('class="lk"', 'class="lk" style="font-size:96px;gap:24px"')}</div>
 <div class="m" style="font-size:44px;margin-top:40px" id="e3">{brand.SLOGAN} · cene.babl.cc</div></div>"""
     js = """const PL=$('pl').getTotalLength();const C=%d,R=%d;
@@ -279,7 +279,7 @@ def main(site):
             cut = round((1 - it["price"] / ref) * 100)
             (share / "deal_day.txt").write_text(
                 f"✅ Pravo sniženje dana: {short(brand.clean_name(it['name']), 80)} – {nf(it['price'])} din (−{cut}% ispod najniže cene iz poslednjih 30 dana, {nf(ref)} din), {it['store']}.\n\n"
-                f"Proverili smo istoriju cene: ovo je zaista ispod najniže cene iz poslednjih 30 dana. Od {nf(D['n_articles'])} artikala tehnike danas, pravo sniženje ima samo {nf(D['n_real'])}.\n\nTehniku ne kupuješ svaki dan – zato vredi znati gde je ista stvar stvarno jeftinija.\n\n"
+                f"Proverili smo istoriju cene: ovo je zaista ispod najniže cene iz poslednjih 30 dana. Od {nf(D['n_articles'])} artikala tehnike danas, pravo sniženje ima samo {nf(D['n_real'])}.\n\nTehniku ne kupujete svaki dan – zato vredi znati gde je ista stvar stvarno jeftinija.\n\n"
                 f"👉 {link}\n\n#tehnika #pravosnizenje #popusti #akcije #srbija #babl", encoding="utf-8")
             print("make_daily: deal_day ok", look["name"])
         except Exception as e: print("make_daily: deal_day failed", e)
@@ -292,7 +292,7 @@ def main(site):
             (share / "fake_day.txt").write_text(
                 f"😈 Lažni popust dana: {short(brand.clean_name(it['name']), 80)}.\n\nNa etiketi piše −{round(it['claimed'] * 100)}%. "
                 f"Pratimo ovu cenu duže od 30 dana. Najniža cena u 30 dana pre ove „akcije” bila je {nf(it['story'].get('low') or it['price'])} din, a danas je {nf(it['price'])} din – nije niža.\n\n"
-                + f"Ne nasedaj na crveno. Ista tehnika. Manje para. 👉 https://cene.babl.cc\n\n#laznipopust #tehnika #popusti #akcije #srbija #babl", encoding="utf-8")
+                + f"Ne nasedajte na crveno. Ista tehnika. Manje para. 👉 https://cene.babl.cc\n\n#laznipopust #tehnika #popusti #akcije #srbija #babl", encoding="utf-8")
             print("make_daily: fake_day ok")
         except Exception as e: print("make_daily: fake_day failed", e)
     try:

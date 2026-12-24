@@ -77,17 +77,17 @@ def pages(W, page, S, arts, cats, catname, bystore, li, upd, log=print):
 
         # 0. "Proveri link" (the check itself runs in the browser: static/proveri.js + share/lk/ from lookup.py)
         body = ("<h1>Proveri link: da li je popust stvaran?</h1>"
-                "<p>Nalepi link do proizvoda iz prodavnice tehnike. Za sekund ti kažemo da li je cena stvarno niža od najniže cene iz poslednjih 30 dana, "
+                "<p>Nalepite link do proizvoda iz prodavnice tehnike. Za sekund vam kažemo da li je cena stvarno niža od najniže cene iz poslednjih 30 dana, "
                 "kolika je bila istorija cene i da li je isti model jeftiniji u drugoj prodavnici.</p>"
                 '<form id="pl-form" style="display:flex;gap:8px;flex-wrap:wrap;margin:18px 0"><input id="pl-in" type="url" inputmode="url" required '
-                'placeholder="https://gigatron.rs/proizvod/…" aria-label="Link do proizvoda" style="flex:1 1 260px;padding:12px 14px;font-size:16px;border:1.5px solid currentColor;border-radius:6px;background:none;color:inherit">'
+                'placeholder="https://gigatron.rs/proizvod/…" aria-label="Link do proizvoda" style="flex:1 1 260px;padding:12px 14px;font-size:16px;border:1.5px solid #ccc;border-radius:10px;background:none;color:inherit">'
                 '<button class="btn pri" type="submit" style="border:0;cursor:pointer;font-size:16px">Proveri</button></form><div id="pl-out" aria-live="polite"></div>'
                 f"<h2>Koje prodavnice pokrivamo</h2><p>{e(', '.join(sorted(bystore)))}. Ukupno oko {_nf(len(arts))} artikala tehnike, cene proveravamo svakog dana.</p>"
-                "<h2>Još brže: babl dodatak za Chrome</h2><p>Sa dodatkom ti ne treba ni link: dok gledaš proizvod na sajtu prodavnice, babl u uglu ekrana pokaže da li je popust stvaran.</p>"
+                "<h2>Još brže: babl dodatak za Chrome</h2><p>Sa dodatkom vam ne treba ni link: dok gledate proizvod na sajtu prodavnice, babl u uglu ekrana pokaže da li je popust stvaran.</p>"
                 + (f'<p><a class="btn pri" href="{e(_EXT)}" target="_blank" rel="noopener">Dodaj babl u Chrome – besplatno</a> <a href="/dodatak-privatnost.html">Privatnost dodatka</a></p>' if _EXT else "")
                 + '<script src="/proveri.js" defer></script>')
         W("sr", "proveri.html", page("sr", S, "Proveri link – da li je popust na tehnici stvaran? | babl cene",
-          "Nalepi link do proizvoda iz Gigatrona, WinWina, Big Banga, Ananasa i drugih prodavnica i odmah vidi da li je popust stvaran, istoriju cene i gde je isti model jeftiniji.",
+          "Nalepite link do proizvoda iz Gigatrona, WinWina, Big Banga, Ananasa i drugih prodavnica i odmah vidite da li je popust stvaran, istoriju cene i gde je isti model jeftiniji.",
           "proveri.html", body, [("Proveri link", "")], alts=["sr"]))
 
         # 0b. for shops: how to be listed, by feed or by reading the site
@@ -101,8 +101,8 @@ def pages(W, page, S, arts, cats, catname, bystore, li, upd, log=print):
                 "<h2>Bez fida</h2><p>Možemo da čitamo javne stranice sa cenama, ako to dozvoljavate. Naš čitač se predstavlja kao <b>babl-cene</b>, poštuje robots.txt i otvara jednu po jednu stranicu, uglavnom noću. "
                 "Ako vaša zaštita odbija automatske posete, dovoljno je da propustite taj naziv.</p>"
                 "<h2>Ne želite da budete na sajtu?</h2><p>Zabranite nam pristup u robots.txt ili nam pišite kroz formu ispod. Poštujemo i jedno i drugo.</p>"
-                '<form id="zp" style="display:grid;gap:10px;max-width:520px;margin:18px 0"><label>Sajt prodavnice<br><input name="s" required placeholder="vasaprodavnica.rs" style="width:100%;padding:11px 12px;font:inherit;border:1.5px solid currentColor;border-radius:6px;background:none;color:inherit"></label>'
-                '<label>Poruka i kontakt (link do fida, e-mail ili telefon)<br><textarea name="m" required minlength="5" maxlength="900" rows="4" style="width:100%;padding:11px 12px;font:inherit;border:1.5px solid currentColor;border-radius:6px;background:none;color:inherit"></textarea></label>'
+                '<form id="zp" style="display:grid;gap:10px;max-width:520px;margin:18px 0"><label>Sajt prodavnice<br><input name="s" required placeholder="vasaprodavnica.rs" style="width:100%;padding:11px 12px;font:inherit;border:1.5px solid #ccc;border-radius:10px;background:none;color:inherit"></label>'
+                '<label>Poruka i kontakt (link do fida, e-mail ili telefon)<br><textarea name="m" required minlength="5" maxlength="900" rows="4" style="width:100%;padding:11px 12px;font:inherit;border:1.5px solid #ccc;border-radius:10px;background:none;color:inherit"></textarea></label>'
                 '<div><button class="btn pri" style="border:0;cursor:pointer;font:inherit;font-weight:700">Pošalji</button> <span id="zpo" role="status"></span></div></form>'
                 """<script>document.getElementById('zp').onsubmit=async e=>{e.preventDefault();const f=e.target,o=document.getElementById('zpo');let ok=false;try{ok=(await fetch('https://hxtdrtsqigvuvhaszxna.supabase.co/rest/v1/rpc/log_feedback',{method:'POST',headers:{apikey:'sb_publishable_DPAXHrrEuhxB1ABfXQ7UrQ_azF6yuZ5','Content-Type':'application/json'},body:JSON.stringify({f:{kind:'partner',store:f.s.value.slice(0,40),url:location.href,msg:f.m.value,lang:'sr',sid:sessionStorage.getItem('sid')||''}})})).ok}catch(_){}o.textContent=ok?'Poslato. Javićemo se.':'Slanje nije uspelo. Pokušajte ponovo.';if(ok)f.reset()}</script>""")
         W("sr", "za-prodavnice.html", page("sr", S, "Za prodavnice: kako do besplatnog uvrštavanja | babl cene",
@@ -113,14 +113,14 @@ def pages(W, page, S, arts, cats, catname, bystore, li, upd, log=print):
         drops = sorted([a for a in arts if a.get("path") and a.get("drop", 0) >= 0.05], key=lambda a: -a["drop"])[:25]
         body = ("<h1>Istorija cena tehnike u Srbiji</h1>"
                 f"<p>babl cene svakog dana beleži cene oko {_nf(n)} artikala tehnike u {ns} prodavnica u Srbiji: televizora, laptopova, telefona, "
-                "frižidera, veš-mašina, usisivača, pegli i ostalih aparata. Za svaki artikal čuvamo istoriju cene, pa možeš da vidiš kolika je cena bila "
+                "frižidera, veš-mašina, usisivača, pegli i ostalih aparata. Za svaki artikal čuvamo istoriju cene, pa možete da vidite kolika je cena bila "
                 "pre nedelju, mesec ili pre akcije, i da li je današnji popust stvaran.</p>"
-                "<h2>Zašto je istorija cene važna</h2><p>Tehniku ne kupuješ svaki dan. Kad je kupuješ, razlika između prodavnica i između dve nedelje "
+                "<h2>Zašto je istorija cene važna</h2><p>Tehniku ne kupujete svaki dan. Kad je kupujete, razlika između prodavnica i između dve nedelje "
                 "često je nekoliko hiljada dinara za isti model. Precrtana „stara” cena na etiketi ne govori koliko je artikal stvarno koštao; "
                 "istorija cene govori.</p>"
-                "<h2>Kako se koristi</h2><ol><li>Potraži model na <a href=\"/\">početnoj strani</a> ili izaberi kategoriju ispod.</li>"
-                "<li>Na stranici artikla vidiš grafikon cene, najnižu i najvišu zabeleženu cenu i cenu istog modela u drugim prodavnicama.</li>"
-                "<li>Uključi obaveštenje i javićemo ti kad cena padne.</li></ol>"
+                "<h2>Kako se koristi</h2><ol><li>Potražite model na <a href=\"/\">početnoj strani</a> ili izaberite kategoriju ispod.</li>"
+                "<li>Na stranici artikla vidite grafikon cene, najnižu i najvišu zabeleženu cenu i cenu istog modela u drugim prodavnicama.</li>"
+                "<li>Uključite obaveštenje i javićemo vam kad cena padne.</li></ol>"
                 + ("<h2>Najveći padovi cena ovih dana</h2><ul class=\"l\">" + "".join(li(a) for a in drops) + "</ul>" if drops else "")
                 + "<h2>Istorija cena po kategorijama</h2><div class=\"cl\">"
                 + "".join(f'<a href="/k/{k}.html">{e(catname[k])} ({_nf(len(cats[k]))})</a>' for k in tech[:80]) + "</div>"
@@ -134,7 +134,7 @@ def pages(W, page, S, arts, cats, catname, bystore, li, upd, log=print):
         # 2. lazni popusti
         bad = [a for a in arts if a.get("g") in ("raised", "fake", "nochange")]
         ex = sorted([a for a in bad if a.get("claimed", 0) >= 0.2 and a["price"] >= 10000], key=lambda a: (-a["claimed"], -a["price"]))[:20]
-        body = ("<h1>Lažni popusti: kako da prepoznaš popust koji to nije</h1>"
+        body = ("<h1>Lažni popusti: kako da prepoznate popust koji to nije</h1>"
                 f"<p>Danas smo proverili {_nf(n)} artikala tehnike. Kod {_nf(len(bad))} istaknuti popust nije stvaran: cena nije niža od najniže cene "
                 "iz poslednjih 30 dana, a ponekad je pred akciju čak podignuta.</p>"
                 "<h2>Pet stvari koje treba proveriti pre kupovine</h2><ol>"
@@ -147,7 +147,7 @@ def pages(W, page, S, arts, cats, catname, bystore, li, upd, log=print):
                 + '<p><a class="btn pri" href="/popusti.html">Pogledaj prava sniženja danas</a><a class="btn" href="/top10.html">Top 10 pravih sniženja</a></p>'
                 + f"<p class=\"bc\">Ažurirano: {e(upd)}</p>")
         W("sr", "lazni-popusti.html", page("sr", S, "Lažni popusti – kako prepoznati da li je popust stvaran | babl cene",
-          f"Danas je kod {_nf(len(bad))} artikala tehnike popust samo na etiketi. Kako da proveriš najnižu cenu iz 30 dana, podignute cene pred akciju i cenu u drugim prodavnicama.",
+          f"Danas je kod {_nf(len(bad))} artikala tehnike popust samo na etiketi. Kako da proverite najnižu cenu iz 30 dana, podignute cene pred akciju i cenu u drugim prodavnicama.",
           "lazni-popusti.html", body, [("Lažni popusti", "")], alts=["sr"]))
 
         # 3. uporedi cene (same model, different shops)
@@ -161,15 +161,15 @@ def pages(W, page, S, arts, cats, catname, bystore, li, upd, log=print):
             if len(rows) >= 40: break
         tr = "".join(f"<tr><td>{li(a).replace('<li>', '<div>').replace('</li>', '</div>')}</td><td>{e(a['store'])}: {_nf(a['price'])} din<br>"
                      f"<b>{e(a['xss'])}: {_nf(a['xs'])} din</b><br>razlika {_nf(a['price'] - a['xs'])} din</td></tr>" for a in rows)
-        body = ("<h1>Ista tehnika, različite cene: uporedi prodavnice</h1>"
+        body = ("<h1>Ista tehnika, različite cene: uporedite prodavnice</h1>"
                 f"<p>Isti model televizora, laptopa ili frižidera ne košta isto u svim prodavnicama. Svakog dana poredimo cene u {ns} prodavnica tehnike "
                 "u Srbiji i tražimo gde je ista stvar jeftinija. Ispod su današnje najveće razlike za isti model.</p>"
                 + (f"<h2>Najveće razlike u ceni danas</h2><table>{tr}</table>" if rows else "")
-                + "<h2>Kako porediti cene</h2><p>Na stranici svakog artikla vidiš i cenu istog modela u drugoj prodavnici. Proveri i istoriju cene: "
+                + "<h2>Kako porediti cene</h2><p>Na stranici svakog artikla vidite i cenu istog modela u drugoj prodavnici. Proverite i istoriju cene: "
                   "prodavnica koja je danas jeftinija nije uvek i stalno jeftinija.</p>"
                 + '<p><a class="btn pri" href="/">Pretraži model</a><a class="btn" href="/istorija-cena-tehnike.html">Istorija cena tehnike</a></p>'
                 + f"<p class=\"bc\">Ažurirano: {e(upd)}</p>")
-        W("sr", "uporedi-cene.html", page("sr", S, "Uporedi cene tehnike u Srbiji – isti model, različite prodavnice | babl cene",
+        W("sr", "uporedi-cene.html", page("sr", S, "Uporedite cene tehnike u Srbiji – isti model, različite prodavnice | babl cene",
           f"Gde je isti model jeftiniji? Svakog dana poredimo cene tehnike u {ns} prodavnica: Gigatron, WinWin, Big Bang, Ananas, Tehnomedia i druge.",
           "uporedi-cene.html", body, [("Uporedi cene", "")], alts=["sr"]))
         log(f"guides: 3 landing pages ({len(drops)} drops, {len(ex)} fake examples, {len(rows)} comparisons)")
@@ -200,18 +200,18 @@ def home_block(site, arts, top, real_all, cats, catname, bystore, li, upd, log=p
         big = distinct_cats(sorted(cats, key=lambda k: -len(cats[k])), catname)[:30]
         blk = ('<section class="wrap" id="o-home" style="margin:40px auto 10px;line-height:1.55">'
                "<h2>Da li je popust na tehnici stvaran?</h2>"
-               + '<p><a href="/proveri.html" style="font-weight:700">Proveri link</a> – nalepi link iz prodavnice i odmah vidi da li je popust stvaran.</p>'
+               + '<p><a href="/proveri.html" style="font-weight:700">🔎 Proveri link</a> – nalepite link iz prodavnice i odmah vidite da li je popust stvaran.</p>'
                f"<p>babl cene svakog dana proverava cene oko {_nf(len(arts))} artikala tehnike u {len(bystore)} prodavnica u Srbiji "
                f"({e(', '.join(sorted(bystore)[:8]))} i drugih) i poredi ih sa najnižom cenom iz poslednjih 30 dana. "
-               f"Danas pravo sniženje ima {_nf(len(real_all))} artikala. Tehniku ne kupuješ svaki dan – zato vredi znati gde je ista stvar stvarno jeftinija.</p>"
+               f"Danas pravo sniženje ima {_nf(len(real_all))} artikala. Tehniku ne kupujete svaki dan – zato vredi znati gde je ista stvar stvarno jeftinija.</p>"
                + ("<h3><a href=\"/top10.html\">Top 10 pravih sniženja danas</a></h3><ol style=\"padding-left:20px\">" + "".join(
                    f'<li><a href="/{a["path"]}">{e(a["name"])}</a> – {_nf(a["price"])} din, {e(a["store"])}'
                    + (f' (−{round((1 - a["price"] / a["low30"]) * 100)}% od najniže cene u 30 dana)' if a.get("low30") and a["price"] < a["low30"] else "") + "</li>"
                    for a in top[:10] if a.get("path")) + "</ol>" if top else "")
-               + "<h3>Vodiči</h3><p>" + ", ".join(f'<a href="/{p}">{e(x)}</a>' for p, x in GUIDES if p != "proveri.html")   # "Proveri link" is already the first line
-               + ', <a href="/popusti.html">Sva prava sniženja danas</a></p>'
-               + "<h3>Kategorije</h3><p>" + ", ".join(f'<a href="/k/{k}.html">{e(catname[k])}</a>' for k in big) + "</p>"
-               + "<h3>Prodavnice</h3><p>" + ", ".join(f'<a href="/prodavnica/{_slug(s)}.html">{e(s)}</a>' for s in sorted(bystore)) + "</p>"
+               + "<h3>Vodiči</h3><p>" + " · ".join(f'<a href="/{p}">{e(x)}</a>' for p, x in GUIDES if p != "proveri.html")   # "Proveri link" is already the first line
+               + ' · <a href="/popusti.html">Sva prava sniženja danas</a></p>'
+               + "<h3>Kategorije</h3><p>" + " · ".join(f'<a href="/k/{k}.html">{e(catname[k])}</a>' for k in big) + "</p>"
+               + "<h3>Prodavnice</h3><p>" + " · ".join(f'<a href="/prodavnica/{_slug(s)}.html">{e(s)}</a>' for s in sorted(bystore)) + "</p>"
                + f'<p style="opacity:.7">Ažurirano: {e(upd)}</p></section>\n')
         n = len(bystore)
         word = "prodavnici" if n % 10 == 1 and n % 100 != 11 else "prodavnice" if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else "prodavnica"

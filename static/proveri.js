@@ -18,11 +18,11 @@
 
   function verdict(r) {
     const claimed = r.o > r.p ? 1 - r.p / r.o : 0, L = r.l ? nf(r.l) + ' din' : '';
-    if (r.g === 'real' && r.l) return ['good', 'Pravo sniženje', `Cena je ${pc(1 - r.p / r.l)}% ispod najniže cene iz poslednjih 30 dana (${L}).`];
-    if (r.g === 'raised' && r.l) return ['bad', 'Cena podignuta pred akciju', `Na etiketi piše −${pc(claimed)}%, a cena je ${pc(r.p / r.l - 1)}% iznad najniže cene iz poslednjih 30 dana (${L}).`];
-    if (r.g === 'fake' && r.l) return ['bad', 'Popust nije stvaran', `Na etiketi piše −${pc(claimed)}%, ali cena nije niža od najniže cene iz poslednjih 30 dana (${L}).`];
-    if (r.g === 'nochange' && r.l) return ['warn', 'Nema stvarnog sniženja', `Cena je ista kao najniža cena iz poslednjih 30 dana (${L}).`];
-    return ['', 'Nema istaknutog popusta', r.l ? `Najniža cena iz poslednjih 30 dana: ${L}.` : 'Još skupljamo istoriju cene za ovaj artikal.'];
+    if (r.g === 'real' && r.l) return ['good', '✅ Pravo sniženje', `Cena je ${pc(1 - r.p / r.l)}% ispod najniže cene iz poslednjih 30 dana (${L}).`];
+    if (r.g === 'raised' && r.l) return ['bad', '😈 Cena podignuta pred akciju', `Na etiketi piše −${pc(claimed)}%, a cena je ${pc(r.p / r.l - 1)}% iznad najniže cene iz poslednjih 30 dana (${L}).`];
+    if (r.g === 'fake' && r.l) return ['bad', '😈 Lažni popust', `Na etiketi piše −${pc(claimed)}%, ali cena nije niža od najniže cene iz poslednjih 30 dana (${L}).`];
+    if (r.g === 'nochange' && r.l) return ['warn', '➖ Nema stvarnog sniženja', `Cena je ista kao najniža cena iz poslednjih 30 dana (${L}).`];
+    return ['', 'ℹ️ Nema istaknutog popusta', r.l ? `Najniža cena iz poslednjih 30 dana: ${L}.` : 'Još skupljamo istoriju cene za ovaj artikal.'];
   }
 
   function chart(h, p) {
@@ -35,7 +35,7 @@
 
   async function check(u) {
     const out = document.getElementById('pl-out'); const k = key(u);
-    if (!k) { out.innerHTML = '<p>Nalepi ceo link do proizvoda iz prodavnice (počinje sa https://).</p>'; return; }
+    if (!k) { out.innerHTML = '<p>Nalepite ceo link do proizvoda iz prodavnice (počinje sa https://).</p>'; return; }
     out.innerHTML = '<p>Proveravam…</p>';
     try { history.replaceState(null, '', '?u=' + encodeURIComponent(u.trim())); } catch (e) {}
     let r = null, meta = null;
@@ -48,7 +48,7 @@
       const host = k.split('/')[0], known = meta && meta.hosts.includes(host);
       let fm = null; if (!known) { try { fm = await fetch(BASE + '/share/lk-ab/meta.json').then(x => x.json()); } catch (e) {} }
       if (fm && fm.hosts.includes(host)) {
-        out.innerHTML = '<div class="box"><b>Ovu stranu prodavnicu pratimo, ali za ovaj artikal nemamo isti model u Srbiji.</b><br>Poredimo samo proizvode koje prodaju i naše prodavnice, po šifri modela ili po nazivu. Probaj pretragu po nazivu modela.</div>'
+        out.innerHTML = '<div class="box"><b>Ovu stranu prodavnicu pratimo, ali za ovaj artikal nemamo isti model u Srbiji.</b><br>Poredimo samo proizvode koje prodaju i naše prodavnice, po šifri modela ili po nazivu. Probajte pretragu po nazivu modela.</div>'
           + `<p><a class="btn pri" href="/#q=${encodeURIComponent(k.split('/')[1].replace(/[-_]+/g, ' ').replace(/\.html$/, '').slice(0, 60))}">Pretraži po nazivu</a></p>`;
         return;
       }
@@ -69,7 +69,7 @@
       <p style="margin:12px 0 4px"><span class="tag ${cls}">${title}</span></p><p style="margin:4px 0 12px">${text}</p>
       ${cheaper ? `<p><b>Isti model je danas jeftiniji u prodavnici ${esc(r.xs)}: ${nf(r.x)} din</b> (${nf(r.p - r.x)} din manje).</p>` : ''}
       ${chart(r.h, r.p)}
-      <p style="margin-top:14px"><a class="btn pri" href="/#a=${encodeURIComponent(r.i)}">Javi mi kad pojeftini</a>${r.u ? `<a class="btn" href="/${esc(r.u)}">Istorija cene</a>` : ''}</p></div>
+      <p style="margin-top:14px"><a class="btn pri" href="/#a=${encodeURIComponent(r.i)}">🔔 Prati cenu – javićemo vam kad padne</a>${r.u ? `<a class="btn" href="/${esc(r.u)}">Istorija cene</a>` : ''}</p></div>
 `;
   }
 
@@ -79,16 +79,16 @@
     let s = null;     // the same model's Serbian listing, for its history and the "follow the price" link
     if (f.sk) { try { s = (await fetch(BASE + '/share/lk/' + shard(f.sk) + '.json').then(x => x.json()))[f.sk]; } catch (e) {} }
     const diff = f.l / f.sr - 1, where = (CC[f.cc] || f.cc) + ' · ' + f.s + (f.shop ? ' (' + f.shop + ')' : '');
-    const v = diff <= -0.2 ? ['good', 'Isplati se naručiti', `I sa dostavom, carinom i PDV-om je oko ${pc(-diff)}% jeftinije nego u Srbiji.`]
-      : diff < 0 ? ['warn', 'Mala razlika', `Sa dostavom, carinom i PDV-om je samo oko ${pc(-diff)}% jeftinije – uz čekanje i rizik reklamacije, kupovina u Srbiji je obično bolja.`]
-      : ['bad', 'Bolje kupiti u Srbiji', `Kad se dodaju dostava, carina i PDV, ovde je oko ${pc(diff)}% skuplje nego u Srbiji.`];
+    const v = diff <= -0.2 ? ['good', '🙌 Isplati se naručiti', `I sa dostavom, carinom i PDV-om je oko ${pc(-diff)}% jeftinije nego u Srbiji.`]
+      : diff < 0 ? ['warn', '➖ Mala razlika', `Sa dostavom, carinom i PDV-om je samo oko ${pc(-diff)}% jeftinije – uz čekanje i rizik reklamacije, kupovina u Srbiji je obično bolja.`]
+      : ['bad', '🏠 Bolje kupiti u Srbiji', `Kad se dodaju dostava, carina i PDV, ovde je oko ${pc(diff)}% skuplje nego u Srbiji.`];
     out.innerHTML = `<div class="box"><div class="m">${esc(where)}</div><h2 style="margin:6px 0 8px">${esc(f.t || f.n)}</h2>
       <div><span class="pr">${money(f.p, f.c)}</span> <span class="m">≈ ${nf(f.r)} din</span></div>
       <p style="margin:8px 0 0">Sa dostavom${f.sh ? '' : ' (procena)'}, carinom i PDV-om oko <b>${nf(f.l)} din</b>.</p>
       <p style="margin:12px 0 4px"><span class="tag ${v[0]}">${v[1]}</span></p><p style="margin:4px 0 12px">${v[2]}</p>
-      <p><b>U Srbiji:</b> ${esc(f.n)} – od <b>${nf(f.sr)} din</b> (${esc(f.st)}).${f.m ? ' <span class="m">Prepoznato po nazivu (bez šifre modela) – proveri da je isti model.</span>' : ''}</p>
+      <p><b>U Srbiji:</b> ${esc(f.n)} – od <b>${nf(f.sr)} din</b> (${esc(f.st)}).${f.m ? ' <span class="m">Prepoznato po nazivu (bez šifre modela) – proverite da li je isti model.</span>' : ''}</p>
       ${s ? chart(s.h, s.p) : ''}
-      ${s ? `<p style="margin-top:14px"><a class="btn pri" href="/#a=${encodeURIComponent(s.i)}">Prati cenu u Srbiji</a>${s.u ? `<a class="btn" href="/${esc(s.u)}">Istorija cene</a>` : ''}</p>` : ''}</div>
+      ${s ? `<p style="margin-top:14px"><a class="btn pri" href="/#a=${encodeURIComponent(s.i)}">🔔 Prati cenu u Srbiji</a>${s.u ? `<a class="btn" href="/${esc(s.u)}">Istorija cene</a>` : ''}</p>` : ''}</div>
       <p class="m">Procena uvoza: cena + dostava + 10% carine (na iznos preko 50 €) + 20% PDV + troškovi pošte. Cena u inostranstvu je proverena ${esc(f.d || '')}.</p>`;
   }
 

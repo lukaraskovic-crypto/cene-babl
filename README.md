@@ -95,6 +95,7 @@ The daily e-mail adds these from the `usage_extra(day)` RPC (service role only).
 * **Since your last visit** (front page): saved articles whose price changed, new confirmed reductions. Dates and lists stay in the browser (`babl_lv`, `fav`).
 * **Followed searches**: "Prati ovu pretragu" keeps the words and filters (`babl_follow`); the front page shows how many offers are new and the lowest price.
 * **"Pravi ili ne?"**: five of the day's advertised discounts, the same for everybody (`pw_site.quiz`, kept in `state/quiz.json`), with a streak and a shareable result.
+  `share_top10.py` also draws one question as `/share/quiz-story.jpg` for the daily Instagram / Facebook story (the shop is not named).
 * **Weekly e-mail and price alerts** start from an e-mail field (code by e-mail, no password); Google sign-in is the second choice.
 
 ## Shops that give us a feed

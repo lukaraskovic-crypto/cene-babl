@@ -109,6 +109,14 @@ def test_category_display_names():
     assert seo.upd_label("2026-12-18 19:32") == "2026-12-18 19:32 CET"
 
 
+def test_texts_address_the_reader_with_vi():
+    """Luka's rule: "vi" everywhere. Second person singular verbs and pronouns that slipped into Serbian texts before."""
+    bad = re.compile(r"\b(kupuješ|gledaš|vidiš|možeš|proveriš|prepoznaš|otvoriš|nalepi link|probaj|potraži model|javićemo ti|kažemo ti|ti kažemo|tvoj\w*|tvom|nasedaj)\b", re.I)
+    for f in ["guides.py", "seo.py", "share_top10.py", "press.py", "db.py", "site_template.html", "static/proveri.js", "static/dodatak-privatnost.html", "extension/popup.html",
+              "extension/content.js", "extension/manifest.json", "social/daily/make_daily.py", "social/stories.html", "i18n/sr.json"]:
+        m = bad.search((ROOT / f).read_text(encoding="utf-8")); assert not m, f"{f}: {m.group(0)!r}"
+
+
 def test_every_shop_is_listed_once():
     assert len(bf_watch.FULL_ONLY) == len(set(bf_watch.FULL_ONLY)), "a shop listed twice would show every article twice"
     known = set(catalog.GEN_LIST)

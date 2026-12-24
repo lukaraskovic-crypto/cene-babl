@@ -8,6 +8,9 @@ holds the rules and the workflow every session follows.
   or removed, never worked around. No disguised crawlers, no residential proxies, no switching browsers to get past a block.
   Official APIs or partner feeds are the way in.
 - **Kosovo is part of Serbia.** Never show it as a separate country or region. Gjirafa50 is listed under Albania.
+- **Always "vi", never "ti"** in Serbian texts: site, guides, extension, e-mails, captions, videos (Luka, 24 Dec 2026). Short button labels keep the
+  usual command form ("Sačuvaj", "Podeli", "Javi mi kad pojeftini").
+- **The look stays as it is** (DESIGN.md). Luka rejected a redesign on 24 Dec 2026; new parts use the existing styles. Ask before changing the look.
 - Nothing is posted publicly (Instagram, TikTok, Threads, the "Ja se razumem" video, Chrome Web Store) without Luka's OK.
 - Ads, affiliate links and anything that costs money need Luka's OK.
 - Never enter or print passwords, API keys or tokens; secrets live in GitHub Actions secrets and Supabase Vault only.
