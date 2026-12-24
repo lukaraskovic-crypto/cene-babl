@@ -166,6 +166,79 @@ def match_groups(allit):
         cheaper.append(best if best and best[0] < a["p"] else None)
     return mg, cheaper
 
+FIRST = 6000       # articles in the first data file: enough for the front page; the rest loads in the background
+CH = 15000         # articles in each further file
+
+def _drops(extra, allit):
+    """Today's price drops (site_extra.json rows: store, category, name, …, address last) as catalogue articles."""
+    want = {(d[0], d[2]) for d in extra.get("drops") or [] if len(d) > 2}
+    return [a for a in allit if (a["store"], a["name"]) in want]
+
+def first_rows(allit, promo, ik, dropped):
+    """The catalogue with the articles of the front page first: confirmed reductions, price drops, then the other discounts,
+    dearer ones first; everything else keeps its order. The page can then open after one small file instead of the whole catalogue."""
+    def rank(a):
+        k = ik(a); i = promo.get(k) or {}; v = i.get("v", "") if i.get("p") == a["p"] else ""
+        return 0 if v.startswith("REAL CUT") else 1 if k in dropped else 2 if v else 3
+    r = [(rank(a), n) for n, a in enumerate(allit)]
+    r.sort(key=lambda z: (z[0], -(allit[z[1]]["p"] or 0) if z[0] < 3 else z[1]))
+    return [allit[n] for _, n in r]
+
+def bounds(n):
+    """Start of every data file and the end: 0, FIRST, FIRST + CH, …"""
+    b = [0]
+    while b[-1] < n: b.append(min(n, FIRST if b[-1] == 0 else b[-1] + CH))
+    return b if len(b) > 1 else [0, 0]
+
+def script_tags(n, v=""):
+    """The page's data scripts: the header and the first file block the page, the others are loaded by the page itself (loadRest)."""
+    q = f"?v={v}" if v else ""
+    more = json.dumps([f"data-{k}.js{q}" for k in range(1, n)])
+    return (f'<script src="data.js{q}"></script><script src="data-0.js{q}"></script><script>window.MORE={more};'
+            f'if(location.hash==="#admin")document.write(\'<script src="cats.js{q}"><\\/script>\')</script>')
+
+def shell(site, n):
+    """index.html around data files that are already there (daily.yml, mode "site")."""
+    import shutil
+    site = Path(site); site.mkdir(parents=True, exist_ok=True)
+    (site / "index.html").write_text(PAGE.replace("<!--DATA-->", script_tags(n)), encoding="utf-8")
+    (site / "i18n").mkdir(exist_ok=True)
+    for f_ in (HERE / "i18n").glob("*.js"):
+        if f_.name != "validate.js": shutil.copy(f_, site / "i18n" / f_.name)
+
+def quiz(date, rows, C, state=None):
+    """"Pravi popust ili ne?": five of today's advertised discounts, the same for everybody all day (kept in state/quiz.json).
+    Only clear cases with a price history of our own: a confirmed cut of at least 8 %, or a price that is not below the 30-day low."""
+    import random
+    f = state or HERE / "state" / "quiz.json"
+    try:
+        old = json.loads(f.read_text(encoding="utf-8"))
+        if old.get("d") == date and len(old.get("q") or []) == 5: return old
+    except (OSError, ValueError): pass
+    def ok(r):
+        h = r[C["hist"]] or []
+        return (8000 <= r[C["price"]] <= 400000 and r[C["old"]] >= r[C["price"]] * 1.08 and r[C["old"]] <= r[C["price"]] * 2.5 and r[C["low30"]] and len(h) >= 2
+                and len(r[C["name"]]) <= 90 and not re.match(r"b-roba|refurb|polov", r[C["name"]], re.I) and str(r[C["tx"]]).split("/")[0] not in ("ost", "dod", ""))
+    real, fake = [], []
+    for r in rows:
+        if not ok(r): continue
+        v, p, lo, seen = r[C["verdict"]], r[C["price"]], r[C["low30"]], [x[1] for x in r[C["hist"]]]
+        if v.startswith("REAL CUT") and p <= lo * 0.92 and max(seen) >= p * 1.08: real.append(r)
+        elif v.startswith(("FAKE", "PRICE RAISED")) and p >= lo and min(seen) <= p: fake.append(r)
+    rnd = random.Random(date); rnd.shuffle(real); rnd.shuffle(fake)
+    n_real = rnd.choice((2, 3)); out, tips, stores = [], set(), {}
+    for src, n in ((real, n_real), (fake, 5 - n_real)):
+        for r in src:
+            if n == 0: break
+            if r[C["tx"]] in tips or stores.get(r[C["store"]], 0) >= 2: continue
+            tips.add(r[C["tx"]]); stores[r[C["store"]]] = stores.get(r[C["store"]], 0) + 1; n -= 1
+            out.append(dict(s=r[C["store"]], n=r[C["name"]], u=r[C["url"]], p=r[C["price"]], o=r[C["old"]], l=r[C["low30"]], h=r[C["hist"]][-30:], r=1 if src is real else 0))
+    if len(out) < 5: return None
+    rnd.shuffle(out); g = {"d": date, "no": (dt.date.fromisoformat(date) - dt.date(2026, 12, 23)).days, "q": out}
+    try: f.parent.mkdir(exist_ok=True); f.write_text(json.dumps(g, ensure_ascii=False), encoding="utf-8")
+    except OSError: pass
+    return g
+
 def build(run_dir, date):
     run_dir = Path(run_dir)
     load = lambda n, d=None: json.loads((run_dir / n).read_text(encoding="utf-8")) if (run_dir / n).exists() else d
@@ -179,6 +252,7 @@ def build(run_dir, date):
     try: pspecs = json.loads((HERE / "state" / "specs.json").read_text(encoding="utf-8"))   # specifications read from product pages
     except Exception: pspecs = {}
 
+    allit = first_rows(allit, promo, ik, {ik(d) for d in _drops(extra, allit)})     # what a visitor sees first is in the first data file
     groups, cheaper = match_groups(allit)     # same product across shops (and listings of one shop) by brand + model code
     short = lambda d: d[5:] if d else ""
     rows = []
@@ -214,11 +288,16 @@ def build(run_dir, date):
             "summary": extra.get("summary", []), "problems": extra.get("problems", []), "watch": extra.get("watch", []), "drops": extra.get("drops", []),
             "report": (run_dir / "report.txt").read_text(encoding="utf-8") if (run_dir / "report.txt").exists() else "",
             "cols": ["store", "cat", "name", "price", "old", "low30", "verdict", "market_verdict", "market_low", "url", "xs_price", "xs_store", "hist", "since", "seen", "listings", "specs", "mg", "ab", "tx"], "tx": tx_labels}
+    C_ = {c: i for i, c in enumerate(data["cols"])}
+    data["tot"] = {"n": len(rows), "s": len({r[0] for r in rows}), "real": sum(1 for r in rows if r[6].startswith("REAL CUT")),
+                   "fake": sum(1 for r in rows if r[6].startswith(("FAKE", "PRICE RAISED")))}     # known before the whole catalogue is loaded
+    try: data["quiz"] = quiz(date, rows, C_)
+    except Exception as e: print("quiz skipped:", repr(e))
     SITE.mkdir(parents=True, exist_ok=True)
     for old_ in list(SITE.glob("data*.js")) + list(SITE.glob("img-*.js")): old_.unlink()
     import sitedata   # repeated texts → numbers, shop URLs → prefix number + rest (decoded by the page)
-    data["enc"], rows_ = sitedata.encode(data["cols"], rows); CH = 15000
-    parts = [rows_[k:k + CH] for k in range(0, len(rows_), CH)] or [[]]
+    data["enc"], rows_ = sitedata.encode(data["cols"], rows)
+    B = bounds(len(rows_)); parts = [rows_[a:b] for a, b in zip(B, B[1:])]
     # product photos for the "Slike" switch: one img-N.js per data-N.js (same row order), loaded by the page only when photos are on.
     # No photo at this shop → the same model's photo from another shop. Stored as "<prefix number>:<rest>" like the shop URLs.
     try: IM = json.loads((HERE / "state" / "images.json").read_text(encoding="utf-8"))
@@ -229,12 +308,12 @@ def build(run_dir, date):
         if im and groups[n_] and groups[n_] not in gim: gim[groups[n_]] = im
     ims = [IM.get(a.get("u", "")) or gim.get(groups[n_], "") for n_, a in enumerate(allit)]
     _, enc_im = sitedata.encode(["url"], [[u] for u in ims])
-    data["img"] = {"pfx": _["url"], "n": len(parts) if any(ims) else 0, "ch": CH}
+    data["img"] = {"pfx": _["url"], "n": len(parts) if any(ims) else 0, "off": B[:-1]}
     (SITE / "data.js").write_text("window.DATA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";window.DATA.rows=[];", encoding="utf-8")
     for k, part in enumerate(parts):
         (SITE / f"data-{k}.js").write_text("window.DATA.rows.push(..." + json.dumps(part, ensure_ascii=False, separators=(",", ":")) + ");", encoding="utf-8")
         if data["img"]["n"]:
-            (SITE / f"img-{k}.js").write_text(f"(window.IMGS=window.IMGS||[])[{k}]=" + json.dumps([x[0] for x in enc_im[k * CH:(k + 1) * CH]], separators=(",", ":")) + ";", encoding="utf-8")
+            (SITE / f"img-{k}.js").write_text(f"(window.IMGS=window.IMGS||[])[{k}]=" + json.dumps([x[0] for x in enc_im[B[k]:B[k + 1]]], separators=(",", ":")) + ";", encoding="utf-8")
     print(f"photos for the main page: {sum(1 for x in ims if x)} of {len(ims)} articles")
     # categories found by the full-catalogue crawl + what is currently excluded (for the owner's admin tab)
     try: excl = json.loads((HERE / "categories.json").read_text(encoding="utf-8")).get("exclude", {})
@@ -242,7 +321,7 @@ def build(run_dir, date):
     cats = {STORE_OF[k[5:]]: v for k, v in raw.items() if k.startswith("cats_") and k[5:] in STORE_OF}
     (SITE / "cats.js").write_text("window.CATS=" + json.dumps({"found": cats, "exclude": excl}, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
     v = now.strftime("%Y%m%d%H%M")      # a new address per build: browsers and Cloudflare keep .js files for hours, the page for minutes
-    page = PAGE.replace("<!--DATA-->", f'<script src="data.js?v={v}"></script>' + "".join(f'<script src="data-{k}.js?v={v}"></script>' for k in range(len(parts))) + f'<script src="cats.js?v={v}"></script>')
+    page = PAGE.replace("<!--DATA-->", script_tags(len(parts), v))
     (SITE / "index.html").write_text(page, encoding="utf-8")
     import shutil   # interface translations (loaded by the page on demand)
     (SITE / "i18n").mkdir(exist_ok=True)

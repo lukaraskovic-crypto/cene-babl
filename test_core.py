@@ -32,11 +32,11 @@ def test_page_decoder_matches_python():
     node = shutil.which("node")
     if not node: print("  (node not installed – skipped)"); return
     tpl = (ROOT / "site_template.html").read_text(encoding="utf-8")
-    m = re.search(r"\(function decodeRows\(D\)\{.*?\}\)\(window\.DATA\);", tpl, re.S)
+    m = re.search(r"^function decodeRows\(D,rows\)\{.*?^\}", tpl, re.S | re.M)
     assert m, "decodeRows not found in site_template.html"
     enc, rows = sitedata.encode(COLS, ROWS)
-    js = "const window={DATA:" + json.dumps({"cols": COLS, "enc": enc, "rows": rows}) + "};" + m.group(0) + \
-         "process.stdout.write(JSON.stringify(window.DATA.rows));"
+    js = "const D=" + json.dumps({"cols": COLS, "enc": enc, "rows": rows}) + ";" + m.group(0) + \
+         ";decodeRows(D,D.rows.slice(0,2));decodeRows(D,D.rows.slice(2));process.stdout.write(JSON.stringify(D.rows));"      # in two parts, like the page
     out = subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout
     assert json.loads(out) == ROWS, out
 

@@ -6,7 +6,8 @@ Candidates
   1. shop_scout_seeds.txt – shops added by hand (one domain per line, optional country code after a space)
   2. the public Tranco list of the 1,000,000 most visited sites (tranco-list.eu), filtered to European country domains
   3. shops already in the table are rechecked on a schedule (ready weekly, blocked every 60 days, not a shop every 180 days)
-Per shop (at most ~6 requests, 1 at a time per shop, our own user agent): robots.txt → home page → sitemap → one product page.
+Per shop (at most ~12 requests, 1 at a time per shop, our own user agent): robots.txt → home page → sitemap → up to 4 product pages
+(until one shows a price) → the public product API of WooCommerce / Shopify shops.
 
 Status
   ready        robots allows us, a sitemap lists product pages and a product page shows its price in the HTML → can be added
@@ -29,7 +30,7 @@ REGION = {"rs": "RS", "ba": "BA", "me": "ME", "mk": "MK", "hr": "HR", "al": "AL"
 EUROPE = {"de": "DE", "at": "AT", "ch": "CH", "it": "IT", "fr": "FR", "es": "ES", "pt": "PT", "pl": "PL", "cz": "CZ", "sk": "SK", "nl": "NL", "be": "BE",
           "lu": "LU", "dk": "DK", "se": "SE", "no": "NO", "fi": "FI", "ie": "IE", "gr": "GR", "lt": "LT", "lv": "LV", "ee": "EE", "uk": "GB", "cy": "CY", "mt": "MT"}
 TLD = {**REGION, **EUROPE}
-RECHECK = {"ready": 7, "needs_work": 14, "blocked": 60, "robots_disallow": 60, "unreachable": 30, "not_tech": 180, "not_shop": 180}
+RECHECK = {"ready": 7, "needs_work": 7, "blocked": 60, "robots_disallow": 60, "unreachable": 30, "not_tech": 180, "not_shop": 180}
 
 def fold(s):
     s = unicodedata.normalize("NFKD", (s or "").lower().replace("đ", "d").replace("ß", "ss"))
@@ -146,6 +147,13 @@ def productish(u, base):
     last = path.rsplit("/", 1)[-1]
     return len(re.findall(r"[a-zA-Z]{2,}", last)) >= 2
 
+PAGE_TRIES = 4      # product pages opened per shop at most
+def product_score(u):
+    """How much an address looks like one product: a model code (letters and digits together) and several words in its last part."""
+    last = re.sub(r"\.\w{2,4}$", "", urllib.parse.unquote(re.sub(r"[?#].*$", "", u)).rstrip("/").rsplit("/", 1)[-1])
+    w = [x for x in re.split(r"[-_]+", last) if x]
+    return min(len(w), 6) + 3 * any(re.search(r"\d", x) and re.search(r"[a-z]", x, re.I) and len(x) >= 4 for x in w)
+
 def check(domain, country, source, rank=None):
     out = {"domain": domain, "country": country, "source": source, "rank": rank, "status": "unreachable", "platform": "", "tech_score": 0,
            "products": 0, "tech_share": None, "sample_url": "", "price_found": False, "codes_found": False, "note": ""}
@@ -176,23 +184,38 @@ def check(domain, country, source, rank=None):
         if share < MIN_SHARE:
             out.update(status="not_tech", note=f"{share:.0%} of {tn} sampled products are tech"); return out
     prods = [u for u in sample if productish(u, base)]
-    page = next((u for u in prods if rp.can_fetch(UA, u)), "")
-    if prods and not page:
+    # the most product-like addresses first (a model code or several words in the last part): one blog or brand page in the
+    # sitemap must not decide for the whole shop (Dec 2026: eklik.rs, spektar.rs, tehnokrug.rs and ctshop.rs were judged that way)
+    prods.sort(key=lambda u: -product_score(u))
+    pages = [u for u in prods if rp.can_fetch(UA, u)]
+    if prods and not pages:
         out.update(status="robots_disallow", note="robots.txt does not allow product pages"); return out
-    if page:
+    top = pages[:max(4, len(pages) // 2)]; tries = [top[k * len(top) // PAGE_TRIES] for k in range(min(PAGE_TRIES, len(top)))]
+    page = tries[0] if tries else ""
+    for u in dict.fromkeys(tries):
         time.sleep(1)
-        pst, _, phtml = get(page)
+        pst, _, phtml = get(u)
         if pst in (401, 403, 429, 503) or (pst == 200 and CHALLENGE.search(phtml[:20000]) and len(phtml) < 60000):
-            out.update(status="blocked", sample_url=page, note=f"product page answered {pst}"); return out
-        if pst == 200:
-            prod = bool(PRODUCT_LD.search(phtml))          # a real product page (not a home, category or blog page)
-            out.update(sample_url=page, price_found=prod and bool(PRICE_RX.search(phtml)), codes_found=prod and bool(CODE_RX.search(phtml)))
+            out.update(status="blocked", sample_url=u, note=f"product page answered {pst}"); return out
+        if pst != 200 or not PRODUCT_LD.search(phtml): continue          # a category or blog page: try the next address
+        out.update(sample_url=u, price_found=bool(PRICE_RX.search(phtml)), codes_found=bool(CODE_RX.search(phtml)))
+        if out["price_found"]: break
+    if page and not out["sample_url"]: out["sample_url"] = page
+    # shops on WooCommerce or Shopify publish their products as public JSON: readable even when the pages are drawn by JavaScript
+    if not out["price_found"]:
+        for name, path in (("woocommerce", "/wp-json/wc/store/v1/products?per_page=5"), ("shopify", "/products.json?limit=5")):
+            if name not in plat or not rp.can_fetch(UA, base + path): continue
+            time.sleep(1); ast, _, body = get(base + path)
+            if ast == 200 and re.search(r'"prices?"\s*:', body): out.update(api=name, price_found=True); break
     if out["tech_share"] is None:                  # what it sells could not be read from its products: never "ready"
         out.update(status="needs_work", note="no product sitemap" if not n else "products could not be identified from their addresses")
-    elif n >= CFG["min_products"] and out["price_found"]: out["status"] = "ready"
+    elif out["price_found"] and (n >= CFG["min_products"] or out.get("api")):
+        out["status"] = "ready"
+        if out.pop("api", None): out["note"] = "public product API"
     else:
         out["status"] = "needs_work"
         out["note"] = "price only after JavaScript" if page and not out["price_found"] else "few products in sitemap"
+    out.pop("api", None)
     return out
 
 # ---------------------------------------------------------------- candidates

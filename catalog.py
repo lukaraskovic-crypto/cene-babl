@@ -609,6 +609,12 @@ GEN_LIST = {
     # pametno.rs shops with their own readers (test run #15, 15 Dec 2026: Frog 4,403 in 4 min, Nova 415, Atom 1,111, Mobilni Svet 2,338)
     "Frog": ("frog", "https://frog.rs"), "Nova Computers": ("novacomputers", "https://www.nova.co.rs"),
     "Atom Computers": ("atomcomputers", "https://www.atom.rs"), "Mobilni Svet": ("mobilnisvet", "https://www.mobilnisvet.net"),
+    # shop scout finds, probed from GitHub's servers under our own name on 24 Dec 2026 (shop_probe.py). Dr Techno, CT Shop and eKlik turned
+    # the crawler's browser away before; they answer the plainly named reader (_full_open) – if one refuses again, it is left alone.
+    "Dr Techno": ("drtechno", "https://drtechno.rs"), "Mi Srbija": ("misrbija", "https://mi-srbija.rs"), "Voltio": ("voltio", "https://voltio.rs"),
+    "Game Centar": ("gamecentar", "https://www.gamecentar.rs"), "Spektar": ("spektar", "https://spektar.rs"),
+    "CT Shop": ("ctshop", "https://www.ctshop.rs"), "eKlik": ("eklik", "https://eklik.rs"),
+    "Tehnopromet": ("tehnopromet", "https://tehnoprometst.rs"), "Ant Shop": ("antshop", "https://ant.rs"), "Fonly": ("fonly", "https://fonly.rs"),
 }
 WOO_API = {"Superfon", "Shoppingspot"}
 MP_SHOPS = {"Kliklak", "Stamteh", "eHome", "Elbraco"}
@@ -624,7 +630,7 @@ GEN_MINUTES = 20     # time limit per small shop in a full run (a group of 6 the
 
 def full_generic(br, store, home, log, max_pages=40, exclude=(), known=None, conc=3, cats=None, max_cats=120):
     global FULL_MINUTES
-    keep = FULL_MINUTES; FULL_MINUTES = min(FULL_MINUTES, MP_MINUTES if store.split(" @ ")[0] in MP_SHOPS else GEN_MINUTES)
+    keep = FULL_MINUTES; FULL_MINUTES = min(FULL_MINUTES, MP_MINUTES if store.split(" @ ")[0] in MP_SHOPS else OPEN_MINUTES if store in OPEN_SHOPS else GEN_MINUTES)
     try: return _full_generic(br, store, home, log, max_pages, exclude, known, conc, cats, max_cats)
     finally: FULL_MINUTES = keep
 
@@ -844,6 +850,7 @@ def _full_atom(br, store, home, log, max_pages, exclude):
 # _full_map reads the product pages listed in the shop's sitemap (schema.org prices) – a few thousand a day, the oldest first.
 OPEN_WALL = re.compile(r"cf-chl|challenge-platform|just a moment|attention required|_incapsula_|datadome|px-captcha", re.I)
 OPEN_PAUSE = 1.0
+OPEN_MINUTES = 40      # time limit of an openly read shop: one page a second is slow for catalogues of 10,000 articles
 
 class Refused(Exception): pass
 
@@ -907,7 +914,7 @@ def _full_open(br, store, home, log, max_pages, exclude):
         r = get(home + "/")
         if not r: return _done(store, log, {}, ["home page did not open"], [], {}, "open")
         base = re.match(r"https?://[^/]+", r[0]).group(0)
-        cats = [c for c in _open_cats(br, r[1], base) if _ok(rp, base + c) and not any(c == e or c.startswith(e + "/") for e in exclude)][:150]
+        cats = [c for c in _open_cats(br, r[1], base) if _ok(rp, base + c) and not any(c == e or c.startswith(e + "/") for e in exclude)][:320]
         if not cats: fails.append("no tech categories on the home page")
         t_end = time.time() + FULL_MINUTES * 60
         for c in cats:
@@ -917,13 +924,45 @@ def _full_open(br, store, home, log, max_pages, exclude):
                 if time.time() > t_end: break
                 r = get(url)
                 if not r: fails.append(f"{c} p{p}"); break
-                got = [x for x in _open_parse(br, r[1], r[0]) if x.get("p") and x["u"] not in items]
+                got = [x for x in _open_parse(br, r[1], r[0]) if x.get("p") and x["u"] not in items and not re.match(r"\d+ rata\b", x["n"])]      # "12 rata bez kamate": a banner
                 for x in got: x["cat"] = re.sub(r"\.html?$", "", c.split("/")[-1]); x["cp"] = c; items[x["u"]] = x
                 cnt[c] = cnt.get(c, 0) + len(got)
                 url = _open_next(r[1], r[0], p + 1) if got else None
                 if not url: break
-    except Refused as e: fails.append(f"{store} refused our visit (HTTP {e}) – stopped for today")
+    except Refused as e: fails.append(f"{store} blocked by bot protection (HTTP {e}) – our visit was refused, stopped for today")
     return _done(store, log, items, fails, cats, cnt, "open")
+
+def _woo_item(x):
+    """One article of WooCommerce's public product list → our form; None when it cannot be bought or has no dinar price."""
+    import html as _h
+    pr = x.get("prices") or {}; k = 10 ** int(pr.get("currency_minor_unit") or 0)
+    num = lambda v: int(round(int(v) / k)) if str(v or "").isdigit() else 0
+    p, reg = num(pr.get("price")), num(pr.get("regular_price"))
+    if (pr.get("currency_code") or "RSD") != "RSD" or not 100 <= p < 5_000_000 or x.get("is_in_stock") is False or x.get("is_purchasable") is False: return None
+    n = " ".join(_h.unescape(re.sub(r"<[^>]+>", " ", x.get("name") or "")).split()); u = (x.get("permalink") or "").split("?")[0]
+    if not n or not u.startswith("http") or re.match(r"(?i)(ime proizvoda|test proizvod)", n): return None
+    cs = [c.get("slug") or "" for c in x.get("categories") or []]
+    if cs and not any(re.search(WOO_TECH, c, re.I) for c in cs): return None
+    c0 = cs[-1] if cs else "ostalo"; im = (x.get("images") or [{}])[0].get("src") or ""
+    return dict(n=n[:220], u=u, p=p, o=reg if reg > p else None, cat=c0, cp="/" + c0, im=im if im.startswith("http") else "")
+
+def _full_woo_open(br, store, home, log, max_pages, exclude):
+    rp = _robots(home); items, fails, cnt = {}, [], {}; api = home.rstrip("/") + "/wp-json/wc/store/v1/products?per_page=100&page="
+    if rp is False: return _done(store, log, {}, ["robots.txt unreachable – skipped"], [], {}, "WooCommerce list")
+    if not _ok(rp, api + "1"): return _done(store, log, {}, ["robots.txt does not allow the product list"], [], {}, "WooCommerce list")
+    t_end = time.time() + FULL_MINUTES * 60
+    for p in range(1, 200):
+        if time.time() > t_end: fails.append("time limit"); break
+        st, _, t = _open_get(api + str(p), limit=30_000_000); time.sleep(OPEN_PAUSE)
+        if st in (401, 403, 429): fails.append(f"{store} blocked by bot protection (HTTP {st}) – our visit was refused, stopped for today"); break
+        try: arr = json.loads(t) if st == 200 else None
+        except ValueError: arr = None
+        if not isinstance(arr, list): fails.append(f"product list page {p}: status {st}"); break
+        for x in arr:
+            y = _woo_item(x)
+            if y and not any(y["cp"] == e for e in exclude): items[y["u"]] = y; cnt[y["cp"]] = cnt.get(y["cp"], 0) + 1
+        if len(arr) < 100: break
+    return _done(store, log, items, fails, list(cnt), cnt, "WooCommerce list")
 
 def _map_products(urls):
     """Product addresses of a sitemap: at least two words and a digit or three words in the last part; no category, brand, blog or info pages."""
@@ -1003,7 +1042,7 @@ def _full_map(br, store, home, log, max_pages, exclude):
         for u in _map_plan(prods, seen, today, MAP_BUDGET):
             if time.time() > t_end: break
             st, _, t = _open_get(u); time.sleep(pause)
-            if st in (401, 403, 429): fails.append(f"{store} refused our visit (HTTP {st}) – stopped for today"); break
+            if st in (401, 403, 429): fails.append(f"{store} refused some pages (HTTP {st}) – stopped for today"); break
             if st in (0, 500, 502, 503): bad += 1
             if bad >= 8: fails.append("the shop does not answer – stopped for today"); break
             if st in (200, 404, 410): seen[u] = dict(_ld_product(t, u) or {} if st == 200 else {}, d=today)
@@ -1011,7 +1050,7 @@ def _full_map(br, store, home, log, max_pages, exclude):
     for u, v in seen.items():
         if not v.get("p") or (dt.date.fromisoformat(today) - dt.date.fromisoformat(v["d"])).days > MAP_KEEP: continue
         x = {k: v[k] for k in ("n", "u", "p", "o", "l", "cat", "cp", "im") if k in v}
-        if v["d"] != today: x["asof"] = v["d"]
+        if v["d"] != today: x["asof"] = v["d"]; x["o"] = x["l"] = None      # an older price: shown with its date, its discount is not judged
         items[u] = x
     if not LIGHT:
         import bf_watch
@@ -1021,13 +1060,15 @@ def _full_map(br, store, home, log, max_pages, exclude):
     return _done(store, log, items, fails, list(cnt), cnt, "sitemap")
 
 
-OPEN_SHOPS = set()     # read through category pages (_full_open)
-MAP_SHOPS = set()      # read through the sitemap's product pages (_full_map)
+OPEN_SHOPS = {"Dr Techno", "CT Shop", "eKlik", "Game Centar", "Spektar"}     # read through category pages (_full_open)
+WOO_OPEN = {"Voltio", "Tehnopromet", "Ant Shop", "Fonly"}      # WooCommerce shops read through their public product list, without a browser (_full_woo_open)
+MAP_SHOPS = {"Mi Srbija"}      # read through the sitemap's product pages (_full_map)
 OWN_READERS = {"Frog": _full_frog, "Nova Computers": _full_nova, "Atom Computers": _full_atom}
 
 def _full_generic(br, store, home, log, max_pages, exclude, known, conc, cats, max_cats):
     max_pages = PAGES or max_pages
     if store in OPEN_SHOPS: return _full_open(br, store, home, log, max_pages, exclude)      # no browser visit to the shop at all
+    if store in WOO_OPEN: return _full_woo_open(br, store, home, log, max_pages, exclude)
     if store in MAP_SHOPS: return _full_map(br, store, home, log, max_pages, exclude)
     br.go(home)
     if store.split(" @ ")[0] in WOO_API: return _full_woo(br, store, log, max_pages, exclude, known)

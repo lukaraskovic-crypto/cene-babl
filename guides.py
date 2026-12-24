@@ -181,7 +181,7 @@ def home_block(site, arts, top, real_all, cats, catname, bystore, li, upd, log=p
         big = distinct_cats(sorted(cats, key=lambda k: -len(cats[k])), catname)[:30]
         blk = ('<section class="wrap" id="o-home" style="margin:40px auto 10px;line-height:1.55">'
                "<h2>Da li je popust na tehnici stvaran?</h2>"
-               + '<p><a href="/proveri.html" style="font-weight:700">🔎 Proveri link</a> – nalepi link iz prodavnice i odmah vidi da li je popust stvaran.</p>'
+               + '<p><a href="/proveri.html" style="font-weight:700">Proveri link</a> – nalepi link iz prodavnice i odmah vidi da li je popust stvaran.</p>'
                f"<p>babl cene svakog dana proverava cene oko {_nf(len(arts))} artikala tehnike u {len(bystore)} prodavnica u Srbiji "
                f"({e(', '.join(sorted(bystore)[:8]))} i drugih) i poredi ih sa najnižom cenom iz poslednjih 30 dana. "
                f"Danas pravo sniženje ima {_nf(len(real_all))} artikala. Tehniku ne kupuješ svaki dan – zato vredi znati gde je ista stvar stvarno jeftinija.</p>"
@@ -189,10 +189,10 @@ def home_block(site, arts, top, real_all, cats, catname, bystore, li, upd, log=p
                    f'<li><a href="/{a["path"]}">{e(a["name"])}</a> – {_nf(a["price"])} din, {e(a["store"])}'
                    + (f' (−{round((1 - a["price"] / a["low30"]) * 100)}% od najniže cene u 30 dana)' if a.get("low30") and a["price"] < a["low30"] else "") + "</li>"
                    for a in top[:10] if a.get("path")) + "</ol>" if top else "")
-               + "<h3>Vodiči</h3><p>" + " · ".join(f'<a href="/{p}">{e(x)}</a>' for p, x in GUIDES if p != "proveri.html")   # "Proveri link" is already the first line
-               + ' · <a href="/popusti.html">Sva prava sniženja danas</a></p>'
-               + "<h3>Kategorije</h3><p>" + " · ".join(f'<a href="/k/{k}.html">{e(catname[k])}</a>' for k in big) + "</p>"
-               + "<h3>Prodavnice</h3><p>" + " · ".join(f'<a href="/prodavnica/{_slug(s)}.html">{e(s)}</a>' for s in sorted(bystore)) + "</p>"
+               + "<h3>Vodiči</h3><p>" + ", ".join(f'<a href="/{p}">{e(x)}</a>' for p, x in GUIDES if p != "proveri.html")   # "Proveri link" is already the first line
+               + ', <a href="/popusti.html">Sva prava sniženja danas</a></p>'
+               + "<h3>Kategorije</h3><p>" + ", ".join(f'<a href="/k/{k}.html">{e(catname[k])}</a>' for k in big) + "</p>"
+               + "<h3>Prodavnice</h3><p>" + ", ".join(f'<a href="/prodavnica/{_slug(s)}.html">{e(s)}</a>' for s in sorted(bystore)) + "</p>"
                + f'<p style="opacity:.7">Ažurirano: {e(upd)}</p></section>\n')
         n = len(bystore)
         word = "prodavnici" if n % 10 == 1 and n % 100 != 11 else "prodavnice" if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else "prodavnica"
