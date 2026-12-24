@@ -77,7 +77,8 @@ for _k, _n in _cat.GEN_KEYS.items():
 # List Computers (list.rs does not answer GitHub's servers), Microsystems (racunari.net did not load), Tehnomax (robots.txt forbids
 # /api/, which its pages need), and the three that block GitHub's servers.
 PAMETNO_SHOPS = {"listcomputers": "List Computers", "microsystems": "Microsystems", "tehnomax": "Tehnomax", "tehnomanija": "Tehnomanija",
-                 "bazzar": "Bazzar", "dotmarket": "DOTmarket"}
+                 "bazzar": "Bazzar", "dotmarket": "DOTmarket",
+                 "antshop": "Ant Shop"}      # Ant Shop is also read directly (catalog.WOO_OPEN); pametno.rs is the fallback for days its site does not answer
 # shops that give us their product feed (feeds.py, feeds.json): read once per run by the combine job, no crawl
 import feeds as _feeds
 FEED_SHOPS = {f["key"]: f for f in _feeds.listed()}
@@ -86,7 +87,8 @@ for _k, _f in FEED_SHOPS.items():
     STORE_KEYS[_k] = ["full_" + _k]; STORE_NAME[_k] = _f["store"]
     if "full_" + _k not in FULL_ONLY: FULL_ONLY.append("full_" + _k)
 for _k, _n in PAMETNO_SHOPS.items():
-    STORE_KEYS[_k] = ["full_" + _k]; STORE_NAME[_k] = _n; FULL_ONLY.append("full_" + _k)
+    STORE_KEYS[_k] = ["full_" + _k]; STORE_NAME[_k] = _n
+    if "full_" + _k not in FULL_ONLY: FULL_ONLY.append("full_" + _k)
 LOW_DAYS = CFG.get("low30_cache_days", 5)       # re-read a product page's 30-day low at least this often
 PM_DAYS = CFG.get("pametno_cache_days", 8)      # pametno.rs results are reused for this many days
 PM_RECHECK = CFG.get("pametno_recheck_days", 7)  # …and looked up again after this many days, or sooner when our price moved >3%

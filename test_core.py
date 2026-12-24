@@ -107,3 +107,18 @@ def test_category_display_names():
     names = {"laptopovi": "Laptopovi", "laptop-racunari": "Laptop računari", "monitori": "Monitori"}
     assert seo.distinct_cats(list(names), names) == ["laptopovi", "monitori"]   # one link per product type
     assert seo.upd_label("2026-12-18 19:32") == "2026-12-18 19:32 CET"
+
+
+def test_every_shop_is_listed_once():
+    assert len(bf_watch.FULL_ONLY) == len(set(bf_watch.FULL_ONLY)), "a shop listed twice would show every article twice"
+    known = set(catalog.GEN_LIST)
+    assert catalog.OPEN_SHOPS | catalog.WOO_OPEN | catalog.MAP_SHOPS | catalog.WOO_API | catalog.RENDER <= known
+
+
+def test_first_file_holds_the_front_page():
+    import pw_site
+    ik = lambda a: (a["store"], a["u"])
+    a = [dict(store="A", u=str(i), name=f"x{i}", p=1000 + i) for i in range(6)]
+    promo = {ik(a[4]): dict(p=1004, v="REAL CUT -10%"), ik(a[2]): dict(p=1002, v="FAKE"), ik(a[1]): dict(p=999, v="REAL CUT")}      # the last one: the price has changed since
+    assert [x["u"] for x in pw_site.first_rows(a, promo, ik, {ik(a[5])})] == ["4", "5", "2", "0", "1", "3"]
+    assert pw_site.bounds(30000) == [0, 6000, 21000, 30000] and pw_site.bounds(100) == [0, 100]

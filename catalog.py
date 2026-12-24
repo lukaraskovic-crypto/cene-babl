@@ -850,7 +850,7 @@ def _full_atom(br, store, home, log, max_pages, exclude):
 # _full_map reads the product pages listed in the shop's sitemap (schema.org prices) – a few thousand a day, the oldest first.
 OPEN_WALL = re.compile(r"cf-chl|challenge-platform|just a moment|attention required|_incapsula_|datadome|px-captcha", re.I)
 OPEN_PAUSE = 1.0
-OPEN_MINUTES = 40      # time limit of an openly read shop: one page a second is slow for catalogues of 10,000 articles
+OPEN_MINUTES = 30      # time limit of an openly read shop (test of 24 Dec: about 500 articles a minute); small8 must stay under the job's 150 minutes
 
 class Refused(Exception): pass
 
