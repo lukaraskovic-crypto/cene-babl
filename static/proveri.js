@@ -73,7 +73,7 @@
 `;
   }
 
-  const CC = {HR:'Hrvatska',SI:'Slovenija',BA:'BiH',ME:'Crna Gora',MK:'S. Makedonija',GR:'Grčka',AT:'Austrija',AL:'Albanija',CH:'Švajcarska',NL:'Holandija',BE:'Belgija',HU:'Mađarska',RO:'Rumunija',BG:'Bugarska',DE:'Nemačka',IT:'Italija',US:'SAD',GB:'V. Britanija',CN:'Kina',FR:'Francuska',ES:'Španija',PL:'Poljska'};
+  const CC = {HR:'Hrvatska',SI:'Slovenija',BA:'BiH',ME:'Crna Gora',MK:'S. Makedonija',GR:'Grčka',AT:'Austrija',AL:'Albanija',CH:'Švajcarska',NL:'Holandija',BE:'Belgija',HU:'Mađarska',RO:'Rumunija',BG:'Bugarska',DE:'Nemačka',IT:'Italija',US:'SAD',GB:'V. Britanija',CN:'Kina',FR:'Francuska',ES:'Španija',PL:'Poljska',CZ:'Češka'};
   const money = (p, c) => p.toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' ' + ({ EUR: '€', USD: '$', GBP: '£' }[c] || c);
   async function foreign(f, out) {
     let s = null;     // the same model's Serbian listing, for its history and the "follow the price" link
