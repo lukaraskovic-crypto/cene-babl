@@ -32,3 +32,13 @@ def test_woocommerce_item():
          "categories": [{"slug": "usisivaci"}], "images": [{"src": "https://x.rs/i.jpg"}], "is_in_stock": True}
     r = c._woo_item(x); assert (r["n"], r["p"], r["o"], r["cat"]) == ("Gorenje usisivač – crni", 8999, 10999, "usisivaci")
     assert c._woo_item(dict(x, is_in_stock=False)) is None and c._woo_item(dict(x, categories=[{"slug": "haljine"}])) is None
+
+def test_woo_item_skips_refurbished():
+    """Konovo, 28 Dec 2026: refurbished laptops sit in a laptop category; they are not the new article we compare."""
+    import catalog
+    base = {"prices": {"price": "95490", "regular_price": "95490", "currency_code": "RSD", "currency_minor_unit": 0},
+            "permalink": "https://konovo.rs/p/hp-elitebook", "is_in_stock": True, "is_purchasable": True}
+    used = dict(base, name="HP EliteBook x360 1030 G8 i7-1165G7 16GB", categories=[{"slug": "refurbished-laptopovi"}])
+    new = dict(base, name="HP 250 G10 i5-1335U 16GB 512GB", categories=[{"slug": "laptopovi"}])
+    assert catalog._woo_item(used) is None
+    assert catalog._woo_item(new)["p"] == 95490

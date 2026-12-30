@@ -615,6 +615,8 @@ GEN_LIST = {
     "Game Centar": ("gamecentar", "https://www.gamecentar.rs"), "Spektar": ("spektar", "https://spektar.rs"),
     "CT Shop": ("ctshop", "https://www.ctshop.rs"), "eKlik": ("eklik", "https://eklik.rs"),
     "Tehnopromet": ("tehnopromet", "https://tehnoprometst.rs"), "Ant Shop": ("antshop", "https://ant.rs"), "Fonly": ("fonly", "https://fonly.rs"),
+    # shop scout find of 28 Dec 2026 (WooCommerce, public product list); its refurbished laptops are left out by _woo_item
+    "Konovo": ("konovo", "https://konovo.rs"),
 }
 WOO_API = {"Superfon", "Shoppingspot"}
 MP_SHOPS = {"Kliklak", "Stamteh", "eHome", "Elbraco"}
@@ -634,6 +636,7 @@ def full_generic(br, store, home, log, max_pages=40, exclude=(), known=None, con
     try: return _full_generic(br, store, home, log, max_pages, exclude, known, conc, cats, max_cats)
     finally: FULL_MINUTES = keep
 
+USED = r"refurbish|obnovljen|polovn|kori[sš][cć]en|outlet|\bb-stock|\bused\b"
 WOO_TECH = r"telefon|mobil|smart|sat|slusalic|zvucnik|audio|tv|televiz|laptop|racunar|tablet|monitor|gaming|konzol|kamer|foto|punjac|kabl|bela-tehnika|aparat|usisiv|klima|frizider|ves|sporet|tehnik|oprema"
 
 def _full_mp(br, store, log, max_pages, exclude, known):
@@ -943,6 +946,7 @@ def _woo_item(x):
     if not n or not u.startswith("http") or re.match(r"(?i)(ime proizvoda|test proizvod)", n): return None
     cs = [c.get("slug") or "" for c in x.get("categories") or []]
     if cs and not any(re.search(WOO_TECH, c, re.I) for c in cs): return None
+    if re.search(USED, n + " " + " ".join(cs), re.I): return None      # refurbished / used / outlet: not the new article we compare
     c0 = cs[-1] if cs else "ostalo"; im = (x.get("images") or [{}])[0].get("src") or ""
     return dict(n=n[:220], u=u, p=p, o=reg if reg > p else None, cat=c0, cp="/" + c0, im=im if im.startswith("http") else "")
 
@@ -1061,7 +1065,7 @@ def _full_map(br, store, home, log, max_pages, exclude):
 
 
 OPEN_SHOPS = {"Dr Techno", "CT Shop", "eKlik", "Game Centar", "Spektar"}     # read through category pages (_full_open)
-WOO_OPEN = {"Voltio", "Tehnopromet", "Ant Shop", "Fonly"}      # WooCommerce shops read through their public product list, without a browser (_full_woo_open)
+WOO_OPEN = {"Voltio", "Tehnopromet", "Ant Shop", "Fonly", "Konovo"}      # WooCommerce shops read through their public product list, without a browser (_full_woo_open)
 MAP_SHOPS = {"Mi Srbija"}      # read through the sitemap's product pages (_full_map)
 OWN_READERS = {"Frog": _full_frog, "Nova Computers": _full_nova, "Atom Computers": _full_atom}
 

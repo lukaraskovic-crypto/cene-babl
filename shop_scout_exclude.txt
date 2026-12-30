@@ -17,3 +17,17 @@ tesztarena.hu
 # spare parts and rentals
 pieseuzcasnic.ro
 telerenta.ro
+# 28 Dec 2026 – not comparable: phone operators (phones with contracts), used/refurbished phones, news and TV sites
+sfr.fr
+numericable.fr
+movistar.es
+jazztel.es
+vodafone.cz
+vodafone.nl
+tehnokrug.rs
+usedproducts.ro
+furbify.hu
+revibe.me
+flip.ro
+kurir-info.rs
+tvp.pl

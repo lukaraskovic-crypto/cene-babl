@@ -4,11 +4,7 @@ One line per shop: robots, home, category pages read by catalog._full_open's par
 import json, re, sys, time, urllib.parse
 import abroad, catalog
 
-SHOPS = {"Dr Techno": "https://drtechno.rs", "Mi Srbija": "https://mi-srbija.rs", "Voltio": "https://voltio.rs", "eKlik": "https://eklik.rs",
-         "3G Store": "https://3gstore.rs", "SkyComIT": "https://skycomit.rs", "Game Centar": "https://www.gamecentar.rs", "Spektar": "https://spektar.rs",
-         "Tehnokrug": "https://www.tehnokrug.rs", "CT Shop": "https://www.ctshop.rs", "Tehnopromet": "https://tehnoprometst.rs",
-         "Elektrostar": "https://elektrostar.rs", "Maaarket": "https://maaarket.rs", "Computerland": "https://computerland.rs",
-         "Euroline": "https://www.euroline.co.rs", "ANT": "https://ant.rs", "Fonly": "https://fonly.rs"}
+SHOPS = {"Konovo": "https://konovo.rs"}   # 28 Dec 2026 (the 24 Dec list: Dr Techno … Fonly, now in catalog.GEN_LIST)
 
 def probe(br, name, home):
     out = [f"{name} {home}"]; rp = catalog._robots(home)
