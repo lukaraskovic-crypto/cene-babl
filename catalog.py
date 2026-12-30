@@ -613,7 +613,7 @@ GEN_LIST = {
     # the crawler's browser away before; they answer the plainly named reader (_full_open) – if one refuses again, it is left alone.
     "Dr Techno": ("drtechno", "https://drtechno.rs"), "Mi Srbija": ("misrbija", "https://mi-srbija.rs"), "Voltio": ("voltio", "https://voltio.rs"),
     "Game Centar": ("gamecentar", "https://www.gamecentar.rs"), "Spektar": ("spektar", "https://spektar.rs"),
-    "CT Shop": ("ctshop", "https://www.ctshop.rs"), "eKlik": ("eklik", "https://eklik.rs"),
+    "eKlik": ("eklik", "https://eklik.rs"),   # CT Shop refused our reader again (HTTP 403, test run #19, 30 Dec 2026) – left out
     "Tehnopromet": ("tehnopromet", "https://tehnoprometst.rs"), "Ant Shop": ("antshop", "https://ant.rs"), "Fonly": ("fonly", "https://fonly.rs"),
     # shop scout find of 28 Dec 2026 (WooCommerce, public product list); its refurbished laptops are left out by _woo_item
     "Konovo": ("konovo", "https://konovo.rs"),
@@ -1064,7 +1064,7 @@ def _full_map(br, store, home, log, max_pages, exclude):
     return _done(store, log, items, fails, list(cnt), cnt, "sitemap")
 
 
-OPEN_SHOPS = {"Dr Techno", "CT Shop", "eKlik", "Game Centar", "Spektar"}     # read through category pages (_full_open)
+OPEN_SHOPS = {"Dr Techno", "eKlik", "Game Centar", "Spektar"}     # read through category pages (_full_open)
 WOO_OPEN = {"Voltio", "Tehnopromet", "Ant Shop", "Fonly", "Konovo"}      # WooCommerce shops read through their public product list, without a browser (_full_woo_open)
 MAP_SHOPS = {"Mi Srbija"}      # read through the sitemap's product pages (_full_map)
 OWN_READERS = {"Frog": _full_frog, "Nova Computers": _full_nova, "Atom Computers": _full_atom}
