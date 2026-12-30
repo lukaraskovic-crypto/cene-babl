@@ -62,6 +62,22 @@ SOURCES = [
     # probe of 24 Dec 2026: 452 of our models at datacom (4 of 4 pages priced), 104 at preciz (2 of 4)
     dict(id="dtc", zone="reg", cc="BG", site="datacom.bg", kind="map", base="https://shop.datacom.bg", cur="EUR", ship=15),
     dict(id="prc", zone="reg", cc="HU", site="preciz.hu", kind="map", base="https://www.preciz.hu", cur="HUF", ship=15),
+    # shop scout finds of 21 and 28 Dec 2026, probe of 30 Dec from GitHub (test run #19): 39–2,106 of our models each, 2–4 of 4 product pages priced
+    dict(id="dst", zone="reg", cc="BA", site="dstore.ba", kind="map", base="https://dstore.ba", cur="BAM", ship=15),
+    dict(id="eku", zone="reg", cc="BA", site="ekutak.ba", kind="map", base="https://ekutak.ba", cur="BAM", ship=15),
+    dict(id="inf", zone="reg", cc="BA", site="infocom.ba", kind="map", base="https://infocom.ba", cur="BAM", ship=15),
+    dict(id="omg", zone="reg", cc="BA", site="omegashop.ba", kind="map", base="https://omegashop.ba", cur="BAM", ship=15),
+    dict(id="prm", zone="reg", cc="BA", site="procomp.ba", kind="map", base="https://procomp.ba", cur="BAM", ship=15),
+    dict(id="slt", zone="reg", cc="BA", site="slot.ba", kind="map", base="https://slot.ba", cur="BAM", ship=15),
+    dict(id="tmb", zone="reg", cc="BG", site="timobile.bg", kind="map", base="https://timobile.bg", cur="EUR", ship=15),
+    dict(id="tfh", zone="reg", cc="HR", site="tefal.com.hr", kind="map", base="https://tefal.com.hr", cur="EUR", ship=15),
+    dict(id="v22", zone="reg", cc="HU", site="220volt.hu", kind="map", base="https://220volt.hu", cur="HUF", ship=15),
+    dict(id="bsm", zone="reg", cc="HU", site="bsmarkabolt.hu", kind="map", base="https://bsmarkabolt.hu", cur="HUF", ship=15),
+    dict(id="mkb", zone="reg", cc="HU", site="markabolt.hu", kind="map", base="https://markabolt.hu", cur="HUF", ship=15),
+    dict(id="dps", zone="reg", cc="HU", site="depostore.hu", kind="map", base="https://depostore.hu", cur="HUF", ship=15),
+    dict(id="dtk", zone="reg", cc="ME", site="datika.me", kind="map", base="https://datika.me", cur="EUR", ship=15),
+    dict(id="ann", zone="reg", cc="SI", site="anni.si", kind="map", base="https://anni.si", cur="EUR", ship=15),
+    dict(id="pla", zone="glob", cc="CZ", site="planeo.cz", kind="map", base="https://planeo.cz", cur="CZK", ship=25),
     # the biggest EU countries
     dict(id="de", zone="glob", cc="DE", site="alternate.de", kind="map", base="https://www.alternate.de", cur="EUR", ship=25),
     dict(id="csk", zone="glob", cc="DE", site="caseking.de", kind="map", base="https://www.caseking.de", cur="EUR", ship=25),
@@ -86,6 +102,12 @@ SOURCES = [
 # powerlaptop.ro (laptop spare parts – our model codes appear on batteries and screens, not the laptops).
 # Probe of 24 Dec 2026, left out: frigo.hr, technika.bg (298 and 149 of our models, but no readable price on the product pages);
 # mstore.hu, tokgalaxis.hu, tefal.ro, rowenta.ro (only 3–11 of our models each).
+# Probe of 30 Dec 2026, left out: min.ba, elipso.hr, konzolkiraly.hu, emeielektro.al, gamer.shop.hu, istyle.bg/.hr/.ro, klimakoncept.hr,
+# megamobil.mk, klap.ro, hop.bg, techworld.hu, platinumshop.hu, prcooling.hu, protemio.hr/.hu, tesztplussz.hu, notebook.hu, expertcompany.ro,
+# seria9.ro, mobiup.ro, mobishop.ba, citytel.bg (no readable price on the product pages, or none of our models priced); biro.si, grx.hu,
+# laptophardware.hu, iqmobile.ba, pcarena.hu, ledikom.mk, fonezone.me (1 of 4 pages priced); dyson.hu, dyson.com.ro, heilmann.hu, contakt.ro,
+# komphone.hu, piesata.ro, prestigecharge.ro (0–18 of our models); speedshop.hu, tok-shop.hu, tok-store.hu, firstphone.hu, ikiegeszitok.hu,
+# pisen.ba (phone cases and accessories – our model codes match the case, not the phone).
 # Removed after the run of 11 Dec 2026 – they refuse GitHub's servers (bot check, 403 or every request failing), never worked around:
 # jeftinije.hr, ceneje.si, idealno.ba, anhoch.com, skroutz.gr, arukereso.hu, compari.ro, pazaruvaj.com, mimovrste.com, mediamarkt.de,
 # e-tec.at, otto.de, brack.ch (connection refused), alternate.de (blocked after 87 searches); hartlauer.at and shpresa.al matched nothing.
@@ -93,9 +115,9 @@ EBAY_MARKETS = [("EBAY_DE", "ebay.de"), ("EBAY_IT", "ebay.it"), ("EBAY_US", "eba
 SRC = {s["id"]: s for s in SOURCES}
 SRC.update({m.lower(): dict(id=m.lower(), zone="web", cc="", site=d, kind="ebay", ship=25) for m, d in EBAY_MARKETS})
 COUNTRY = {"sr": {"HR": "Hrvatska", "SI": "Slovenija", "BA": "Bosna i Hercegovina", "ME": "Crna Gora", "MK": "Severna Makedonija", "GR": "Grčka", "AT": "Austrija", "AL": "Albanija", "CH": "Švajcarska", "NL": "Holandija", "BE": "Belgija",
-                  "HU": "Mađarska", "RO": "Rumunija", "BG": "Bugarska", "DE": "Nemačka", "IT": "Italija", "US": "SAD", "GB": "V. Britanija", "CN": "Kina", "FR": "Francuska", "ES": "Španija", "PL": "Poljska"},
+                  "HU": "Mađarska", "RO": "Rumunija", "BG": "Bugarska", "DE": "Nemačka", "IT": "Italija", "US": "SAD", "GB": "V. Britanija", "CN": "Kina", "FR": "Francuska", "ES": "Španija", "PL": "Poljska", "CZ": "Češka"},
            "en": {"HR": "Croatia", "SI": "Slovenia", "BA": "Bosnia and Herzegovina", "ME": "Montenegro", "MK": "North Macedonia", "GR": "Greece", "AT": "Austria", "AL": "Albania", "CH": "Switzerland", "NL": "Netherlands", "BE": "Belgium",
-                  "HU": "Hungary", "RO": "Romania", "BG": "Bulgaria", "DE": "Germany", "IT": "Italy", "US": "USA", "GB": "UK", "CN": "China", "FR": "France", "ES": "Spain", "PL": "Poland"}}
+                  "HU": "Hungary", "RO": "Romania", "BG": "Bulgaria", "DE": "Germany", "IT": "Italy", "US": "USA", "GB": "UK", "CN": "China", "FR": "France", "ES": "Spain", "PL": "Poland", "CZ": "Czechia"}}
 # EUR per unit of foreign currency is fetched from the ECB (frankfurter.app) in the job; these are only fallbacks
 FX_FALLBACK = {"EUR": 1.0, "BAM": 1.95583, "BGN": 1.95583, "HUF": 395.0, "RON": 5.05, "MKD": 61.5, "USD": 1.10, "GBP": 0.85, "CHF": 0.94, "ALL": 98.0, "SEK": 11.2, "NOK": 11.7, "DKK": 7.46, "CZK": 25.0, "PLN": 4.25}
 
